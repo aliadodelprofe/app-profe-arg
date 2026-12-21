@@ -8,11 +8,25 @@
 // caso la deuda no es real, es tuya la tarea de confirmarlo. Por eso se
 // muestran las dos cosas juntas y no una sola.
 // ============================================================================
+import { useState } from 'react';
 import { plata, fecha } from '../datos';
 import type { FilaDeuda, CargoVencido } from '../datos';
 import {
-  Aviso, Vacio, Seccion, Dato, Lista, Fila, Esqueleto, EnEspera,
+  Aviso, Vacio, Seccion, Dato, Lista, Fila, Esqueleto, EnEspera, Hoja,
 } from '../../comun/ui';
+
+// EL VENCIMIENTO SE DICE UNA SOLA VEZ.
+//
+// Un cargo por clase se llama "Clase 08/09/2026" y vence el 08/09/2026, así
+// que escribir las dos cosas da "Clase 08/09/2026 · venció el 08/09/2026": la
+// misma fecha dos veces en el mismo renglón. Donde el nombre ya la trae, no se
+// repite; donde no —"Cuota septiembre", que vence el 10— el vencimiento sí
+// agrega y se escribe.
+function cuandoVence(c: CargoVencido): string | null {
+  if (!c.due_date) return 'sin fecha';
+  const dia = fecha(c.due_date);
+  return c.concept.includes(dia) ? null : `venció el ${dia}`;
+}
 
 export default function QuienDebe({
   deudas: datos,
@@ -30,6 +44,17 @@ export default function QuienDebe({
   for (const c of cargos ?? []) {
     porAlumno.set(c.student_id, [...(porAlumno.get(c.student_id) ?? []), c]);
   }
+
+  // EL DETALLE NO VA EN LA LISTA, VA ADENTRO.
+  //
+  // Con los cargos colgando de cada renglón, la lista dejaba de ser una lista:
+  // doce deudores con tres cargos cada uno son cincuenta renglones donde antes
+  // había doce, y la pregunta que trae al profesor acá —"¿a quién le reclamo
+  // primero?"— se contesta comparando totales, no leyendo cuotas. El detalle
+  // es la segunda pregunta, la de "¿y esto de dónde viene?", y se hace de a un
+  // alumno por vez.
+  const [mirando, setMirando] = useState<FilaDeuda | null>(null);
+  const cargosDe = (f: FilaDeuda) => porAlumno.get(f.alumno.id) ?? [];
 
   const deudores = datos?.filter((f) => f.saldo > 0) ?? [];
   const alDia = datos?.filter((f) => f.saldo <= 0).length ?? 0;
@@ -90,9 +115,9 @@ export default function QuienDebe({
                   avatar={f.alumno.full_name}
                   foto={f.alumno.avatar_url}
                   titulo={f.alumno.full_name}
+                  alTocar={() => setMirando(f)}
                   detalle={(() => {
-                    const suyos = porAlumno.get(f.alumno.id) ?? [];
-                    const desde = suyos.find((c) => c.due_date)?.due_date ?? null;
+                    const desde = cargosDe(f).find((c) => c.due_date)?.due_date ?? null;
                     return (
                       <>
                         {desde && <span className="block">debe desde el {fecha(desde)}</span>}
@@ -105,36 +130,7 @@ export default function QuienDebe({
                     );
                   })()}
                   valor={<span className="text-alerta">{plata(f.saldo)}</span>}
-                >
-                  {/* LOS CARGOS, NO SÓLO EL TOTAL.
-                      Un total no se puede reclamar: "me debés $36.000" abre una
-                      discusión, "te quedaron las cuotas de octubre, noviembre y
-                      diciembre" la cierra. Y el profesor necesita ver la forma
-                      de la deuda antes de decidir qué hacer — tres meses
-                      seguidos es una conversación distinta que un mes suelto.
-
-                      Hasta cuatro. Más que eso convierte una lista de deudores
-                      en un expediente, y los cuatro más viejos ya cuentan la
-                      historia. */}
-                  {(porAlumno.get(f.alumno.id) ?? []).length > 0 && (
-                    <ul className="space-y-1">
-                      {(porAlumno.get(f.alumno.id) ?? []).slice(0, 4).map((c) => (
-                        <li key={c.id} className="flex items-baseline justify-between gap-3 text-sm">
-                          <span className="min-w-0 truncate text-tenue">
-                            {c.concept}
-                            {c.due_date ? ` · venció el ${fecha(c.due_date)}` : ' · sin fecha'}
-                          </span>
-                          <span className="plata shrink-0 text-tenue">{plata(c.falta)}</span>
-                        </li>
-                      ))}
-                      {(porAlumno.get(f.alumno.id) ?? []).length > 4 && (
-                        <li className="text-sm text-tenue">
-                          y {(porAlumno.get(f.alumno.id) ?? []).length - 4} más
-                        </li>
-                      )}
-                    </ul>
-                  )}
-                </Fila>
+                />
               ))}
           </Lista>
         </>
@@ -166,6 +162,64 @@ export default function QuienDebe({
               ))}
           </Lista>
         </>
+      )}
+
+      {/* EL DETALLE DE UNO.
+          Los cargos del más viejo al más nuevo, que es el orden en que se
+          entiende una deuda: no "cuánto", sino "desde cuándo y qué se fue
+          acumulando". Tres cuotas seguidas es una conversación distinta que
+          una suelta, y eso se ve en la forma de la lista antes que en la
+          suma. */}
+      {mirando && (
+        <Hoja titulo={mirando.alumno.full_name} alCerrar={() => setMirando(null)}>
+          <div className="pt-4">
+            <p className="plata text-3xl font-bold leading-none tracking-[-0.02em] text-alerta">
+              {plata(mirando.saldo)}
+            </p>
+            <p className="mt-1.5 text-sm text-tenue">
+              {cargosDe(mirando).length === 1
+                ? 'en un cargo vencido'
+                : `en ${cargosDe(mirando).length} cargos vencidos`}
+            </p>
+
+            {mirando.pendiente > 0 && (
+              <div className="mt-4">
+                <EnEspera titulo={`Declaró ${plata(mirando.pendiente)}`}>
+                  Hasta que lo confirmes sigue contando como deuda.
+                </EnEspera>
+              </div>
+            )}
+
+            <ul className="mt-5 divide-y divide-linea">
+              {cargosDe(mirando).map((c) => {
+                const vence = cuandoVence(c);
+                return (
+                  <li key={c.id} className="flex items-baseline justify-between gap-4 py-3">
+                    <span className="min-w-0">
+                      <span className="block text-sm text-tinta">{c.concept}</span>
+                      {vence && <span className="block text-xs text-tenue">{vence}</span>}
+                      {c.falta < c.amount && (
+                        <span className="block text-xs text-tenue">
+                          pagó {plata(c.amount - c.falta)} de {plata(c.amount)}
+                        </span>
+                      )}
+                    </span>
+                    <span className="plata shrink-0 text-sm font-medium text-tinta">
+                      {plata(c.falta)}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {cargosDe(mirando).length === 0 && (
+              <p className="mt-5 text-sm text-tenue">
+                No hay cargos vencidos cargados. El saldo puede venir de un
+                arreglo viejo.
+              </p>
+            )}
+          </div>
+        </Hoja>
       )}
     </>
   );
