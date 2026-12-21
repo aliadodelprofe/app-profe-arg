@@ -275,6 +275,12 @@ export function Aviso({ children }: { children: ReactNode }) {
 //
 // Lleva ícono por el mismo motivo que el Aviso: el reloj dice "esto está en
 // curso" antes de que empieces a leer, y lo distingue de un número en rojo.
+//
+// Y tiene COLOR PROPIO, que antes no tenía: se pintaba con el acento, o sea
+// con el color de la marca y de los botones. Eso lo dejaba diciendo dos cosas
+// a la vez —"esto es de Tadán" y "esto está esperando"— y lo confundía con
+// algo tocable. El ámbar no es ni el verde de cobrado ni el rojo de vencido:
+// es el único estado que depende de otra persona.
 // ----------------------------------------------------------------------------
 export function EnEspera({
   titulo,
@@ -292,16 +298,16 @@ export function EnEspera({
   const [abierto, setAbierto] = useState(false);
 
   return (
-    <div className="anim-aparecer flex items-start gap-3 rounded-2xl border border-acento/25 bg-acento-suave px-4 py-3.5">
+    <div className="anim-aparecer flex items-start gap-3 rounded-2xl border border-espera/25 bg-espera-suave px-4 py-3.5">
       <svg
         viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-        aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-acento"
+        aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-espera"
       >
         <circle cx="12" cy="12" r="9" />
         <path d="M12 7v5l3 2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <div className="min-w-0 flex-1">
-        <p className="text-[0.9375rem] font-semibold leading-snug text-acento">{titulo}</p>
+        <p className="text-[0.9375rem] font-semibold leading-snug text-espera">{titulo}</p>
         {children && (
           <p className="mt-0.5 text-sm leading-snug text-tenue">{children}</p>
         )}
@@ -960,7 +966,7 @@ export function Dato({
 }: {
   valor: string;
   al: string;
-  tono?: 'normal' | 'alerta' | 'ok';
+  tono?: 'normal' | 'alerta' | 'espera' | 'ok';
   // Sin caja, un bloque que se toca no tiene nada que lo diga: no hay borde
   // que se ilumine ni sombra que crezca. Lo dice la flechita al final de la
   // bajada, que es lo mismo que hace cualquier fila de lista.
@@ -977,6 +983,7 @@ export function Dato({
   const texto = {
     normal: 'text-tinta',
     alerta: 'text-alerta',
+    espera: 'text-espera',
     ok:     'text-ok',
   }[tono];
   const cuerpo = (
@@ -1019,7 +1026,7 @@ export function Etiqueta({
   tono = 'normal',
 }: {
   children: ReactNode;
-  tono?: 'normal' | 'acento' | 'alerta' | 'ok';
+  tono?: 'normal' | 'acento' | 'alerta' | 'espera' | 'ok';
 }) {
   // Rellenas y sin borde. Una etiqueta de borde fino compite visualmente con
   // los campos y los botones, que también son rectángulos con borde; una
@@ -1028,6 +1035,7 @@ export function Etiqueta({
     normal: 'bg-linea/60 text-tenue',
     acento: 'bg-acento-suave text-acento',
     alerta: 'bg-alerta-suave text-alerta',
+    espera: 'bg-espera-suave text-espera',
     ok: 'bg-ok-suave text-ok',
   }[tono];
   return (

@@ -124,7 +124,11 @@ export default function MisEscuelas({
                       r.debe > 0 ? (
                         <span className="text-alerta">{plata(r.debe)}</span>
                       ) : r.aFavor > 0 ? (
-                        <span className="text-acento">{plata(r.aFavor)}</span>
+                        // Verde, no acento: tener plata a favor es un estado
+                        // bueno, igual que estar al dia. El acento es la marca
+                        // y las acciones, no un estado de cuenta. En "Mi
+                        // escuela" este mismo saldo ya se pintaba con `ok`.
+                        <span className="text-ok">{plata(r.aFavor)}</span>
                       ) : (
                         <span className="text-tenue">al día</span>
                       )

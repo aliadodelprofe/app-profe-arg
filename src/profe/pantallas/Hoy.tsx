@@ -112,7 +112,10 @@ export default function Hoy({
               <Dato
                 valor={plata(totalPorConfirmar)}
                 al={`${porConfirmar.length} ${porConfirmar.length === 1 ? 'transferencia declarada' : 'transferencias declaradas'}`}
-                tono="ok"
+                // Ambar, no verde. Esta plata NO entro todavia: el alumno
+                // aviso y falta que el profe la confirme. En verde se leia
+                // igual que lo cobrado, que es justo lo que no es.
+                tono="espera"
                 alTocar={alVerCobros}
               />
             </>
