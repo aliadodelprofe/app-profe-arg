@@ -29,8 +29,10 @@
 // ============================================================================
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Boton, BotonSecundario, Marca, Onda } from '../comun/ui';
-import { NOMBRE } from '../comun/marca';
+import {
+  Boton, BotonSecundario, Marca, Onda, Dato, Lista, Fila, Etiqueta,
+} from '../comun/ui';
+import { Logotipo } from '../comun/Logotipo';
 
 function ir(donde: string) {
   window.location.href = donde;
@@ -176,6 +178,75 @@ function Bloque({
   );
 }
 
+// ----------------------------------------------------------------------------
+// LA VITRINA — la app, no un dibujo de la app
+//
+// Una landing de una aplicación donde no se ve la aplicación le pide a la
+// persona que confíe en una descripción. Y la objeción de quien llega acá no
+// es si la idea sirve: es si esto está terminado o es el proyecto de alguien.
+// Eso se contesta mostrando, no explicando.
+//
+// LO DE ADENTRO SON LOS COMPONENTES DE VERDAD. `Dato`, `Lista`, `Fila` y
+// `Etiqueta` son los mismos que dibujan la pantalla de cobros, importados de
+// `comun/ui`. No es una maqueta parecida: es la app, con datos de ejemplo.
+//
+// Y eso importa más allá de la honestidad. Una maqueta dibujada a mano se
+// desactualiza el día que cambia un componente, y nadie se entera hasta que
+// un profesor nota que la página promete algo que la app ya no se ve así.
+// Esto no se puede desactualizar: si mañana la fila cambia, cambia acá.
+//
+// Los montos y los nombres son inventados, claro. Lo que no está inventado es
+// ninguna de las formas.
+// ----------------------------------------------------------------------------
+function Vitrina() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none select-none overflow-hidden rounded-[2rem] border border-contorno bg-fondo shadow-flota"
+    >
+      {/* El encabezado de adentro de una escuela: manda la escuela, no Tadán.
+          Es la misma regla que rige la app, y acá además cuenta sola cómo
+          funciona el producto. */}
+      <div className="flex items-center gap-2.5 border-b border-linea bg-panel px-4 py-3">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-tinta text-[0.625rem] font-bold text-panel">
+          BA
+        </span>
+        <span className="text-sm font-medium text-tinta">Bachata Academy</span>
+      </div>
+
+      <div className="px-4 pb-5 pt-1">
+        <Dato valor="$ 24.000" al="te deben hoy · 3 alumnos" />
+
+        <div className="mt-4">
+          <Lista>
+            <Fila
+              avatar="Lucía Moreno"
+              titulo="Lucía Moreno"
+              detalle="debe desde el 10/12"
+              estado={<Etiqueta tono="alerta">Vencida</Etiqueta>}
+              valor="$ 12.000"
+            />
+            <Fila
+              avatar="Nicolás Paz"
+              titulo="Nicolás Paz"
+              detalle="avisó el 12/12"
+              estado={<Etiqueta tono="espera">Esperando</Etiqueta>}
+              valor="$ 8.000"
+            />
+            <Fila
+              avatar="Caro Díaz"
+              titulo="Caro Díaz"
+              detalle="pagó el 08/12"
+              estado={<Etiqueta tono="ok">Al día</Etiqueta>}
+              valor="$ 0"
+            />
+          </Lista>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Inicio() {
   return (
     // ----------------------------------------------------------------------
@@ -222,7 +293,7 @@ export default function Inicio() {
           <div className="absolute inset-x-0 bottom-0 h-40 bg-linear-to-b from-transparent to-fondo" />
         </div>
 
-        <div className="relative mx-auto w-full max-w-2xl px-5 pb-24 pt-8">
+        <div className="relative mx-auto w-full max-w-5xl px-5 pb-24 pt-8">
           {/* El encabezado entra escalonado: marca, título, bajada, botones.
               Cada pieza un pelito después que la anterior, así la página se
               arma a la vista en vez de aparecer entera de golpe. */}
@@ -230,28 +301,45 @@ export default function Inicio() {
             <Marca tam="grande" margen="ninguno" />
           </Aparece>
 
-          <Aparece demora={120}>
-            <h1 className="mt-14 text-pretty text-[2.75rem] font-bold leading-[1] tracking-[-0.04em] text-tinta sm:text-[3.5rem]">
-              Tus clases
-              <br />
-              en orden.
-              <br />
-              <span className="text-acento">Tu plata también.</span>
-            </h1>
-          </Aparece>
+          <div className="mt-14 grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-16">
+            <div>
+              <Aparece demora={120}>
+                <h1 className="text-pretty text-[2.75rem] font-bold leading-[1] tracking-[-0.04em] text-tinta sm:text-[3.5rem]">
+                  Tus clases
+                  <br />
+                  en orden.
+                  <br />
+                  <span className="text-acento">Tu plata también.</span>
+                </h1>
+              </Aparece>
 
-          <Aparece demora={260}>
-            <p className="mt-6 text-pretty text-lg leading-snug text-tenue">
-              La app del profe y la de sus alumnos, mirando la misma cuenta.
-            </p>
-          </Aparece>
+              <Aparece demora={260}>
+                <p className="mt-6 text-pretty text-lg leading-snug text-tenue">
+                  La app del profe y la de sus alumnos, mirando la misma cuenta.
+                </p>
+              </Aparece>
 
-          <Aparece demora={380}>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Boton onClick={() => ir('/profe')}>Doy clases</Boton>
-              <BotonSecundario onClick={() => ir('/alumno')}>Tomo clases</BotonSecundario>
+              <Aparece demora={380}>
+                <div className="mt-8 flex flex-wrap gap-3">
+                  <Boton onClick={() => ir('/profe')}>Doy clases</Boton>
+                  <BotonSecundario onClick={() => ir('/alumno')}>Tomo clases</BotonSecundario>
+                </div>
+              </Aparece>
             </div>
-          </Aparece>
+
+            {/* En el celular la vitrina va DEBAJO del texto y no arriba: el
+                que llega quiere saber qué es esto antes de ver cómo se ve, y
+                una imagen antes del título lo obliga a scrollear para
+                enterarse. En escritorio hay lugar para las dos cosas a la vez
+                y van una al lado de la otra. */}
+            <div>
+              <Aparece demora={500}>
+                <div className="mx-auto max-w-sm lg:max-w-none">
+                  <Vitrina />
+                </div>
+              </Aparece>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -262,7 +350,7 @@ export default function Inicio() {
           Gemelos: mismo tamaño, misma forma, misma cantidad de renglones. Que
           uno fuera más grande diría que el otro es el invitado. */}
       <section className="bg-panel">
-        <div className="mx-auto w-full max-w-2xl px-5 pb-24 pt-12">
+        <div className="mx-auto w-full max-w-4xl px-5 pb-24 pt-12">
           <Aparece>
             <div className="flex flex-col gap-4 sm:flex-row sm:gap-5 [&>*]:flex-1">
               <Bloque
@@ -303,6 +391,10 @@ export default function Inicio() {
           marcha, porque esta persona ya migró datos a algo una vez y le llevó
           un fin de semana. Tres pasos, y ninguno dice "importá". */}
       <section className="bg-fondo">
+        {/* Más angosta que la de los dos bloques, a propósito: esto es una
+            lista vertical de tres renglones cortos, y estirada a lo ancho de
+            la pantalla queda un número a la izquierda, cuatro palabras y
+            medio metro de vacío. */}
         <div className="mx-auto w-full max-w-2xl px-5 pb-24 pt-12">
           <Aparece>
             <div>
@@ -377,9 +469,12 @@ export default function Inicio() {
             </div>
           </Aparece>
 
-          <p className="mt-14 text-xs text-sobre-acento/60">
-            {NOMBRE} · hecho en Buenos Aires
-          </p>
+          {/* El cierre lleva el logotipo y no el nombre escrito: es la última
+              cosa que se ve de la página y la que tiene que quedar. */}
+          <div className="mt-14 flex flex-col items-center gap-2">
+            <Logotipo className="h-4 w-auto text-sobre-acento/70" />
+            <p className="text-xs text-sobre-acento/60">hecho en Buenos Aires</p>
+          </div>
         </div>
       </section>
     </div>
