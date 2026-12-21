@@ -3,8 +3,8 @@
 // ============================================================================
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { NOMBRE } from './marca';
 import { Isotipo } from './Isotipo';
+import { Logotipo } from './Logotipo';
 import { guardarTema, temaGuardado } from './tema';
 import type { Tema } from './tema';
 import type React from 'react';
@@ -816,13 +816,18 @@ export function Confirmacion({
 // ----------------------------------------------------------------------------
 // La marca.
 //
-// EL NOMBRE ES PROVISORIO. Está acá, en un solo lugar, justamente porque
-// todavía se está decidiendo: cambiarlo es editar esta línea y una más en
-// main.tsx. Ninguna pantalla lo escribe a mano, y los tokens de color se
-// llaman `acento` y `tinta` y no "el naranja de Tadán", así que la identidad
-// visual tampoco depende del nombre.
+// EL NOMBRE YA NO ES PROVISORIO. Tadán quedó presentado en el INPI en
+// noviembre de 2026, en las clases 9, 42 y 41, así que dejó de tener sentido
+// mantener la palabra suelta en texto para poder cambiarla barata.
 //
-// Por ahora es la palabra sola, sin logo.
+// Son dos piezas dibujadas por Astrid, cada una en su archivo: el isotipo —la
+// á, que es un pedazo literal del logotipo— y el logotipo completo. Las dos
+// toman el color de quien las usa, así que son siempre el token de la app y
+// no una copia del azul que puede quedar desincronizada.
+//
+// `marca.ts` sigue existiendo y sigue mandando en el nombre ESCRITO: el
+// <title>, los textos, los avisos. Lo que ya no sale de ahí es el nombre
+// DIBUJADO, que ahora vive en el arte.
 //
 // DÓNDE VA Y DÓNDE NO.
 //
@@ -875,9 +880,14 @@ export function Marca({
         + (tam === 'chico' ? '' : ' shadow-apoyo')}>
         <Isotipo className={tam === 'chico' ? 'h-7 w-7' : tam === 'grande' ? 'h-10 w-10' : 'h-9 w-9'} />
       </span>
-      <span className={'font-bold tracking-tight text-tinta' + (tam === 'chico' ? '' : ' text-lg')}>
-        {NOMBRE}
-      </span>
+      {/* El nombre dibujado, no escrito. El alto sale del cuadrado: la mitad
+          en la barra y un poco más en las pantallas grandes, que es donde la
+          marca puede ocupar lugar sin pelearle a nada.
+
+          Va por alto y no por ancho porque el ancho lo decide el dibujo, y
+          atarlo sería deformar la letra en el primer nombre más largo. */}
+      <Logotipo className={'w-auto text-tinta '
+        + (tam === 'chico' ? 'h-3.5' : tam === 'grande' ? 'h-[22px]' : 'h-[19px]')} />
     </div>
   );
 }
