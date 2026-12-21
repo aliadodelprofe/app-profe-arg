@@ -86,7 +86,10 @@ export default function Cobros({
         valor={cual}
         alElegir={setElegida}
         opciones={[
-          { id: 'confirmar', texto: 'Para confirmar', cuantos: porConfirmar },
+          // "A confirmar" y no "Para confirmar": con el contador al lado,
+          // la etiqueta larga se partia en dos renglones y desalineaba las
+          // tres solapas. Dice lo mismo con cuatro letras menos.
+          { id: 'confirmar', texto: 'A confirmar', cuantos: porConfirmar },
           { id: 'deben', texto: 'Te deben', cuantos: deudores },
           { id: 'cobrado', texto: 'Cobrado' },
         ]}
