@@ -664,11 +664,21 @@ function FilaCargo({
         ? `vence hoy${hora ? ` a las ${hora.slice(0, 5)}` : ''}`
         : `vence el ${fecha(cargo.due_date)}`;
 
-  const colorFecha = atrasado
-    ? 'font-medium text-alerta'
+  // EL COLOR LO LLEVA LA PASTILLA, Y NADA MÁS.
+  //
+  // Antes el estado se decía tres veces en la misma fila: la fecha en rojo,
+  // el monto en rojo y nada que lo nombrara. Dos cargos vencidos eran cuatro
+  // cosas rojas en pantalla para decir una, y el ojo se iba al color en vez
+  // de ir al dato.
+  //
+  // Ahora el estado tiene UN lugar —la pastilla— y la fecha y el monto van
+  // en tinta, como cualquier otro dato. La fila dice lo mismo y grita una
+  // sola vez.
+  const estado = atrasado
+    ? { tono: 'alerta' as const, texto: 'Vencida' }
     : esHoy
-      ? 'font-medium text-acento'
-      : undefined;
+      ? { tono: 'espera' as const, texto: 'Vence hoy' }
+      : null;
 
   return (
     <Fila
@@ -691,16 +701,11 @@ function FilaCargo({
               pagaste {plata(cargo.pagado)} · falta {plata(falta)}
             </span>
           )}
-          {cuando && (
-            <span className={['block', colorFecha].filter(Boolean).join(' ')}>{cuando}</span>
-          )}
+          {cuando && <span className="block">{cuando}</span>}
         </>
       }
-      valor={
-        <span className={atrasado ? 'text-alerta' : esHoy ? 'text-acento' : undefined}>
-          {plata(falta)}
-        </span>
-      }
+      estado={estado && <Etiqueta tono={estado.tono}>{estado.texto}</Etiqueta>}
+      valor={plata(falta)}
     />
   );
 }

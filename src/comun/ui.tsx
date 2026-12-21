@@ -1446,6 +1446,7 @@ export function Fila({
   principal,
   titulo,
   detalle,
+  estado,
   valor,
   bajoValor,
   alTocar,
@@ -1457,6 +1458,7 @@ export function Fila({
   principal?: ReactNode;        // o algo propio a la izquierda, en vez del avatar
   titulo: ReactNode;
   detalle?: ReactNode;
+  estado?: ReactNode;           // la pastilla de estado, debajo del detalle
   valor?: ReactNode;            // lo que va a la derecha: un monto, una hora
   bajoValor?: ReactNode;
   alTocar?: () => void;
@@ -1483,6 +1485,11 @@ export function Fila({
           {detalle && (
             <div className="line-clamp-2 text-sm leading-snug text-tenue">{detalle}</div>
           )}
+          {/* La pastilla va FUERA del line-clamp de arriba. Adentro sería un
+              tercer renglón de un bloque que corta a los dos, así que
+              desaparecería justo cuando el detalle es largo —que es cuando
+              más falta hace saber en qué estado está la fila—. */}
+          {estado && <div className="mt-1.5">{estado}</div>}
         </div>
         {(valor || bajoValor) && (
           <div className="shrink-0 text-right">
