@@ -11,6 +11,7 @@ import type { FormEvent } from 'react';
 import {
   misClases, misCargos, miSaldo, misPagos, declararPago,
   subirComprobante, COMPROBANTE_MAX_MB, misArreglos, misMediosDePago, queEnsena,
+  misAsistencias,
 } from '../datos';
 import type {
   MiFicha, MiClase, MiCargo, MiPago, MiSaldo, MiArreglo, DondeTransferir as TipoDestino,
@@ -19,12 +20,13 @@ import type { Pestana } from '../../comun/ui';
 import { fecha, diaLocal, plata, hoyISO, linkMapaDe, mesDeCorte, porMes } from '../formato';
 import {
   Marco, Aviso, Vacio, useCarga, Campo, Texto, Boton, BotonSecundario,
-  Titulo, Seccion, Navegacion, IconoClases, IconoCobros, Hoja, Esqueleto, Avatar, Portada,
+  Titulo, Seccion, Navegacion, IconoClases, IconoCobros, IconoResumen, Hoja, Esqueleto, Avatar, Portada,
   Lista, Fila, Segmentos, ChipFecha, Etiqueta, CorteDeMes, Dato, CopiarDato, BarraAccion,
   Celebracion, Desplegable, EnEspera,
 } from '../../comun/ui';
 import ComoPago from './ComoPago';
 import Perfil from './Perfil';
+import MiProgreso from './MiProgreso';
 
 export default function MiEscuela({
   ficha,
@@ -46,17 +48,22 @@ export default function MiEscuela({
   const pagos = useCarga(() => misPagos(ficha), [ficha.id]);
   const arreglos = useCarga(() => misArreglos(ficha), [ficha.id]);
   const destinos = useCarga(() => misMediosDePago(ficha.tenant_id), [ficha.tenant_id]);
+  const asistencias = useCarga(() => misAsistencias(ficha), [ficha.id]);
   // Dos pestañas y no cinco secciones apiladas. El alumno abre la app por una
   // de dos razones muy distintas —ver qué viene y repasar lo que vio, o mirar
   // cómo está de plata— y antes tenía que recorrer una página larga para
   // llegar a cualquiera de las dos.
-  type Tab = 'clases' | 'cuenta' | 'perfil';
+  type Tab = 'clases' | 'cuenta' | 'progreso' | 'perfil';
   const [tab, setTab] = useState<Tab>('clases');
   const escuela = ficha.escuela?.name ?? 'Mis clases';
 
   const pestanas: Pestana<Tab>[] = [
     { id: 'clases', texto: 'Clases', icono: IconoClases },
     { id: 'cuenta', texto: 'Mi cuenta', icono: IconoCobros },
+    // Después de la plata y antes del perfil: el orden es el del uso. Las
+    // clases se miran siempre, la cuenta cuando hay que pagar, el progreso
+    // de vez en cuando y el perfil casi nunca.
+    { id: 'progreso', texto: 'Progreso', icono: IconoResumen },
     // En vez del muñequito genérico, su propia cara. Es la señal más clara
     // de "acá estoy yo", y de paso saca del encabezado la foto que antes
     // quedaba suelta al lado del nombre de la escuela.
@@ -95,6 +102,14 @@ export default function MiEscuela({
         <MisClases
           clases={clases.datos}
           error={clases.error}
+        />
+      )}
+
+      {tab === 'progreso' && (
+        <MiProgreso
+          clases={clases.datos}
+          asistencias={asistencias.datos}
+          error={clases.error ?? asistencias.error}
         />
       )}
 

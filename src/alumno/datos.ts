@@ -571,3 +571,31 @@ export async function sincronizarMiCorreo(): Promise<number> {
   if (error) throw new Error(error.message);
   return Number(data ?? 0);
 }
+
+
+// ---------------------------------------------------------------------------
+// MIS ASISTENCIAS
+//
+// Las de esta ficha y nada más. Va con las dos condiciones —el espacio Y la
+// ficha— por la misma razón que el resto de este archivo: el candado define
+// el techo de lo visible, no la pertenencia. Un alumno con ficha en dos
+// escuelas puede VER las dos, y preguntar sin acotar le mezclaría las clases
+// de bachata con las de yoga en un solo número.
+//
+// El profe puede no haber marcado nada. Eso no es "faltó": es una clase sin
+// registrar, y la pantalla que use esto tiene que poder decir la diferencia.
+// ---------------------------------------------------------------------------
+export type MiAsistencia = {
+  session_id: string;
+  status: 'present' | 'absent' | 'excused';
+};
+
+export async function misAsistencias(ficha: MiFicha): Promise<MiAsistencia[]> {
+  const { data, error } = await supabase
+    .from('attendance')
+    .select('session_id, status')
+    .eq('tenant_id', ficha.tenant_id)
+    .eq('student_id', ficha.id);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as unknown as MiAsistencia[];
+}
