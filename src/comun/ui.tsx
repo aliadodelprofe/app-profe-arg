@@ -15,15 +15,54 @@ import type React from 'react';
 // reclama que "no le aparece" algo que sí está.
 //
 // La navegación solo existe en el celular; la barra de acción, en los dos.
+// ----------------------------------------------------------------------------
+// EL PIE DE MARCA
+//
+// Adentro de una escuela manda la escuela: arriba va su nombre y su logo, y
+// Tadán no aparece. Eso sigue siendo cierto y no se toca — para el alumno la
+// relación es con su profe, y poner nuestra marca por encima invertiría lo que
+// pasa de verdad.
+//
+// Pero había un agujero. El alumno podía usar la app seis meses sin enterarse
+// de cómo se llama, porque entró por un link que le mandaron y nunca vio otra
+// cosa que la escuela de su profe. El día que él arranque a dar clases no va a
+// poder acordarse de qué era esto.
+//
+// La solución no es subir la marca: es bajarla. Abajo de todo, chiquita, en
+// gris, tocable. Es lo que hacen Tiendanube, Shopify y Substack, que tienen el
+// mismo problema: viven arriba del negocio de otro. El que se pregunta "¿qué
+// es esta app?" baja y se entera; el que no se lo pregunta nunca la ve.
+// ----------------------------------------------------------------------------
+export function PieDeMarca() {
+  return (
+    <div className="mt-20 flex items-center justify-center gap-1.5 border-t border-linea pt-6">
+      <span className="text-xs text-tenue">funciona con</span>
+      <a
+        href="https://tadan.app"
+        target="_blank"
+        rel="noreferrer"
+        className="text-tenue transition-colors hover:text-acento"
+      >
+        <Logotipo className="h-3 w-auto" />
+      </a>
+    </div>
+  );
+}
+
 export function Marco({
   children,
   conBarra = false,
   conAccion = false,
+  sinPie = false,
   portada,
 }: {
   children: ReactNode;
   conBarra?: boolean;
   conAccion?: boolean;
+  // Las pantallas que ya muestran la marca arriba no la repiten abajo, y las
+  // de paso —"Cargando…", un error— tampoco: ahí el pie quedaría flotando en
+  // una pantalla vacía.
+  sinPie?: boolean;
   // La franja de arriba, a todo el ancho. Va afuera del contenedor que
   // centra el contenido, porque una franja que no llega a los bordes no es
   // una franja: es otra tarjeta.
@@ -41,6 +80,7 @@ export function Marco({
       {portada}
       <div className={'mx-auto w-full max-w-2xl px-5 ' + (portada ? 'pt-6' : 'pt-7')}>
         {children}
+        {!sinPie && <PieDeMarca />}
       </div>
     </div>
   );
@@ -886,7 +926,7 @@ export function Marca({
 
           Va por alto y no por ancho porque el ancho lo decide el dibujo, y
           atarlo sería deformar la letra en el primer nombre más largo. */}
-      <Logotipo className={'w-auto text-tinta '
+      <Logotipo className={'w-auto text-acento '
         + (tam === 'chico' ? 'h-3.5' : tam === 'grande' ? 'h-[22px]' : 'h-[19px]')} />
     </div>
   );

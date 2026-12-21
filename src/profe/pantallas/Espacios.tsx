@@ -41,7 +41,7 @@ export default function Espacios({
 
   if (vacio) {
     return (
-      <Marco>
+      <Marco sinPie>
         {/* La primera pantalla de un profesor nuevo, y la que menos marca
             tenía: decía "App del profesor" y nada más. Si hay un momento para
             que sepa con qué se metió, es éste. */}
@@ -91,7 +91,7 @@ export default function Espacios({
   }
 
   return (
-    <Marco>
+    <Marco sinPie>
       {/* Igual que "Mis escuelas" del alumno: esta pantalla está por encima de
           cualquier escuela, así que la marca es nuestra. Ver `Marca`. */}
       <Marca margen="ajustado" />

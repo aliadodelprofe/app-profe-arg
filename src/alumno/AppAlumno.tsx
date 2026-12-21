@@ -34,7 +34,7 @@ export default function AppAlumno() {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  if (cargando) return <Marco><Vacio>Cargando…</Vacio></Marco>;
+  if (cargando) return <Marco sinPie><Vacio>Cargando…</Vacio></Marco>;
   if (!sesion) return <Entrar />;
   return <Adentro key={sesion.user.id} sesion={sesion} />;
 }
@@ -85,14 +85,14 @@ function Adentro({ sesion }: { sesion: Session }) {
 
   if (error) {
     return (
-      <Marco>
+      <Marco sinPie>
         <Encabezado titulo="Mis clases" bajada={correo} derecha={<Salir />} />
         <Aviso>{error}</Aviso>
       </Marco>
     );
   }
 
-  if (!fichas) return <Marco><Vacio>Cargando…</Vacio></Marco>;
+  if (!fichas) return <Marco sinPie><Vacio>Cargando…</Vacio></Marco>;
 
   // Las invitaciones van primero: hasta contestarlas no hay mucho más que
   // hacer, y son una decisión, no un aviso.
@@ -110,6 +110,10 @@ function Adentro({ sesion }: { sesion: Session }) {
 
   // Nadie lo anotó todavía, o lo anotaron con otro correo. La diferencia entre
   // esas dos cosas es invisible desde acá, así que la pantalla dice las dos.
+  //
+  // Acá el pie de marca vale doble: es un alumno recién llegado, sin nada que
+  // mirar todavía, en la única pantalla de la app donde no hay ninguna escuela
+  // compitiendo por la atención.
   if (fichas.length === 0) {
     return (
       <Marco>

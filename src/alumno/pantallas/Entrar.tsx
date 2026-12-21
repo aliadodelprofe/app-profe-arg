@@ -71,7 +71,7 @@ export default function Entrar() {
   }
 
   return (
-    <Marco>
+    <Marco sinPie>
       <div className="mx-auto max-w-sm">
         <Marca />
         <h1 className="mb-1 text-2xl font-semibold text-tinta">

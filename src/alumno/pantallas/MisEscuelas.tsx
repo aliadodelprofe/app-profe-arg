@@ -60,7 +60,7 @@ export default function MisEscuelas({
     <>
       <Navegacion<Tab> activa={tab} alElegir={setTab} pestanas={pestanas} />
 
-      <Marco conBarra>
+      <Marco sinPie conBarra>
         {/* Acá no hay ninguna escuela de por medio: esta pantalla es de Tadán,
             y es la única que el alumno ve por encima de sus profes. Ver la
             regla completa en `Marca`, en comun/ui.tsx. */}
