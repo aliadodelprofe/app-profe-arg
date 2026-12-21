@@ -18,18 +18,23 @@
      El día que cambiemos el color, el nombre sigue siendo cierto y no hay
      que tocar ninguna pantalla.
 
-     Toda la app usa estos nueve tokens y ninguno más. Un color escrito a
-     mano en un componente es el que después no cambia cuando cambia la
-     paleta, y el que se ve mal en el modo que nadie probó.
+     Toda la app usa estos tokens y ninguno más. Un color escrito a mano en
+     un componente es el que después no cambia cuando cambia la paleta, y el
+     que se ve mal en el modo que nadie probó.
+
+     Los valores del modo claro son los de la identidad de Astrid
+     (diciembre 2026): papel cálido, tinta, un solo acento petróleo y tres
+     estados de pago. `espera` y `acento-fuerte` están definidos pero
+     todavía no los usa ningún componente.
 
      Valores de MODO CLARO. Los del oscuro están más abajo.
      ==================================================================== */
 
   /* Superficies */
-  --color-fondo:  #faf6f1;   /* la página: papel, no blanco puro */
-  --color-panel:  #ffffff;   /* tarjetas y bloques que se despegan */
-  --color-campo:  #ffffff;   /* adentro de un input */
-  --color-linea:  #e7dcd0;   /* separadores: la línea ENTRE dos cosas */
+  --color-fondo:  #f6f1e8;   /* papel cálido: el fondo de la app */
+  --color-panel:  #fffcf7;   /* tarjetas y barra: la superficie elevada */
+  --color-campo:  #fffcf7;   /* adentro de un input */
+  --color-linea:  #e2d9c9;   /* separadores: la línea ENTRE dos cosas */
 
   /* El contorno de una superficie es otra cosa que un separador, y conviene
      que tengan nombres distintos.
@@ -41,19 +46,32 @@
 
      Casi transparente en claro, visible en oscuro: ahí la sombra no existe
      y el contorno es lo único que despega el panel del fondo. */
-  --color-contorno: #2b24200f;
+  --color-contorno: #23201c0f;
 
   /* Texto */
-  --color-tinta:  #2b2420;   /* el texto que se lee */
-  --color-tenue:  #78685c;   /* lo secundario: fechas, ayudas, aclaraciones */
+  --color-tinta:  #23201c;   /* el texto que se lee */
+  --color-tenue:  #6a6358;   /* lo secundario: fechas, ayudas, aclaraciones */
 
   /* Acción */
-  --color-acento:        #b4542c;  /* terracota: botones, enlaces, lo tocable */
-  --color-sobre-acento:  #ffffff;  /* texto arriba del acento */
+  --color-acento:         #005b78;  /* azul petróleo: botones, enlaces, lo tocable */
+  --color-acento-fuerte:  #004b65;  /* el acento presionado */
+  --color-sobre-acento:   #f6f1e8;  /* texto arriba del acento */
 
-  /* Estados. Son dos y alcanzan: algo salió bien, algo requiere atención. */
-  --color-ok:     #35715a;   /* pagado, confirmado, al día */
-  --color-alerta: #a3231b;   /* deuda, error */
+  /* --------------------------------------------------------------------
+     ESTADOS DE PAGO
+
+     Son TRES y hacen falta los tres. El del medio —avisó que transfirió,
+     falta que el profe confirme— es el estado más usado de la app, y
+     mientras no tuvo color propio se leía como un pago cobrado o como una
+     deuda, que son las dos cosas que no es.
+
+     El rojo es la única alarma. La marca no lo usa nunca: por eso el acento
+     es petróleo y no comparte familia con `alerta`. Un monto importante
+     tiene que poder verse importante sin verse alarmante.
+     -------------------------------------------------------------------- */
+  --color-ok:      #2d6a40;  /* pagado, confirmado, al día */
+  --color-espera:  #855a00;  /* avisó que transfirió, falta confirmar */
+  --color-alerta:  #a5301d;  /* deuda con el plazo cumplido, error */
 
   /* --------------------------------------------------------------------
      SUPERFICIES TEÑIDAS
@@ -65,9 +83,10 @@
      porque en modo oscuro la mezcla correcta no es la misma: 10% de un
      terracota claro sobre un fondo casi negro queda sucio, no teñido.
      -------------------------------------------------------------------- */
-  --color-acento-suave:  #f6e6dc;
-  --color-ok-suave:      #e2efe9;
-  --color-alerta-suave:  #f7e2e0;
+  --color-acento-suave:  #ddebf0;
+  --color-ok-suave:      #dcebe0;
+  --color-espera-suave:  #f6e9ce;
+  --color-alerta-suave:  #f7ded9;
 
   /* --------------------------------------------------------------------
      ELEVACIÓN
@@ -80,12 +99,12 @@
      fondo casi negro no se ve, así que ahí la profundidad la da un borde
      claro arriba, que es como la luz cae sobre algo levantado.
      -------------------------------------------------------------------- */
-  --shadow-apoyo: 0 1px 2px rgb(43 36 32 / 0.06), 0 2px 8px rgb(43 36 32 / 0.05);
-  --shadow-flota: 0 2px 6px rgb(43 36 32 / 0.06), 0 12px 32px rgb(43 36 32 / 0.10);
-  --shadow-tapa:  0 -8px 48px rgb(43 36 32 / 0.22);
+  --shadow-apoyo: 0 1px 2px rgb(35 32 28 / 0.06), 0 2px 8px rgb(35 32 28 / 0.05);
+  --shadow-flota: 0 2px 6px rgb(35 32 28 / 0.06), 0 12px 32px rgb(35 32 28 / 0.10);
+  --shadow-tapa:  0 -8px 48px rgb(35 32 28 / 0.22);
   /* La barra de acción fija. Apenas se despega de la página: tiene que
      decir "esto está por encima", no tapar lo que hay abajo. */
-  --shadow-barra: 0 -1px 24px rgb(43 36 32 / 0.07);
+  --shadow-barra: 0 -1px 24px rgb(35 32 28 / 0.07);
 
   /* El alto de la navegación del celular. Lo saben dos componentes —la barra
      en sí y la barra de acción, que se apoya justo encima— y por eso vive
@@ -115,9 +134,15 @@ html[data-app="nueva"] {
 /* ----------------------------------------------------------------------
    MODO OSCURO
    
-   No es la paleta clara invertida: los grises son CÁLIDOS (tiran a marrón,
-   no a azul) y el acento se aclara, porque el terracota del modo claro
-   sobre fondo oscuro queda apagado y sin contraste.
+   No es la paleta clara invertida. El petróleo del modo claro sobre un
+   fondo oscuro queda apagado y sin contraste, así que el acento se aclara
+   hasta un petróleo luminoso, y los grises dejan el marrón del papel y se
+   van a un neutro apenas frío, que es donde ese azul no se ensucia.
+
+   ESTOS VALORES NO SON DE ASTRID. La paleta que entregó es sólo del modo
+   claro, por decisión del brief: ella elige la clara y nosotros derivamos
+   la oscura. Todos los pares pasan AA. Si alguna vez entrega una oscura
+   propia, reemplaza este bloque entero.
    
    Se activa por la preferencia del sistema operativo. El profesor que
    administra de día en la computadora recibe el claro; el alumno que mira
@@ -131,7 +156,7 @@ html[data-app="nueva"] {
    solo el valor por omisión.
 
    El claro es el modo de la casa. No es una preferencia estética: la paleta
-   está construida sobre papel cálido y terracota, y eso es lo que la
+   está construida sobre papel cálido y azul petróleo, y eso es lo que la
    distingue de cualquier panel de administración. En oscuro ese papel
    desaparece.
 
@@ -149,27 +174,30 @@ html[data-app="nueva"] {
   }
 
   :root:not([data-tema="claro"]) {
-    --color-fondo:  #16130f;
-    --color-panel:  #211c17;
-    --color-campo:  #1a1510;
-    --color-linea:  #352d25;
+    --color-fondo:  #14181b;
+    --color-panel:  #1c2226;
+    --color-campo:  #171c20;
+    --color-linea:  #2b3338;
 
-    --color-tinta:  #f2eae1;
-    --color-tenue:  #a3907f;
+    --color-tinta:  #eceff1;
+    --color-tenue:  #9ba7ae;
 
-    --color-acento:        #e08a5e;
-    --color-sobre-acento:  #231c16;
+    --color-acento:         #4fb3d4;
+    --color-acento-fuerte:  #6ec3de;
+    --color-sobre-acento:   #0b1316;
 
-    --color-ok:     #74c39d;
-    --color-alerta: #f08a7e;
+    --color-ok:      #6fc38c;
+    --color-espera:  #e0b255;
+    --color-alerta:  #f08c7e;
 
     /* Teñidos del oscuro: no son los claros oscurecidos. Se construyen desde
        el fondo hacia el color, no al revés, para que sigan leyéndose como
        superficie y no como una mancha de color. */
     --color-contorno: #ffffff14;
 
-    --color-acento-suave:  #33231a;
-    --color-ok-suave:      #1b2f26;
+    --color-acento-suave:  #10303b;
+    --color-ok-suave:      #162e22;
+    --color-espera-suave:  #322814;
     --color-alerta-suave:  #33201e;
 
     /* La profundidad del oscuro no es una sombra: es luz arriba. Una sombra
@@ -191,23 +219,26 @@ html[data-app="nueva"][data-tema="oscuro"] {
 }
 
 :root[data-tema="oscuro"] {
-  --color-fondo:  #16130f;
-  --color-panel:  #211c17;
-  --color-campo:  #1a1510;
-  --color-linea:  #352d25;
+  --color-fondo:  #14181b;
+  --color-panel:  #1c2226;
+  --color-campo:  #171c20;
+  --color-linea:  #2b3338;
   --color-contorno: #ffffff14;
 
-  --color-tinta:  #f2eae1;
-  --color-tenue:  #a3907f;
+  --color-tinta:  #eceff1;
+  --color-tenue:  #9ba7ae;
 
-  --color-acento:        #e08a5e;
-  --color-sobre-acento:  #231c16;
+  --color-acento:         #4fb3d4;
+  --color-acento-fuerte:  #6ec3de;
+  --color-sobre-acento:   #0b1316;
 
-  --color-ok:     #74c39d;
-  --color-alerta: #f08a7e;
+  --color-ok:      #6fc38c;
+  --color-espera:  #e0b255;
+  --color-alerta:  #f08c7e;
 
-  --color-acento-suave:  #33231a;
-  --color-ok-suave:      #1b2f26;
+  --color-acento-suave:  #10303b;
+  --color-ok-suave:      #162e22;
+  --color-espera-suave:  #322814;
   --color-alerta-suave:  #33201e;
 
   --shadow-apoyo: inset 0 1px 0 rgb(255 255 255 / 0.04);
