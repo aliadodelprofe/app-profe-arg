@@ -67,8 +67,10 @@ const esComunidad =
 // fondo de la página en index.css, que es la única hoja de estilos y la
 // comparten las tres apps: sin esta marca, la paleta nueva le cambiaría el
 // fondo a la app de la comunidad.
-// El <title> de index.html es el de la app de la comunidad, y la hoja es una
-// sola. Se cambia acá, igual que el fondo, en vez de editar el html.
+// El <title> de index.html ya dice Tadán, pero se vuelve a poner acá para que
+// salga de `marca.ts` y no de dos lugares: si el nombre cambia, cambia en un
+// archivo. La hoja de estilos es una sola y la comparten las tres apps, así
+// que el fondo también se marca acá y no en el html.
 //
 // El nombre es provisorio: si cambia, se tocan esta función y el componente
 // Marca de comun/ui.tsx. Nada más.

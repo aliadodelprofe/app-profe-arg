@@ -1,0 +1,36 @@
+// ============================================================================
+// EL ISOTIPO
+//
+// La á de Tadán, dibujada por Astrid (diciembre 2026). Es un pedazo literal
+// del logotipo: la misma letra, con la tilde que se escapa de la primera a y
+// aparece en esta.
+//
+// EL TRAZADO ES SUYO Y NO SE RETOCA. Si hay que cambiar el dibujo se pide otro
+// archivo y se reemplaza esta constante entera. Editar los números a mano
+// deforma una letra que está dibujada, no generada.
+//
+// EL COLOR LO PONE QUIEN LO USA, con `currentColor`. El archivo original trae
+// el petróleo adentro; acá no, a propósito. Así el isotipo es siempre
+// exactamente el token de la app —el mismo azul que los botones— y se da
+// vuelta solo en modo oscuro, sin mantener dos archivos.
+//
+// EL RECORTE deja la letra ocupando el sesenta por ciento del alto del cuadro,
+// centrada. Es el mismo encuadre con el que se generaron el favicon y los
+// iconos del teléfono, así que la marca de adentro de la app y la del ícono
+// son la misma imagen y no dos parecidas.
+// ============================================================================
+
+const TRAZADO = 'M4630.25 5426.55l-342.49 0c-187.7,0 -330.93,-50.34 -428.06,-151.05 -61.96,-64.76 -104.68,-147.92 -127.08,-248.34 -38.86,73.11 -89.78,143.35 -152.85,209.49 -70.8,75.09 -161.33,136.02 -270.87,184.61 -109.44,48.59 -243.64,72.43 -402.53,72.43 -166.31,0 -318.58,-30.91 -458.55,-94.51 -139.95,-62.73 -251.92,-156.36 -336.71,-280.9 -83.97,-123.67 -126.78,-279.14 -126.78,-465.52 0,-200.51 54.35,-370.11 162.19,-509.69 107.84,-139.55 264.27,-246.43 470.07,-319.76 205.82,-73.31 454.41,-109.53 745.06,-109.53l323.44 0 0.05 -90.98c0,-184.6 -31.28,-322.42 -93.81,-412.53 -63.43,-90.98 -167.15,-136.02 -311.22,-136.02 -138.3,0 -244.47,38.87 -317.77,117.49 -72.43,78.61 -117.7,190.79 -133.36,335.67l-642.73 -118.53c-79.97,-15.43 -91.24,-29.95 -77.51,-80.05 32.13,-127.59 91.32,-250.8 173.62,-357.05 97.13,-124.54 232.16,-224.37 404.22,-298.55 172.05,-74.23 383.62,-111.3 633.9,-111.3 230.48,0 424.77,38.85 583.65,117.47 159.71,78.62 280.71,205.82 363.06,381.58 83.17,175.81 124.31,411.64 124.31,706.68l0 949.59c0,59.18 8.25,98.06 23.04,116.59 13.41,16.65 35.41,25.88 55.21,18.87l34.71 -12.31c49.09,-12.6 124.28,-35.54 124.28,51.57l1.51 534.58zm-945.1 -4245.58l94.8 576.89 -751.11 244.75c-51.87,16.88 -113.68,42.75 -127.57,-41.87l-66.64 -405.69 705.45 -404.72c51.4,-23.94 129.45,-64.55 145.07,30.64z';
+
+export function Isotipo({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="-336.70 -336.70 7287.98 7287.98"
+      className={className}
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d={TRAZADO} />
+    </svg>
+  );
+}

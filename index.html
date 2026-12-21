@@ -3,46 +3,50 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="theme-color" content="#0d0d0d" />
+
+    <!-- El color del navegador alrededor de la app. Es el papel de la paleta,
+         no un gris: en el celular la barra de estado se funde con la pantalla
+         en vez de cortarla con una franja oscura. -->
+    <meta name="theme-color" content="#f6f1e8" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="TA Bachata" />
-    <meta name="application-name" content="TA Bachata" />
-    
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Tadán" />
+    <meta name="application-name" content="Tadán" />
+
     <link rel="manifest" href="/manifest.json" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
     <link rel="shortcut icon" href="/favicon.ico" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="apple-touch-icon-precomposed" href="/apple-touch-icon-precomposed.png" />
-    <title>Bachata Influence - Comunidad y Credencial Digital</title>
-    <meta name="description" content="App para la comunidad Bachata Influence de Tomás y Astrid en Argentina: credencial digital, beneficios exclusivos, comunicaciones importantes y notificaciones push." />
-    
-    <!-- Open Graph / WhatsApp / Facebook -->
+
+    <title>Tadán</title>
+    <meta name="description" content="La app para profesores independientes: quién pagó, quién debe, quién vino y qué se vio en cada clase." />
+
+    <!-- Open Graph / WhatsApp
+         Esto es lo primero que ve un alumno nuevo: cuando su profe le pasa el
+         link, el recuadro de la previsualización aparece antes que la app. -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://www.tabachata-academy.com/" />
-    <meta property="og:site_name" content="TA Bachata Academy" />
-    <meta property="og:title" content="Bachata Influence - Comunidad y Credencial Digital" />
-    <meta property="og:description" content="App para la comunidad Bachata Influence de Tomás y Astrid en Argentina: credencial digital, beneficios exclusivos, comunicaciones importantes y notificaciones push." />
-    <meta property="og:image" content="https://www.tabachata-academy.com/og-image.png" />
-    <meta property="og:image:secure_url" content="https://www.tabachata-academy.com/og-image.png" />
+    <meta property="og:url" content="https://tadan.app/" />
+    <meta property="og:site_name" content="Tadán" />
+    <meta property="og:title" content="Tadán" />
+    <meta property="og:description" content="La app para profesores independientes: quién pagó, quién debe, quién vino y qué se vio en cada clase." />
+    <meta property="og:image" content="https://tadan.app/og-image.png" />
+    <meta property="og:image:secure_url" content="https://tadan.app/og-image.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="TA Bachata Academy" />
-    <link rel="image_src" href="https://www.tabachata-academy.com/og-image.png" />
+    <meta property="og:image:alt" content="Tadán" />
+    <meta property="og:locale" content="es_AR" />
 
     <!-- Twitter Cards -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Bachata Influence - Comunidad y Credencial Digital" />
-    <meta name="twitter:description" content="App para la comunidad Bachata Influence de Tomás y Astrid en Argentina: credencial digital, beneficios exclusivos, comunicaciones importantes y notificaciones push." />
-    <meta name="twitter:image" content="https://www.tabachata-academy.com/og-image.png" />
+    <meta name="twitter:title" content="Tadán" />
+    <meta name="twitter:description" content="La app para profesores independientes: quién pagó, quién debe, quién vino y qué se vio en cada clase." />
+    <meta name="twitter:image" content="https://tadan.app/og-image.png" />
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

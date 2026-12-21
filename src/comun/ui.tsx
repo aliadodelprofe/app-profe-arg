@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { NOMBRE } from './marca';
+import { Isotipo } from './Isotipo';
 import { guardarTema, temaGuardado } from './tema';
 import type { Tema } from './tema';
 import type React from 'react';
@@ -866,12 +867,13 @@ export function Marca({
     : 'h-9 w-9 rounded-xl text-lg';
   return (
     <div className={abajo + 'flex items-center ' + (tam === 'chico' ? 'gap-2' : 'gap-2.5')}>
-      {/* Un cuadrado con la inicial. No es un logo —todavía no hay— pero es
-          una marca: algo que ocupa lugar y se reconoce de lejos. Un nombre
-          suelto en texto se lee como el título de un documento. */}
-      <span className={cuadrado + ' flex items-center justify-center bg-acento font-bold text-sobre-acento'
+      {/* El isotipo adentro de su mosaico. El cuadrado y el radio los dibuja
+          el CSS y no el SVG: así el mismo archivo sirve para la barra, para la
+          portada y para el ícono del teléfono —que va sin esquinas, porque se
+          las pone el sistema operativo— sin tener tres dibujos distintos. */}
+      <span className={cuadrado + ' flex items-center justify-center bg-acento text-sobre-acento'
         + (tam === 'chico' ? '' : ' shadow-apoyo')}>
-        {NOMBRE.slice(0, 1)}
+        <Isotipo className={tam === 'chico' ? 'h-7 w-7' : tam === 'grande' ? 'h-10 w-10' : 'h-9 w-9'} />
       </span>
       <span className={'font-bold tracking-tight text-tinta' + (tam === 'chico' ? '' : ' text-lg')}>
         {NOMBRE}
