@@ -1073,6 +1073,99 @@ export function Etiqueta({
 }
 
 
+// ----------------------------------------------------------------------------
+// EL INDICADOR — un número chico con su leyenda
+//
+// No es el `Dato`. El Dato es LA cifra de una pantalla, la razón por la que
+// alguien la abrió, y hay uno solo. Esto es lo otro: cuatro o cinco números
+// que se leen de corrido y que valen por comparación entre ellos, no por sí
+// mismos. "Dio 14 clases" no dice nada; "dio 14 clases, tiene 22 alumnos y se
+// le fueron 3" dice bastante.
+//
+// Por eso van en caja y en grilla, y por eso son chicos: si cada uno fuera
+// grande competirían entre sí y la pantalla no tendría dónde empezar.
+// ----------------------------------------------------------------------------
+export function Indicador({
+  valor,
+  al,
+  tono = 'normal',
+}: {
+  valor: ReactNode;
+  al: string;
+  tono?: 'normal' | 'ok' | 'espera' | 'alerta';
+}) {
+  const color = {
+    normal: 'text-tinta',
+    ok: 'text-ok',
+    espera: 'text-espera',
+    alerta: 'text-alerta',
+  }[tono];
+  return (
+    <div className="rounded-2xl bg-panel px-4 py-3.5 shadow-apoyo">
+      <p className={`plata text-2xl font-bold leading-none tracking-[-0.02em] ${color}`}>
+        {valor}
+      </p>
+      <p className="mt-1.5 text-xs leading-snug text-tenue">{al}</p>
+    </div>
+  );
+}
+
+// ----------------------------------------------------------------------------
+// EL MEDIDOR — una proporción contra su techo
+//
+// Un porcentaje escrito es un número que hay que interpretar; una barra se
+// entiende antes de leerla. Sirve para lo que tiene un máximo conocido: el
+// presentismo de un grupo contra sus clases, lo cobrado contra lo que venció.
+//
+// LA BARRA VA EN EL COLOR DE LA MARCA Y NO EN LOS DE ESTADO, aunque la
+// tentación sea pintar de rojo un presentismo bajo. El rojo, el ámbar y el
+// verde ya significan tres cosas precisas en esta app —vencido, esperando,
+// cobrado— y gastarlos acá los volvería decorativos justo donde más falta
+// hacen. Un 40% no es una alarma: es un dato que el profesor interpreta
+// sabiendo cosas que la app no sabe.
+//
+// El número va al lado del nombre y no adentro de la barra: adentro se pierde
+// cuando la barra es corta, que es exactamente cuando más importa leerlo.
+// ----------------------------------------------------------------------------
+export function Medidor({
+  titulo,
+  derecha,
+  porcentaje,
+}: {
+  titulo: ReactNode;
+  derecha: ReactNode;
+  // De 0 a 100. Null es "no hay datos todavía", que no es lo mismo que cero:
+  // un grupo donde nadie marcó asistencia no tuvo 0% de presentismo.
+  porcentaje: number | null;
+}) {
+  const ancho = porcentaje === null ? 0 : Math.max(0, Math.min(100, porcentaje));
+  return (
+    <div className="py-2.5">
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <span className="min-w-0 truncate text-sm font-medium text-tinta">{titulo}</span>
+        <span className="plata shrink-0 text-sm font-medium text-tenue">{derecha}</span>
+      </div>
+      <div
+        className="h-2 w-full overflow-hidden rounded-full bg-linea"
+        role="progressbar"
+        aria-valuenow={porcentaje ?? undefined}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        {porcentaje !== null && (
+          // El mínimo de 3% es para que un valor chico pero real se vea. Sin
+          // eso, un 1% se dibuja como una barra vacía y se lee como un cero.
+          <div
+            className="h-full rounded-full bg-acento transition-[width] duration-500"
+            style={{ width: `${ancho === 0 ? 0 : Math.max(ancho, 3)}%` }}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+
 // ============================================================================
 // NAVEGACIÓN
 //
@@ -1299,6 +1392,15 @@ export const IconoCobros = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={svg}>
     <rect x="3" y="6" width="18" height="12" rx="2" />
     <circle cx="12" cy="12" r="2.5" />
+  </svg>
+);
+
+export const IconoResumen = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={svg}>
+    <path d="M4 20V10" strokeLinecap="round" />
+    <path d="M10 20V4" strokeLinecap="round" />
+    <path d="M16 20v-7" strokeLinecap="round" />
+    <path d="M22 20H2" strokeLinecap="round" />
   </svg>
 );
 

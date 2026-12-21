@@ -1537,3 +1537,84 @@ export function periodoDe(
   }
   return `termina el ${fecha(g.end_date)}`;
 }
+
+
+// ===========================================================================
+// EL RESUMEN DEL ESPACIO
+//
+// Sale de las dos vistas de la 0045. Lo que NO sale de acá es lo cobrado: eso
+// lo sigue trayendo `traerCobros`, que es su única fuente en toda la app. Dos
+// lugares calculando el mismo total con criterios apenas distintos es la forma
+// más rápida de que el profesor deje de creerle a los dos.
+// ===========================================================================
+
+export type ResumenDelMes = {
+  mes: string;                 // 'YYYY-MM'
+  clasesDictadas: number;
+  clasesCanceladas: number;
+  presentes: number;
+  ausentes: number;
+  justificados: number;
+  altas: number;
+  bajas: number;
+  activos: number;
+  vencio: number;
+  entro: number;
+};
+
+export async function traerResumen(espacioId: string): Promise<ResumenDelMes[]> {
+  const { data, error } = await supabase
+    .from('tenant_month_summary')
+    .select('mes, clases_dictadas, clases_canceladas, presentes, ausentes, justificados,'
+            + ' altas, bajas, activos_al_cierre, vencio, entro')
+    .eq('tenant_id', espacioId)
+    .order('mes', { ascending: false });
+  if (error) throw new Error(error.message);
+
+  // Las vistas de la 0045 no están en los tipos generados de Supabase, así que
+  // el cliente no sabe qué devuelven y las tipa como error. Se cruza acá, una
+  // sola vez y a la vista, en lugar de salpicar la función de `any`.
+  const filas = (data ?? []) as unknown as Record<string, unknown>[];
+  return filas.map((r) => {
+    return {
+      mes: String(r.mes),
+      clasesDictadas: num(r.clases_dictadas),
+      clasesCanceladas: num(r.clases_canceladas),
+      presentes: num(r.presentes),
+      ausentes: num(r.ausentes),
+      justificados: num(r.justificados),
+      altas: num(r.altas),
+      bajas: num(r.bajas),
+      activos: num(r.activos_al_cierre),
+      vencio: num(r.vencio),
+      entro: num(r.entro),
+    };
+  });
+}
+
+export type PresentismoDeGrupo = {
+  mes: string;
+  grupoId: string;
+  presentes: number;
+  computadas: number;
+};
+
+export async function traerPresentismoPorGrupo(
+  espacioId: string,
+): Promise<PresentismoDeGrupo[]> {
+  const { data, error } = await supabase
+    .from('tenant_group_attendance')
+    .select('mes, group_id, presentes, computadas')
+    .eq('tenant_id', espacioId);
+  if (error) throw new Error(error.message);
+
+  const filas = (data ?? []) as unknown as Record<string, unknown>[];
+  return filas.map((r) => {
+    return {
+      mes: String(r.mes),
+      grupoId: String(r.group_id),
+      presentes: num(r.presentes),
+      computadas: num(r.computadas),
+    };
+  });
+}

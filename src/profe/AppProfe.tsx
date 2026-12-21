@@ -19,7 +19,7 @@ import { traerEspacios } from './datos';
 import type { Espacio, Grupo, Clase } from './datos';
 import {
   Marco, Vacio, Aviso, useCarga,
-  Navegacion, IconoHoy, IconoGrupos, IconoCobros, IconoEscuela,
+  Navegacion, IconoHoy, IconoGrupos, IconoCobros, IconoResumen, IconoEscuela,
 } from '../comun/ui';
 import Ingreso from './pantallas/Ingreso';
 import Espacios from './pantallas/Espacios';
@@ -28,6 +28,7 @@ import DetalleGrupo from './pantallas/DetalleGrupo';
 import Asistencia from './pantallas/Asistencia';
 import Hoy from './pantallas/Hoy';
 import Cobros from './pantallas/Cobros';
+import Resumen from './pantallas/Resumen';
 import Escuela from './pantallas/Escuela';
 
 export default function AppProfe() {
@@ -64,7 +65,7 @@ export default function AppProfe() {
 // se quedan sin barra, porque mientras tomás asistencia no querés irte a otro
 // lado de un toque sin querer.
 // ============================================================================
-type Tab = 'hoy' | 'grupos' | 'cobros' | 'escuela';
+type Tab = 'hoy' | 'grupos' | 'cobros' | 'resumen' | 'escuela';
 
 type Vista =
   | { pantalla: 'espacios' }
@@ -125,6 +126,11 @@ function Adentro({ sesion }: { sesion: Session }) {
             { id: 'hoy', texto: 'Hoy', icono: IconoHoy },
             { id: 'grupos', texto: 'Grupos', icono: IconoGrupos },
             { id: 'cobros', texto: 'Cobros', icono: IconoCobros },
+            // El resumen va DESPUÉS de Cobros y antes de Escuela. El orden de
+            // la barra es el del uso: lo de todos los días primero —hoy, los
+            // grupos, la plata— y lo de cada tanto después. Escuela queda
+            // última porque es configuración: se toca una vez y no se vuelve.
+            { id: 'resumen', texto: 'Resumen', icono: IconoResumen },
             { id: 'escuela', texto: 'Escuela', icono: IconoEscuela },
           ]}
         />
@@ -156,6 +162,7 @@ function Adentro({ sesion }: { sesion: Session }) {
           />
         )}
         {tab === 'cobros' && <Cobros espacio={espacio} alVerEscuela={() => irA('escuela')} />}
+        {tab === 'resumen' && <Resumen espacio={espacio} />}
         {tab === 'escuela' && (
           <Escuela
             espacio={espacio}
