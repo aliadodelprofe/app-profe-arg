@@ -99,6 +99,17 @@ export default function Resumen({ espacio }: { espacio: Espacio }) {
   const porcentaje = hayConQueComparar
     ? Math.round((diferencia / cobradoAnterior) * 100)
     : 0;
+  // El signo va escrito, aunque la frase ya diga "más" o "menos". Son dos
+  // lecturas distintas: la frase se lee, el signo se ve. El profesor que
+  // barre la pantalla sin leerla igual se lleva la dirección.
+  //
+  // El menos es el de verdad (−, U+2212) y no un guión: alineado con los
+  // dígitos y del mismo ancho, que es lo que hace que una columna de cifras
+  // no quede dentada. Es el mismo que usan las altas y bajas más abajo.
+  const signo = diferencia > 0 ? '+' : '−';
+  // Una suba del 0,4% redondea a 0 y "+0%" se lee como "no cambió nada",
+  // que es justo lo que no pasó.
+  const magnitud = Math.abs(porcentaje) === 0 ? '<1%' : `${Math.abs(porcentaje)}%`;
 
   // La serie: los seis meses hasta el elegido, o los últimos doce si se están
   // mirando todos. Del más viejo al más nuevo, que es como se lee el tiempo.
@@ -177,7 +188,7 @@ export default function Resumen({ espacio }: { espacio: Espacio }) {
                 {diferencia === 0
                   ? `Igual que en ${mesEnPalabras(anterior!)}.`
                   : `${plata(Math.abs(diferencia))} ${diferencia > 0 ? 'más' : 'menos'} que en `
-                    + `${mesEnPalabras(anterior!)} (${Math.abs(porcentaje)}%).`}
+                    + `${mesEnPalabras(anterior!)} (${signo}${magnitud}).`}
               </p>
             )}
           </Dato>
