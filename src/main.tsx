@@ -102,5 +102,24 @@ if (esComunidad) {
   import('./alumno/AppAlumno').then((m) => montar(m.default, true));
 } else {
   marcarAppNueva();
+
+  // LA PORTADA ES SIEMPRE CLARA, PASE LO QUE PASE CON EL SISTEMA.
+  //
+  // Adentro de la app el modo lo elige la persona: es su herramienta de todos
+  // los días y la va a abrir de noche. La portada no es eso: es lo primero que
+  // ve alguien que no sabe qué es esto, y no hay ninguna razón para que la
+  // marca se presente de dos maneras distintas según cómo tenga configurada la
+  // computadora el que llega.
+  //
+  // Y hay una razón de marca, no de gusto: la paleta está construida sobre
+  // papel cálido, y eso es lo que distingue a Tadán de cualquier panel de
+  // administración. En oscuro ese papel no existe. La primera impresión se da
+  // una sola vez y se da en el modo de la casa.
+  //
+  // Se pisa después de `aplicarTema` a propósito: lo que la persona haya
+  // elegido sigue guardado y vuelve a valer apenas entra a /profe o /alumno.
+  // Acá sólo se ignora para dibujar esta pantalla.
+  document.documentElement.dataset.tema = 'claro';
+
   import('./inicio/Inicio').then((m) => montar(m.default, true));
 }

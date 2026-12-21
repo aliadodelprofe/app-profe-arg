@@ -30,7 +30,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
-  Boton, BotonSecundario, Marca, Onda, Dato, Lista, Fila, Etiqueta,
+  Boton, BotonSecundario, Marca, Onda, Dato, Lista, Fila, Etiqueta, Medidor,
+  Barritas, Indicador,
 } from '../comun/ui';
 import { Logotipo } from '../comun/Logotipo';
 
@@ -198,7 +199,12 @@ function Bloque({
 // Los montos y los nombres son inventados, claro. Lo que no está inventado es
 // ninguna de las formas.
 // ----------------------------------------------------------------------------
-function Vitrina() {
+function Vitrina({ escuela, children }: { escuela: string; children: ReactNode }) {
+  const iniciales = escuela
+    .split(' ')
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join('');
   return (
     <div
       aria-hidden="true"
@@ -209,41 +215,109 @@ function Vitrina() {
           funciona el producto. */}
       <div className="flex items-center gap-2.5 border-b border-linea bg-panel px-4 py-3">
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-tinta text-[0.625rem] font-bold text-panel">
-          BA
+          {iniciales}
         </span>
-        <span className="text-sm font-medium text-tinta">Bachata Academy</span>
+        <span className="truncate text-sm font-medium text-tinta">{escuela}</span>
       </div>
-
-      <div className="px-4 pb-5 pt-1">
-        <Dato valor="$ 24.000" al="te deben hoy · 3 alumnos" />
-
-        <div className="mt-4">
-          <Lista>
-            <Fila
-              avatar="Lucía Moreno"
-              titulo="Lucía Moreno"
-              detalle="debe desde el 10/12"
-              estado={<Etiqueta tono="alerta">Vencida</Etiqueta>}
-              valor="$ 12.000"
-            />
-            <Fila
-              avatar="Nicolás Paz"
-              titulo="Nicolás Paz"
-              detalle="avisó el 12/12"
-              estado={<Etiqueta tono="espera">Esperando</Etiqueta>}
-              valor="$ 8.000"
-            />
-            <Fila
-              avatar="Caro Díaz"
-              titulo="Caro Díaz"
-              detalle="pagó el 08/12"
-              estado={<Etiqueta tono="ok">Al día</Etiqueta>}
-              valor="$ 0"
-            />
-          </Lista>
-        </div>
-      </div>
+      <div className="px-4 pb-5 pt-1">{children}</div>
     </div>
+  );
+}
+
+// Cada vitrina contesta UNA pregunta, la misma que contesta esa pantalla en la
+// app. No son capturas de todo: son el pedazo por el que alguien entra.
+function VitrinaCobros() {
+  return (
+    <Vitrina escuela="Bachata Academy">
+      <Dato valor="$ 24.000" al="te deben hoy · 3 alumnos" />
+      <div className="mt-4">
+        <Lista>
+          <Fila
+            avatar="Lucía Moreno" titulo="Lucía Moreno"
+            detalle="debe desde el 10/12"
+            estado={<Etiqueta tono="alerta">Vencida</Etiqueta>}
+            valor="$ 12.000"
+          />
+          <Fila
+            avatar="Nicolás Paz" titulo="Nicolás Paz"
+            detalle="avisó el 12/12"
+            estado={<Etiqueta tono="espera">Esperando</Etiqueta>}
+            valor="$ 8.000"
+          />
+          <Fila
+            avatar="Caro Díaz" titulo="Caro Díaz"
+            detalle="pagó el 08/12"
+            estado={<Etiqueta tono="ok">Al día</Etiqueta>}
+            valor="$ 0"
+          />
+        </Lista>
+      </div>
+    </Vitrina>
+  );
+}
+
+function VitrinaResumen() {
+  return (
+    <Vitrina escuela="Bachata Academy">
+      <Dato valor="$ 186.000" al="entraron en diciembre">
+        <p className="mt-2 text-sm text-tenue">$ 23.000 más que en noviembre (+14%).</p>
+      </Dato>
+      <Barritas
+        datos={[
+          { clave: 'ago', valor: 121000, etiqueta: '08', titulo: 'agosto' },
+          { clave: 'sep', valor: 134000, etiqueta: '09', titulo: 'septiembre' },
+          { clave: 'oct', valor: 128000, etiqueta: '10', titulo: 'octubre' },
+          { clave: 'nov', valor: 163000, etiqueta: '11', titulo: 'noviembre' },
+          { clave: 'dic', valor: 186000, etiqueta: '12', titulo: 'diciembre' },
+        ]}
+        elegida="dic"
+      />
+      <div className="mt-5">
+        <Medidor titulo="De lo que vencía en diciembre" derecha="88%" porcentaje={88} />
+        <Medidor titulo="Presentismo del mes" derecha="81%" porcentaje={81} />
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <Indicador valor={18} al="clases dictadas" />
+        <Indicador valor={24} al="alumnos activos" />
+      </div>
+    </Vitrina>
+  );
+}
+
+function VitrinaCuenta() {
+  return (
+    <Vitrina escuela="Bachata Academy">
+      <Dato valor="$ 12.000" al="tenés para pagar">
+        <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-alerta">
+          1 cuota vencida el 10/12
+        </p>
+      </Dato>
+      <div className="mt-4">
+        <Lista>
+          <Fila
+            titulo="Cuota diciembre 2026"
+            detalle="venció el 10/12"
+            estado={<Etiqueta tono="alerta">Vencida</Etiqueta>}
+            valor="$ 12.000"
+            principal={<span />}
+          />
+          <Fila
+            titulo="Cuota noviembre 2026"
+            detalle="avisaste el 12/11"
+            estado={<Etiqueta tono="espera">Esperando</Etiqueta>}
+            valor="$ 12.000"
+            principal={<span />}
+          />
+          <Fila
+            titulo="Cuota octubre 2026"
+            detalle="pagada el 08/10"
+            estado={<Etiqueta tono="ok">Pagada</Etiqueta>}
+            valor="$ 0"
+            principal={<span />}
+          />
+        </Lista>
+      </div>
+    </Vitrina>
   );
 }
 
@@ -335,7 +409,7 @@ export default function Inicio() {
             <div>
               <Aparece demora={500}>
                 <div className="mx-auto max-w-sm lg:max-w-none">
-                  <Vitrina />
+                  <VitrinaCobros />
                 </div>
               </Aparece>
             </div>
@@ -378,6 +452,55 @@ export default function Inicio() {
                 <Renglon icono={IconoPlata}>Qué debés hoy y qué todavía no.</Renglon>
                 <Renglon icono={IconoCopiar}>El alias de tu profe, listo para copiar.</Renglon>
               </Bloque>
+            </div>
+          </Aparece>
+        </div>
+      </section>
+
+      {/* ------------------------------------------- 2b. LO QUE HAY ADENTRO
+
+          Dos pantallas más, una de cada lado. Después de los dos bloques y no
+          antes: primero hay que entender para quién es esto, y recién después
+          interesa cómo se ve.
+
+          El epígrafe de cada una dice la PREGUNTA que esa pantalla contesta,
+          no la función que tiene. "Cómo viene el mes" le habla a alguien; "panel
+          de métricas" no le habla a nadie. */}
+      <section className="bg-panel pb-4">
+        <div className="mx-auto w-full max-w-4xl px-5">
+          <Aparece>
+            <div className="grid gap-10 sm:grid-cols-2 sm:gap-8">
+              <div>
+                <div className="mx-auto max-w-sm sm:max-w-none">
+                  <VitrinaResumen />
+                </div>
+                <p className="mt-5 text-xs font-semibold uppercase tracking-[0.08em] text-acento">
+                  Si das clases
+                </p>
+                <h3 className="mt-1.5 text-xl font-bold tracking-[-0.02em] text-tinta">
+                  Cómo viene el mes
+                </h3>
+                <p className="mt-1.5 text-[0.9375rem] leading-snug text-tenue">
+                  Cuánto entró, cuánto de lo que vencía cobraste, cuántas clases
+                  diste y cuánta gente te fue.
+                </p>
+              </div>
+
+              <div>
+                <div className="mx-auto max-w-sm sm:max-w-none">
+                  <VitrinaCuenta />
+                </div>
+                <p className="mt-5 text-xs font-semibold uppercase tracking-[0.08em] text-acento">
+                  Si tomás clases
+                </p>
+                <h3 className="mt-1.5 text-xl font-bold tracking-[-0.02em] text-tinta">
+                  Sin preguntar cuánto debés
+                </h3>
+                <p className="mt-1.5 text-[0.9375rem] leading-snug text-tenue">
+                  Lo vencido, lo que avisaste y lo que ya está pagado. Cada cosa
+                  con su color y su nombre.
+                </p>
+              </div>
             </div>
           </Aparece>
         </div>
