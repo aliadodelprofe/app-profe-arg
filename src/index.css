@@ -53,8 +53,13 @@
   --color-tenue:  #6a6358;   /* lo secundario: fechas, ayudas, aclaraciones */
 
   /* Acción */
-  --color-acento:         #005b78;  /* azul petróleo: botones, enlaces, lo tocable */
-  --color-acento-fuerte:  #004b65;  /* el acento presionado */
+  /* El valor sale de los archivos de marca que entregó Astrid, no del PDF de
+     la propuesta: ahí había escrito #005B78, pero los SVG vienen en #23627D y
+     ese es el confirmado. Son casi el mismo azul —Delta E 3.9— pero al lado
+     del logotipo la diferencia se nota, y lo que no puede pasar es que el
+     botón sea de un petróleo y la marca de otro. */
+  --color-acento:         #23627d;  /* azul petróleo: botones, enlaces, lo tocable */
+  --color-acento-fuerte:  #1a4a5e;  /* el acento presionado */
   --color-sobre-acento:   #f6f1e8;  /* texto arriba del acento */
 
   /* --------------------------------------------------------------------
