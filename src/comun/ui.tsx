@@ -1166,6 +1166,83 @@ export function Medidor({
 }
 
 
+// ----------------------------------------------------------------------------
+// LAS BARRITAS — una serie corta en el tiempo
+//
+// Lo mismo lo necesitaban el resumen del profe (cuánto entró cada mes) y el
+// progreso del alumno (cuántas clases tomó cada mes), y estaban dibujadas dos
+// veces. Es el mismo gráfico: una sola serie, un solo color y lo que se lee
+// es la FORMA —si viene parejo, si aflojó, si volvió—, no el valor de cada
+// barra. Por eso no lleva leyenda, ni grilla, ni un número arriba de cada una.
+//
+// LOS PERÍODOS VACÍOS DE LAS PUNTAS NO SE DIBUJAN. Una escuela que arrancó en
+// noviembre mostraba cuatro barras al ras del piso antes de la primera de
+// verdad, y eso no se lee como "no hubo nada": se lee como que el gráfico está
+// roto.
+//
+// LOS DEL MEDIO SÍ. Un mes sin nada entre dos meses con algo es un dato, y
+// posiblemente el más importante del gráfico. Si se escondiera, un historial
+// irregular se dibujaría parejo y el gráfico estaría mintiendo sobre el ritmo,
+// que es justo lo único que vino a mostrar.
+// ----------------------------------------------------------------------------
+export function Barritas({
+  datos,
+  elegida,
+  alElegir,
+}: {
+  datos: { clave: string; valor: number; etiqueta: string; titulo: string }[];
+  // Sin esto, todas encendidas: no hay una elegida, están todas.
+  elegida?: string;
+  alElegir?: (clave: string) => void;
+}) {
+  // Se recortan las puntas vacías, nunca la elegida: si no, al pararse en un
+  // mes sin movimiento desaparecería justo la barra que dice dónde estás.
+  const sirve = (i: number) => datos[i].valor > 0 || datos[i].clave === elegida;
+  let desde = 0;
+  let hasta = datos.length - 1;
+  while (desde <= hasta && !sirve(desde)) desde++;
+  while (hasta >= desde && !sirve(hasta)) hasta--;
+  const visibles = datos.slice(desde, hasta + 1);
+
+  if (visibles.length === 0 || visibles.every((d) => d.valor === 0)) return null;
+
+  const techo = Math.max(...visibles.map((d) => d.valor), 1);
+
+  return (
+    <div className="mt-5 flex h-24 items-end gap-1.5">
+      {visibles.map((d) => {
+        const encendida = elegida === undefined || d.clave === elegida;
+        const barra = (
+          <>
+            <div
+              className={'w-full rounded-t-[4px] transition-colors '
+                + (encendida
+                  ? 'bg-acento'
+                  : 'bg-linea group-hover:bg-acento/40')}
+              style={{ height: `${Math.max((d.valor / techo) * 100, d.valor > 0 ? 4 : 2)}%` }}
+            />
+            <span
+              className={'text-[0.625rem] leading-none '
+                + (d.clave === elegida ? 'font-semibold text-tinta' : 'text-tenue')}
+            >
+              {d.etiqueta}
+            </span>
+          </>
+        );
+        const clases = 'group flex h-full flex-1 flex-col justify-end gap-1.5';
+        return alElegir ? (
+          <button key={d.clave} onClick={() => alElegir(d.clave)} className={clases} title={d.titulo}>
+            {barra}
+          </button>
+        ) : (
+          <div key={d.clave} className={clases} title={d.titulo}>{barra}</div>
+        );
+      })}
+    </div>
+  );
+}
+
+
 // ============================================================================
 // NAVEGACIÓN
 //

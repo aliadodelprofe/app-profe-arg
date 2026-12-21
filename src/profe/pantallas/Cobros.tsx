@@ -25,7 +25,9 @@
 // viajes a la base para una pantalla sola.
 // ============================================================================
 import { useState } from 'react';
-import { traerCobros, traerDeudas, traerPagosPorConfirmar, traerMediosDePago } from '../datos';
+import {
+  traerCobros, traerDeudas, traerPagosPorConfirmar, traerMediosDePago, traerCargosVencidos,
+} from '../datos';
 import type { Espacio } from '../datos';
 import { Marco, Aviso, Titulo, Segmentos, Esqueleto, useCarga } from '../../comun/ui';
 import ParaConfirmar from './Pagos';
@@ -44,6 +46,7 @@ export default function Cobros({
 }) {
   const pagos = useCarga(() => traerPagosPorConfirmar(espacio.id), [espacio.id]);
   const deudas = useCarga(() => traerDeudas(espacio.id), [espacio.id]);
+  const cargos = useCarga(() => traerCargosVencidos(espacio.id), [espacio.id]);
   const cobros = useCarga(() => traerCobros(espacio.id), [espacio.id]);
   const medios = useCarga(() => traerMediosDePago(espacio.id), [espacio.id]);
 
@@ -100,7 +103,13 @@ export default function Cobros({
         />
       )}
 
-      {cual === 'deben' && <QuienDebe deudas={deudas.datos} error={deudas.error} />}
+      {cual === 'deben' && (
+        <QuienDebe
+          deudas={deudas.datos}
+          cargos={cargos.datos}
+          error={deudas.error ?? cargos.error}
+        />
+      )}
 
       {cual === 'cobrado' && (
         <>

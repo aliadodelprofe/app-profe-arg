@@ -32,7 +32,7 @@ import {
   plata, mesDe, mesEnPalabras, hoyISO, NOMBRE_MES,
 } from '../datos';
 import {
-  Marco, Titulo, Seccion, Dato, Indicador, Medidor, Selector,
+  Marco, Titulo, Seccion, Dato, Indicador, Medidor, Selector, Barritas,
   Aviso, Esqueleto, Vacio, useCarga,
 } from '../../comun/ui';
 
@@ -81,7 +81,10 @@ export default function Resumen({ espacio }: { espacio: Espacio }) {
   const altas = sumar((r) => r.altas);
   const bajas = sumar((r) => r.bajas);
   const vencio = sumar((r) => r.vencio);
-  const entro = sumar((r) => r.entro);
+  // `cubierto`, no `entró`: es cuánto de lo que venció en el período ya está
+  // pagado, sin importar en qué mes se pagó. La vista de la 0045 lo llama
+  // `entro` y el nombre le quedó corto.
+  const cubierto = sumar((r) => r.cubierto);
 
   // Lo cobrado NO sale de la vista: sale de la misma fuente que usa Cobros,
   // para que los dos números sean el mismo número.
@@ -115,9 +118,8 @@ export default function Resumen({ espacio }: { espacio: Espacio }) {
   // mirando todos. Del más viejo al más nuevo, que es como se lee el tiempo.
   const serie = (todos ? ultimos(meses[0] ?? mesDe(hoyISO()), 12) : ultimos(mes, 6))
     .map((m) => ({ mes: m, total: cobradoDe(m) }));
-  const techo = Math.max(...serie.map((s) => s.total), 1);
 
-  const tasa = vencio > 0 ? Math.round((entro / vencio) * 100) : null;
+  const tasa = vencio > 0 ? Math.round((cubierto / vencio) * 100) : null;
 
   const computadas = presentes + ausentes;
   const presentismo = computadas > 0 ? Math.round((presentes / computadas) * 100) : null;
@@ -193,38 +195,16 @@ export default function Resumen({ espacio }: { espacio: Espacio }) {
             )}
           </Dato>
 
-          {/* Una serie, un color, sin leyenda, sin grilla y sin números arriba
-              de cada barra: lo que se lee es la forma, y el valor exacto del
-              mes elegido ya está arriba en grande. */}
-          {serie.some((s) => s.total > 0) && (
-            <div className="mt-5 flex h-24 items-end gap-1.5">
-              {serie.map((s) => (
-                <button
-                  key={s.mes}
-                  onClick={() => setMes(s.mes)}
-                  className="group flex h-full flex-1 flex-col justify-end gap-1.5"
-                  title={`${mesEnPalabras(s.mes)}: ${plata(s.total)}`}
-                >
-                  <div
-                    // Mirando todos los períodos están todas elegidas, así que
-                    // van todas en color. Dejarlas apagadas las haría leer como
-                    // deshabilitadas, que es lo contrario de lo que pasa.
-                    className={'w-full rounded-t-[4px] transition-colors '
-                      + (todos || s.mes === mes
-                        ? 'bg-acento'
-                        : 'bg-linea group-hover:bg-acento/40')}
-                    style={{ height: `${Math.max((s.total / techo) * 100, s.total > 0 ? 4 : 2)}%` }}
-                  />
-                  <span
-                    className={'text-[0.625rem] leading-none '
-                      + (s.mes === mes ? 'font-semibold text-tinta' : 'text-tenue')}
-                  >
-                    {s.mes.slice(5)}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
+          <Barritas
+            datos={serie.map((x) => ({
+              clave: x.mes,
+              valor: x.total,
+              etiqueta: x.mes.slice(5),
+              titulo: `${mesEnPalabras(x.mes)}: ${plata(x.total)}`,
+            }))}
+            elegida={todos ? undefined : mes}
+            alElegir={setMes}
+          />
 
           {/* ------------------------------------------------ tasa de cobro */}
           <Seccion acotacion={vencio > 0 ? plata(vencio) : undefined}>
@@ -239,13 +219,25 @@ export default function Resumen({ espacio }: { espacio: Espacio }) {
           ) : (
             <>
               <Medidor
-                titulo={todos ? 'De todo lo que venció' : 'De lo que venció este mes'}
+                titulo={todos ? 'De todo lo que venció' : `De lo que vencía en ${enPalabras}`}
                 derecha={`${tasa}%`}
                 porcentaje={tasa}
               />
               <p className="mt-1 text-sm text-tenue">
-                Entraron {plata(entro)} de {plata(vencio)} que vencieron.
-                {vencio > entro && ` Faltan ${plata(vencio - entro)}.`}
+                Está cubierto {plata(cubierto)} de {plata(vencio)}.
+                {vencio > cubierto && ` Faltan ${plata(vencio - cubierto)}.`}
+              </p>
+              {/* SON DOS NÚMEROS DISTINTOS Y LA PANTALLA TIENE QUE DECIRLO.
+                  Arriba está la plata que ENTRÓ en el mes, sin importar de
+                  cuándo era la deuda: un alumno que paga en diciembre lo que
+                  debía de octubre suma arriba. Acá está cuánto de lo que
+                  VENCÍA en el mes quedó cubierto, lo haya pagado cuando lo
+                  haya pagado. Mirados juntos sin esta aclaración parecen una
+                  contradicción, y son dos preguntas distintas. */}
+              <p className="mt-2 text-sm text-tenue">
+                No es el número de arriba: allá está lo que entró
+                {todos ? '' : ` en ${enPalabras}`}, sea de la deuda que sea.
+                Acá, cuánto de lo que vencía {todos ? '' : 'ese mes '}ya se pagó.
               </p>
             </>
           )}

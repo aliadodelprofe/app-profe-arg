@@ -8,19 +8,28 @@
 // caso la deuda no es real, es tuya la tarea de confirmarlo. Por eso se
 // muestran las dos cosas juntas y no una sola.
 // ============================================================================
-import { plata } from '../datos';
-import type { FilaDeuda } from '../datos';
+import { plata, fecha } from '../datos';
+import type { FilaDeuda, CargoVencido } from '../datos';
 import {
   Aviso, Vacio, Seccion, Dato, Lista, Fila, Esqueleto, EnEspera,
 } from '../../comun/ui';
 
 export default function QuienDebe({
   deudas: datos,
+  cargos,
   error,
 }: {
   deudas: FilaDeuda[] | null;
+  cargos: CargoVencido[] | null;
   error: string | null;
 }) {
+  // Los cargos de cada uno, del más viejo al más nuevo. Vienen ordenados por
+  // vencimiento desde la base, así que el primero con fecha es desde cuándo
+  // arrastra.
+  const porAlumno = new Map<string, CargoVencido[]>();
+  for (const c of cargos ?? []) {
+    porAlumno.set(c.student_id, [...(porAlumno.get(c.student_id) ?? []), c]);
+  }
 
   const deudores = datos?.filter((f) => f.saldo > 0) ?? [];
   const alDia = datos?.filter((f) => f.saldo <= 0).length ?? 0;
@@ -81,13 +90,51 @@ export default function QuienDebe({
                   avatar={f.alumno.full_name}
                   foto={f.alumno.avatar_url}
                   titulo={f.alumno.full_name}
-                  detalle={
-                    f.pendiente > 0
-                      ? `declaró ${plata(f.pendiente)} · falta que lo confirmes`
-                      : null
-                  }
+                  detalle={(() => {
+                    const suyos = porAlumno.get(f.alumno.id) ?? [];
+                    const desde = suyos.find((c) => c.due_date)?.due_date ?? null;
+                    return (
+                      <>
+                        {desde && <span className="block">debe desde el {fecha(desde)}</span>}
+                        {f.pendiente > 0 && (
+                          <span className="block">
+                            declaró {plata(f.pendiente)} · falta que lo confirmes
+                          </span>
+                        )}
+                      </>
+                    );
+                  })()}
                   valor={<span className="text-alerta">{plata(f.saldo)}</span>}
-                />
+                >
+                  {/* LOS CARGOS, NO SÓLO EL TOTAL.
+                      Un total no se puede reclamar: "me debés $36.000" abre una
+                      discusión, "te quedaron las cuotas de octubre, noviembre y
+                      diciembre" la cierra. Y el profesor necesita ver la forma
+                      de la deuda antes de decidir qué hacer — tres meses
+                      seguidos es una conversación distinta que un mes suelto.
+
+                      Hasta cuatro. Más que eso convierte una lista de deudores
+                      en un expediente, y los cuatro más viejos ya cuentan la
+                      historia. */}
+                  {(porAlumno.get(f.alumno.id) ?? []).length > 0 && (
+                    <ul className="space-y-1">
+                      {(porAlumno.get(f.alumno.id) ?? []).slice(0, 4).map((c) => (
+                        <li key={c.id} className="flex items-baseline justify-between gap-3 text-sm">
+                          <span className="min-w-0 truncate text-tenue">
+                            {c.concept}
+                            {c.due_date ? ` · venció el ${fecha(c.due_date)}` : ' · sin fecha'}
+                          </span>
+                          <span className="plata shrink-0 text-tenue">{plata(c.falta)}</span>
+                        </li>
+                      ))}
+                      {(porAlumno.get(f.alumno.id) ?? []).length > 4 && (
+                        <li className="text-sm text-tenue">
+                          y {(porAlumno.get(f.alumno.id) ?? []).length - 4} más
+                        </li>
+                      )}
+                    </ul>
+                  )}
+                </Fila>
               ))}
           </Lista>
         </>
@@ -112,7 +159,9 @@ export default function QuienDebe({
                   avatar={f.alumno.full_name}
                   foto={f.alumno.avatar_url}
                   titulo={f.alumno.full_name}
-                  valor={<span className="text-acento">{plata(f.aFavor)}</span>}
+                  // Verde, igual que en el resto de la app: tener plata a
+                  // favor es un estado bueno, no el color de la marca.
+                  valor={<span className="text-ok">{plata(f.aFavor)}</span>}
                 />
               ))}
           </Lista>

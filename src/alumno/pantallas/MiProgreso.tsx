@@ -22,7 +22,9 @@
 // presentismo: tiene un profe que no marca.
 // ============================================================================
 import type { MiClase, MiAsistencia } from '../datos';
-import { Seccion, Dato, Indicador, Medidor, Vacio, Aviso, Esqueleto } from '../../comun/ui';
+import {
+  Seccion, Dato, Indicador, Medidor, Barritas, Vacio, Aviso, Esqueleto,
+} from '../../comun/ui';
 import { mesDe, mesEnPalabras, fecha, hoyISO } from '../../comun/fechas';
 
 export default function MiProgreso({
@@ -71,7 +73,6 @@ export default function MiProgreso({
     mes: m,
     cuantas: presentes.filter((c) => mesDe(c.date) === m).length,
   }));
-  const techo = Math.max(...serie.map((s) => s.cuantas), 1);
 
   const primera = [...presentes].sort((a, b) => (a.date < b.date ? -1 : 1))[0];
 
@@ -92,26 +93,15 @@ export default function MiProgreso({
         )}
       </Dato>
 
-      {/* Seis meses de regularidad. Una serie, un color, sin leyenda: lo que
-          se lee es la forma —si viene parejo, si aflojó, si volvió— y no el
-          valor exacto de cada mes. */}
-      {serie.some((s) => s.cuantas > 0) && (
-        <div className="mt-5 flex h-20 items-end gap-1.5">
-          {serie.map((s) => (
-            <div
-              key={s.mes}
-              className="flex h-full flex-1 flex-col justify-end gap-1.5"
-              title={`${mesEnPalabras(s.mes)}: ${s.cuantas} ${s.cuantas === 1 ? 'clase' : 'clases'}`}
-            >
-              <div
-                className="w-full rounded-t-[4px] bg-acento"
-                style={{ height: `${Math.max((s.cuantas / techo) * 100, s.cuantas > 0 ? 4 : 2)}%` }}
-              />
-              <span className="text-[0.625rem] leading-none text-tenue">{s.mes.slice(5)}</span>
-            </div>
-          ))}
-        </div>
-      )}
+      {/* Seis meses de regularidad: si viene parejo, si aflojó, si volvió. */}
+      <Barritas
+        datos={serie.map((x) => ({
+          clave: x.mes,
+          valor: x.cuantas,
+          etiqueta: x.mes.slice(5),
+          titulo: `${mesEnPalabras(x.mes)}: ${x.cuantas} ${x.cuantas === 1 ? 'clase' : 'clases'}`,
+        }))}
+      />
 
       <Seccion>Cómo venís</Seccion>
       <div className="grid grid-cols-2 gap-3">

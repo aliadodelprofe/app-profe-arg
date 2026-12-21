@@ -524,6 +524,56 @@ export async function traerDeudas(espacioId: string): Promise<FilaDeuda[]> {
 }
 
 // ---------------------------------------------------------------------------
+// LOS CARGOS QUE SE DEBEN, UNO POR UNO
+//
+// `traerDeudas` contesta CUÁNTO debe cada alumno. No contesta desde cuándo ni
+// por qué, y esas dos son las que el profesor necesita antes de reclamar: no
+// es lo mismo alguien que se atrasó con la cuota de este mes que alguien que
+// viene arrastrando desde septiembre. A uno se le manda un recordatorio; con
+// el otro hay que sentarse a hablar.
+//
+// Sin fecha de vencimiento cuenta como vencido, la misma frontera que usa la
+// vista de la 0031: un cargo que nadie fechó se debe ahora.
+// ---------------------------------------------------------------------------
+export type CargoVencido = {
+  id: string;
+  student_id: string;
+  concept: string;
+  amount: number;
+  due_date: string | null;
+  falta: number;
+};
+
+export async function traerCargosVencidos(espacioId: string): Promise<CargoVencido[]> {
+  const hoy = hoyISO();
+  const { data, error } = await supabase
+    .from('charges')
+    .select('id, student_id, concept, amount, due_date, imputaciones:payment_allocations(amount)')
+    .eq('tenant_id', espacioId)
+    .eq('status', 'active')
+    .or(`due_date.is.null,due_date.lte.${hoy}`)
+    .order('due_date', { nullsFirst: true });
+  if (error) throw new Error(error.message);
+
+  return (data ?? [])
+    .map((c) => {
+      const r = c as Record<string, unknown>;
+      const imputaciones = (r.imputaciones ?? []) as { amount: unknown }[];
+      const cubierto = imputaciones.reduce((s, i) => s + num(i.amount), 0);
+      const monto = num(r.amount);
+      return {
+        id: String(r.id),
+        student_id: String(r.student_id),
+        concept: String(r.concept),
+        amount: monto,
+        due_date: (r.due_date as string) ?? null,
+        falta: Math.max(monto - cubierto, 0),
+      };
+    })
+    .filter((c) => c.falta > 0);
+}
+
+// ---------------------------------------------------------------------------
 // CONFIRMAR UN PAGO — el corazón de la conciliación
 // ---------------------------------------------------------------------------
 export type PagoPorConfirmar = PagoPendiente & {
@@ -1559,7 +1609,10 @@ export type ResumenDelMes = {
   bajas: number;
   activos: number;
   vencio: number;
-  entro: number;
+  // Cuánto de lo que venció en ese mes está pagado hoy, sin importar cuándo se
+  // pagó. La vista lo llama `entro`, que se confunde con la plata que entró en
+  // el mes — que es otra cosa y vive en `traerCobros`.
+  cubierto: number;
 };
 
 export async function traerResumen(espacioId: string): Promise<ResumenDelMes[]> {
@@ -1587,7 +1640,7 @@ export async function traerResumen(espacioId: string): Promise<ResumenDelMes[]> 
       bajas: num(r.bajas),
       activos: num(r.activos_al_cierre),
       vencio: num(r.vencio),
-      entro: num(r.entro),
+      cubierto: num(r.entro),
     };
   });
 }
