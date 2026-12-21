@@ -20,7 +20,7 @@ import {
 import type { Espacio, ActividadDelEspacio, Catalogo, Disciplina } from '../datos';
 import {
   Marco, Aviso, Titulo, Seccion, Campo, Texto, Boton, BotonSecundario,
-  Esqueleto, useCarga, Avatar, Hoja, SelectorDeTema, claseOpcion, claseAccionTenue,
+  Esqueleto, useCarga, Avatar, Hoja, SelectorDeTema, claseOpcion, claseAccionTenue, DondeEstoy,
 } from '../../comun/ui';
 import ComoMePagan from './ComoMePagan';
 import Recorte from '../../comun/Recorte';
@@ -49,6 +49,7 @@ export default function Escuela({
   return (
     <Marco conBarra>
       <Titulo>Mi escuela</Titulo>
+      <DondeEstoy nombre={espacio.name} alTocar={alCambiarEspacio} />
       <p className="mb-4 text-sm text-tenue">{email}</p>
 
       <Datos espacio={espacio} alRenombrar={alRenombrar} />

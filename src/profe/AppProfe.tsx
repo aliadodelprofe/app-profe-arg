@@ -137,6 +137,7 @@ function Adentro({ sesion }: { sesion: Session }) {
         {tab === 'hoy' && (
           <Hoy
             espacio={espacio}
+            alCambiarEspacio={volverAEspacios}
             alVerCobros={() => irA('cobros')}
             alTomarAsistencia={(clase) => {
               // La clase trae su grupo entero adentro (ver ClaseDelEspacio en
@@ -161,8 +162,16 @@ function Adentro({ sesion }: { sesion: Session }) {
             alElegir={(grupo) => setVista({ pantalla: 'grupo', espacio, grupo })}
           />
         )}
-        {tab === 'cobros' && <Cobros espacio={espacio} alVerEscuela={() => irA('escuela')} />}
-        {tab === 'resumen' && <Resumen espacio={espacio} />}
+        {tab === 'cobros' && (
+          <Cobros
+            espacio={espacio}
+            alVerEscuela={() => irA('escuela')}
+            alCambiarEspacio={volverAEspacios}
+          />
+        )}
+        {tab === 'resumen' && (
+          <Resumen espacio={espacio} alCambiarEspacio={volverAEspacios} />
+        )}
         {tab === 'escuela' && (
           <Escuela
             espacio={espacio}

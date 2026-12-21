@@ -22,17 +22,19 @@ import {
 } from '../datos';
 import type { Espacio, ClaseDelEspacio } from '../datos';
 import {
-  Marco, Portada, Aviso, Vacio, Seccion, Dato, Celebracion, Lista, Fila, useCarga,
+  Marco, Portada, Aviso, Vacio, Seccion, Dato, Celebracion, Lista, Fila, useCarga, DondeEstoy,
 } from '../../comun/ui';
 
 export default function Hoy({
   espacio,
   alVerCobros,
   alTomarAsistencia,
+  alCambiarEspacio,
 }: {
   espacio: Espacio;
   alVerCobros: () => void;
   alTomarAsistencia: (clase: ClaseDelEspacio) => void;
+  alCambiarEspacio?: () => void;
 }) {
   const hoy = hoyISO();
 
@@ -57,8 +59,21 @@ export default function Hoy({
   const cargando = !clases.datos || !deudas.datos || !pagos.datos;
   const error = clases.error ?? deudas.error ?? pagos.error;
 
+  // La bajada de la portada es el nombre del espacio, así que es también la
+  // salida. Se toca el nombre y no el título: "Hoy" no lleva a ningún lado,
+  // el espacio sí.
   return (
-    <Marco conBarra portada={<Portada titulo="Hoy" bajada={espacio.name} />}>
+    <Marco
+      conBarra
+      portada={
+        <Portada
+          titulo="Hoy"
+          bajada={
+            <DondeEstoy nombre={espacio.name} alTocar={alCambiarEspacio} margen={false} />
+          }
+        />
+      }
+    >
       {error && <div className="mt-4"><Aviso>{error}</Aviso></div>}
       {cargando && !error && <div className="mt-4"><Vacio>Buscando…</Vacio></div>}
 

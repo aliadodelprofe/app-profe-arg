@@ -29,7 +29,8 @@ import {
   traerCobros, traerDeudas, traerPagosPorConfirmar, traerMediosDePago, traerCargosVencidos,
 } from '../datos';
 import type { Espacio } from '../datos';
-import { Marco, Aviso, Titulo, Segmentos, Esqueleto, useCarga } from '../../comun/ui';
+import { Marco, Aviso, Titulo, Segmentos, Esqueleto, useCarga, DondeEstoy
+} from '../../comun/ui';
 import ParaConfirmar from './Pagos';
 import QuienDebe from './Deudas';
 import Cobrado from './Cobrado';
@@ -40,9 +41,11 @@ type Cual = 'confirmar' | 'deben' | 'cobrado';
 export default function Cobros({
   espacio,
   alVerEscuela,
+  alCambiarEspacio,
 }: {
   espacio: Espacio;
   alVerEscuela: () => void;
+  alCambiarEspacio?: () => void;
 }) {
   const pagos = useCarga(() => traerPagosPorConfirmar(espacio.id), [espacio.id]);
   const deudas = useCarga(() => traerDeudas(espacio.id), [espacio.id]);
@@ -68,7 +71,7 @@ export default function Cobros({
   return (
     <Marco conBarra>
       <Titulo>Cobros</Titulo>
-      <p className="mb-4 text-sm text-tenue">{espacio.name}</p>
+      <DondeEstoy nombre={espacio.name} alTocar={alCambiarEspacio} />
 
       {sinMedio && (
         <button

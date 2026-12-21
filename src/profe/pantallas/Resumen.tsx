@@ -33,13 +33,19 @@ import {
 } from '../datos';
 import {
   Marco, Titulo, Seccion, Dato, Indicador, Medidor, Selector, Barritas,
-  Aviso, Esqueleto, Vacio, useCarga,
+  Aviso, Esqueleto, Vacio, useCarga, DondeEstoy,
 } from '../../comun/ui';
 
 // 'todos' es un período como cualquier otro para el resto de la pantalla.
 const TODOS = 'todos';
 
-export default function Resumen({ espacio }: { espacio: Espacio }) {
+export default function Resumen({
+  espacio,
+  alCambiarEspacio,
+}: {
+  espacio: Espacio;
+  alCambiarEspacio?: () => void;
+}) {
   const resumen = useCarga(() => traerResumen(espacio.id), [espacio.id]);
   const porGrupo = useCarga(() => traerPresentismoPorGrupo(espacio.id), [espacio.id]);
   const cobros = useCarga(() => traerCobros(espacio.id), [espacio.id]);
@@ -150,7 +156,7 @@ export default function Resumen({ espacio }: { espacio: Espacio }) {
   return (
     <Marco conBarra>
       <Titulo>Resumen</Titulo>
-      <p className="mb-4 text-sm text-tenue">{espacio.name}</p>
+      <DondeEstoy nombre={espacio.name} alTocar={alCambiarEspacio} />
 
       {error && <Aviso>{error}</Aviso>}
       {!error && cargando && <Esqueleto filas={5} />}

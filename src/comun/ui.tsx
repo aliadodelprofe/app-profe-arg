@@ -49,6 +49,63 @@ export function PieDeMarca() {
   );
 }
 
+// ----------------------------------------------------------------------------
+// DÓNDE ESTOY PARADO — y cómo me voy
+//
+// El profesor con dos espacios sólo podía volver a la lista desde Grupos, con
+// un "← Mis espacios" arriba a la izquierda, o desde el fondo de Escuela. En
+// las otras tres pantallas no había salida: había que acordarse de ir a una
+// pantalla que no te interesa para poder salir de ahí.
+//
+// La solución no es un botón nuevo en cada pantalla: es que el nombre del
+// espacio, QUE YA ESTABA EN TODAS, se pueda tocar. Es lo mismo que hace el
+// lado del alumno con el nombre de la escuela, y es donde lo busca cualquiera
+// que haya usado una app con varias cuentas: se toca el lugar que dice dónde
+// estás parado.
+//
+// Con un solo espacio no hay adónde volver y es texto pelado. Un control que
+// no lleva a ningún lado es peor que no tenerlo.
+// ----------------------------------------------------------------------------
+export function DondeEstoy({
+  nombre,
+  alTocar,
+  extra,
+  margen = true,
+}: {
+  nombre: string;
+  alTocar?: () => void;
+  // Lo que a veces va detrás del nombre, como el correo en la pantalla de
+  // grupos cuando el profesor tiene un solo espacio.
+  extra?: string;
+  // En la portada de Hoy esto va adentro de la bajada, que ya trae su propio
+  // espacio arriba. Y por eso mismo son `span` y no `p`: un párrafo adentro
+  // de otro el navegador lo cierra solo y parte el bloque en dos.
+  margen?: boolean;
+}) {
+  const texto = extra ? `${nombre} · ${extra}` : nombre;
+  const abajo = margen ? 'mb-4 ' : '';
+  if (!alTocar) {
+    return <span className={abajo + 'block text-sm text-tenue'}>{texto}</span>;
+  }
+  return (
+    <button
+      onClick={alTocar}
+      className={abajo + 'group flex items-center gap-1 text-sm text-tenue transition-colors hover:text-acento'}
+    >
+      <span className="min-w-0 truncate">{texto}</span>
+      {/* La flechita hacia abajo y no hacia atrás: esto no deshace nada, abre
+          la lista de espacios para elegir otro. */}
+      <svg
+        viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+        aria-hidden="true" className="h-3.5 w-3.5 shrink-0"
+      >
+        <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <span className="sr-only">Cambiar de espacio</span>
+    </button>
+  );
+}
+
 export function Marco({
   children,
   conBarra = false,

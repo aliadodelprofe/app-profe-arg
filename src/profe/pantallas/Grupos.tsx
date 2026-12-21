@@ -3,7 +3,7 @@ import { traerGrupos, nombreFormato, horarioDe, periodoDe, hoyISO } from '../dat
 import type { Espacio, Grupo } from '../datos';
 import {
   Marco, Aviso, Vacio, Titulo, Etiqueta, useCarga, Boton,
-  Lista, Fila, Hoja, Esqueleto,
+  Lista, Fila, Hoja, Esqueleto, DondeEstoy,
 } from '../../comun/ui';
 import FormularioGrupo from './FormularioGrupo';
 
@@ -25,22 +25,16 @@ export default function Grupos({
 
   return (
     <Marco conBarra>
-      <div className="mb-4 flex items-start justify-between gap-4">
-        <div>
-          {alVolver && (
-            <button
-              onClick={alVolver}
-              className="mb-2 block text-sm text-tenue hover:text-acento"
-            >
-              ← Mis espacios
-            </button>
-          )}
-          <Titulo>Grupos</Titulo>
-          <p className="text-sm text-tenue">
-            {alVolver ? espacio.name : `${espacio.name} · ${email}`}
-          </p>
-        </div>
-      </div>
+      {/* El "← Mis espacios" de arriba se fue: ahora la salida está donde dice
+          dónde estás, igual que en las otras cuatro pantallas. Tenerla en una
+          sola era peor que no tenerla, porque enseñaba un camino que después
+          no existía. */}
+      <Titulo>Grupos</Titulo>
+      <DondeEstoy
+        nombre={espacio.name}
+        alTocar={alVolver}
+        extra={alVolver ? undefined : email}
+      />
 
       <div className="mb-4">
         <Boton onClick={() => setCreando(true)}>Nuevo grupo</Boton>
