@@ -1184,6 +1184,14 @@ export function Medidor({
 // posiblemente el más importante del gráfico. Si se escondiera, un historial
 // irregular se dibujaría parejo y el gráfico estaría mintiendo sobre el ritmo,
 // que es justo lo único que vino a mostrar.
+//
+// CON MENOS DE DOS PERÍODOS NO SE DIBUJA NADA. Un gráfico de barras existe
+// para comparar, y una barra sola no se compara contra nada: ocupa el ancho
+// entero, llega siempre al tope porque es su propio máximo, y lo único que
+// termina diciendo es el número que ya está escrito arriba en grande. No es un
+// gráfico vacío, es un rectángulo. El alumno al que le tomaron asistencia un
+// solo mes tiene que ver su número y nada más; el gráfico aparece cuando hay
+// un segundo mes y recién entonces tiene algo que contar.
 // ----------------------------------------------------------------------------
 export function Barritas({
   datos,
@@ -1204,7 +1212,7 @@ export function Barritas({
   while (hasta >= desde && !sirve(hasta)) hasta--;
   const visibles = datos.slice(desde, hasta + 1);
 
-  if (visibles.length === 0 || visibles.every((d) => d.valor === 0)) return null;
+  if (visibles.length < 2 || visibles.every((d) => d.valor === 0)) return null;
 
   const techo = Math.max(...visibles.map((d) => d.valor), 1);
 
