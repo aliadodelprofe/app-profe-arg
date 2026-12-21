@@ -1031,6 +1031,14 @@ export function Etiqueta({
   // Rellenas y sin borde. Una etiqueta de borde fino compite visualmente con
   // los campos y los botones, que también son rectángulos con borde; una
   // pastilla llena se lee de inmediato como "estado", no como "control".
+  //
+  // LOS ESTADOS LLEVAN ÍCONO, Y NO ES DECORACIÓN. Un tilde, un reloj y un
+  // signo de admiración dicen lo mismo que el verde, el ámbar y el rojo para
+  // quien no distingue esos colores —uno de cada doce varones—, y también
+  // para cualquiera mirando la pantalla al sol. El color solo nunca alcanza
+  // para cargar un significado. Los tonos que no son estado (`normal` y
+  // `acento`) no llevan ninguno: ahí la pastilla es una categoría, no una
+  // situación.
   const estilo = {
     normal: 'bg-linea/60 text-tenue',
     acento: 'bg-acento-suave text-acento',
@@ -1038,10 +1046,27 @@ export function Etiqueta({
     espera: 'bg-espera-suave text-espera',
     ok: 'bg-ok-suave text-ok',
   }[tono];
+
+  const icono = {
+    ok:     'M20 6 9 17l-5-5',
+    espera: 'M12 7v5l3 2',
+    alerta: 'M12 8v4M12 16h.01',
+  }[tono as 'ok' | 'espera' | 'alerta'];
+  const conCirculo = tono === 'espera' || tono === 'alerta';
+
   return (
     <span
-      className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium leading-none ${estilo}`}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium leading-none ${estilo}`}
     >
+      {icono && (
+        <svg
+          viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+          aria-hidden="true" className="h-3 w-3 shrink-0"
+        >
+          {conCirculo && <circle cx="12" cy="12" r="9" strokeWidth="2" />}
+          <path d={icono} strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      )}
       {children}
     </span>
   );

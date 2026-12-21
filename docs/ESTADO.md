@@ -1831,7 +1831,19 @@ texto fijo solo pasaría corriendo la prueba en Argentina.
 - [ ] Mirar `public.archivos_sueltos` alrededor del 6/11/2026 y decidir si se enciende el borrado
 - [ ] `cambiar_forma_de_pago` busca la ficha sin `limit`: con dos fichas reclamadas en la misma escuela tira un error de Postgres sin explicación
 - [ ] Hay dos espacios llamados "Escuela de Prueba 1" en `aliado-dev`. Borrar uno arrastra en cascada sus grupos, alumnos y cargos
-- [ ] Falta una tanda de nombres para decidir el definitivo, y el logo
+- [ ] El alumno no elige a qué cargo imputa el pago que avisa. Hoy declara un monto suelto y
+      la imputación la hace el profe al confirmar, así que la app no puede decir *cuál* cuota
+      está esperando confirmación: el estado vive arriba, en el bloque ámbar con el total
+      avisado. La maqueta de Astrid dibuja una pastilla "Esperando confirmación" por cuota,
+      que haría falta pedirle al alumno que elija el cargo. Es un cambio de producto, no de
+      diseño. Decidir si amerita
+- [x] Nombre definitivo — Tadán, presentado en INPI el 14/11/2026 en las clases 9, 42 y 41
+- [ ] Logo: Astrid entregó la ronda 1 en diciembre de 2026 (logotipo, isotipo y paleta).
+      Faltan los archivos de producción: los SVG y los diez PNG de `public/`
+- [ ] `index.html`, `public/manifest.json` y los iconos de `public/` siguen siendo los de la
+      app de la comunidad: título "Bachata Influence", og:image apuntando a
+      tabachata-academy.com y el ícono de TA Bachata. El `<title>` lo corrige `main.tsx` en
+      caliente, los archivos estáticos no. Se arregla cuando lleguen los archivos de Astrid
 - [ ] Cambiar la contraseña del admin en la app vieja (hoy es `admin`, en texto plano)
 - [ ] No tocar el proyecto Supabase `axzyhjprterixsgqhddv` — sirve los videos de la app en producción
 - [ ] La app vieja tiene `firestore.rules` con `allow read, write: if true` (base abierta). Se resuelve solo con la migración a Supabase

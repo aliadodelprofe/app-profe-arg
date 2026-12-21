@@ -426,8 +426,39 @@ function MiCuenta({
                 ? 'tenés a favor: se va a descontar de lo que venga'
                 : 'no tenés nada vencido'
         }
-        tono={saldo === null ? 'normal' : saldo.debe > 0 ? 'alerta' : 'ok'}
+        // EL NÚMERO GRANDE NO VA EN ROJO.
+        //
+        // A 2,75rem y en negrita ya domina la pantalla por tamaño: pintarlo
+        // además de rojo es decir dos veces lo mismo, y convierte la pantalla
+        // en una carta de cobranzas. Esta es la única pantalla donde el
+        // alumno entra con algo de miedo.
+        //
+        // El rojo baja a un renglón chico que dice qué venció y cuándo. Ahí
+        // la alarma es específica y se puede hacer algo con ella; arriba era
+        // sólo volumen.
+        //
+        // El saldo a favor sí se queda en verde: es una buena noticia y no
+        // compite con nada.
+        tono={saldo !== null && saldo.debe === 0 && saldo.aFavor > 0 ? 'ok' : 'normal'}
       >
+        {saldo !== null && saldo.debe > 0 && vencidos.length > 0 && (
+          <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-alerta">
+            <svg
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+              aria-hidden="true" className="h-4 w-4 shrink-0"
+            >
+              <circle cx="12" cy="12" r="9" strokeWidth="2" />
+              <path d="M12 8v4M12 16h.01" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span>
+              {vencidos.length === 1
+                ? vencidos[0].due_date
+                  ? `1 cuota vencida el ${fecha(vencidos[0].due_date)}`
+                  : '1 cuota vencida'
+                : `${vencidos.length} cuotas vencidas`}
+            </span>
+          </p>
+        )}
         {saldo !== null && saldo.porVencer > 0 && (
           <p className="mt-2 text-sm text-tenue">
             Y {plata(saldo.porVencer)} por las clases que vienen, que todavía no
