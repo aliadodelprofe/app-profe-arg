@@ -1,13 +1,12 @@
 -- ============================================================================
--- PRUEBA DE limpiar_archivos_sueltos  (migración 0041)
+-- PRUEBA DE limpiar_archivos_sueltos  (migraciones 0041 y 0049)
 --
--- Esta tarea, cuando se le encienda el borrado, va a borrar archivos de
--- verdad. Lo que hay que verificar antes de encenderla es lo único que
--- importa: que NO confunda un archivo en uso con uno suelto. Un falso positivo
--- acá es la foto de alguien que desaparece.
+-- Esta tarea borra archivos de verdad desde la 0049. Lo que hay que verificar es
+-- lo único que importa: que NO confunda un archivo en uso con uno suelto. Un
+-- falso positivo acá es la foto de alguien que desaparece.
 --
--- Y que mientras esté en modo observación no pida ningún borrado, que es la
--- promesa con la que se aplicó.
+-- Los borrados que pide adentro de esta prueba no salen: el pedido se encola en la
+-- misma transacción, y se deshace con todo lo demás.
 --
 -- Correr como `postgres`: la función no tiene permiso para nadie más, igual
 -- que las otras dos tareas de la noche.
@@ -113,10 +112,34 @@ begin
              || ' archivo(s) real(es) con las siete cumplidas)'
       else 'PASA - espera las siete noches'
     end, false);
+
+  -- 7. LA QUE VOLVIÓ A USARSE NO SE BORRA, aunque haya estado suelta veinte
+  --    noches. Hasta la 0049 la cuenta no volvía atrás y se la llevaba puesta.
+  insert into public.archivos_sueltos (bucket, nombre, primera_vez, ultima_vez, veces)
+  values ('avatares', 'prueba-usado/la-que-esta-en-uso.jpg',
+          '2000-01-01', now() - interval '1 day', 20);
+
+  -- 8. Y la que se pidió borrar y sigue en el depósito se vuelve a pedir.
+  update public.archivos_sueltos
+     set veces = 7, primera_vez = '2000-01-01', borrado_en = now() - interval '1 day'
+   where nombre = 'prueba-suelto/viejo-sin-duenio.jpg';
+
+  perform public.limpiar_archivos_sueltos(true);
+
+  perform set_config('prueba.v9',
+    case when not exists (
+      select 1 from public.archivos_sueltos
+       where nombre = 'prueba-usado/la-que-esta-en-uso.jpg')
+     then 'PASA' else 'FALLA - borro una foto EN USO' end, false);
+
+  perform set_config('prueba.v10',
+    case when (select borrado_en from public.archivos_sueltos
+                where nombre = 'prueba-suelto/viejo-sin-duenio.jpg') = now()
+     then 'PASA' else 'FALLA - no lo volvio a pedir' end, false);
 end $$;
 
 -- ----------------------------------------------------------------------------
--- 7. Un profesor no puede ejecutarla ni leer el cuaderno.
+-- 9. Un profesor no puede ejecutarla ni leer el cuaderno.
 -- ----------------------------------------------------------------------------
 select set_config('request.jwt.claims',
   json_build_object(
@@ -169,6 +192,12 @@ select 'Correrla de nuevo cuenta las noches, no duplica',
 union all
 select 'Con el borrado encendido espera las siete noches',
        coalesce(current_setting('prueba.v6', true), 'NO SE EJECUTO')
+union all
+select 'La que volvio a usarse NO se borra',
+       coalesce(current_setting('prueba.v9', true), 'NO SE EJECUTO')
+union all
+select 'Un borrado que no salio se vuelve a pedir',
+       coalesce(current_setting('prueba.v10', true), 'NO SE EJECUTO')
 union all
 select 'Un profesor NO puede ejecutarla',
        coalesce(current_setting('prueba.v7', true), 'NO SE EJECUTO')

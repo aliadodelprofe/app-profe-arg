@@ -96,7 +96,7 @@ publica.
 | Poner el Site URL en el dominio nuevo | Supabase, mismo lugar |
 | Agregar `https://<dominio>` a *Authorized JavaScript origins* | Google Cloud → Clients |
 | **Sacar `http://localhost:3000`** de esos orígenes | Google Cloud, mismo lugar |
-| Correr las migraciones 0001 → 0048 en `aliado-prod` | SQL Editor |
+| Correr las migraciones 0001 → 0049 en `aliado-prod` | SQL Editor |
 | Encender `Confirm email` en `aliado-prod` | Supabase → Authentication |
 
 ---
@@ -153,6 +153,7 @@ publica.
 | `0046_la_fecha_de_la_clase_entera.sql` | El cargo por clase lleva la fecha con el año: "Clase 29/09/2026" | Aplicada |
 | `0047_en_que_semana_vienen_mas.sql` | La vista `tenant_week_attendance`: el presentismo por semana del mes (1-7, 8-14, 15-21, 22-fin). No toca datos | Aplicada |
 | `0048_cuanto_salia_la_clase_suelta.sql` | `charges.session_price`: cada cuota anota, al nacer, cuánto salía la clase suelta. De ahí sale lo que el alumno lleva ahorrado. Lo completa un trigger, el primero del proyecto. No entra en ningún saldo | Aplicada |
+| `0049_la_limpieza_de_fotos_se_enciende.sql` | Enciende el borrado de `archivos_sueltos` y le corrige dos cosas a la 0041: las siete noches ahora son seguidas de verdad, y un borrado que falla se vuelve a pedir. **Borra archivos** | **Falta correrla** |
 
 **Nada se aplicó todavía en `aliado-prod`.**
 
@@ -198,7 +199,7 @@ publica.
 | `supabase/tests/dejar_la_escuela.sql` | `dejar_la_escuela()` (0040): que cierre todas las inscripciones activas, que no toque las ya cerradas, que el alumno archivado no aparezca en el listado, que volver **no** reabra las inscripciones, y que nadie archive una ficha de un espacio ajeno. En una transacción que se deshace. Repetible |
 | `supabase/tests/presentismo_por_semana.sql` | La vista de la 0047: que el 7 y el 8, el 21 y el 22 y el 31 caigan en su semana, que no cuenten las justificadas, las canceladas ni las que no pasaron, y que otro profesor no la vea. En una transacción que se deshace. Repetible |
 | `supabase/tests/precio_de_la_clase.sql` | El precio anotado en la cuota (0048): que se complete solo, que cambiar el precio no toque las anteriores, que no se lo ponga a otros cargos, que un grupo sin precio por clase genere la cuota igual, y que el alumno lo lea pero no lo cambie. En una transacción que se deshace. Repetible |
-| `supabase/tests/archivos_sueltos.sql` | El barrido de fotos (0041): que anote la huérfana, que no anote la que está en uso, que contar de nuevo sume sin duplicar la fila, que no borre antes de los siete días, y que ningún profesor pueda ejecutarla. Correr como `postgres`. Repetible. El paso de los siete días se mide sobre el archivo propio y no sobre `pedidos`, que cuenta toda la tabla: los sueltos reales van sumando noches y en cuanto alguno pasa las siete, esa cuenta deja de medir lo que la prueba quiere medir |
+| `supabase/tests/archivos_sueltos.sql` | El barrido de fotos (0041 y 0049): que la que volvió a usarse no se borre, que un borrado que no salió se vuelva a pedir, que anote la huérfana, que no anote la que está en uso, que contar de nuevo sume sin duplicar la fila, que no borre antes de los siete días, y que ningún profesor pueda ejecutarla. Correr como `postgres`. Repetible. El paso de los siete días se mide sobre el archivo propio y no sobre `pedidos`, que cuenta toda la tabla: los sueltos reales van sumando noches y en cuanto alguno pasa las siete, esa cuenta deja de medir lo que la prueba quiere medir |
 | `npm run prueba:fechas` | Las cuentas de fechas y de precios del front (`src/comun/fechas.ts`, `src/comun/precios.ts`). **56 casos.** No toca la base ni el navegador. Correr después de cualquier cambio ahí |
 | **`npm run prueba:base`** | **Corre las veinticuatro de la base, en orden, y dice al final si algo falló.** Necesita `DATABASE_URL` en `.env.local` (Session pooler, puerto 5432). El orden está fijo en `supabase/tests/correr.mjs`: una prueba nueva se agrega ahí |
 
@@ -283,10 +284,9 @@ esto necesita el SQL Editor.
 | Qué | Tamaño | Nota |
 |---|---|---|
 | **Publicar** | Mediano | Vercel, dominio, y los cinco ajustes de Supabase y Google Cloud de la sección "Dos apps, dos despliegues" |
-| Correr 0001 → 0048 en `aliado-prod` | Mediano | En orden, una por una, con `control_general.sql` después de cada una |
+| Correr 0001 → 0049 en `aliado-prod` | Mediano | En orden, una por una, con `control_general.sql` después de cada una |
 | El logo y la paleta | Chico | El nombre ya está: **Tadán**, desde el 11/11/2026. Falta la identidad visual, que trabaja Astrid, y presentar la marca en INPI |
 | Imputación dirigida | Chico | Elegir a qué cuota va un pago, en vez del orden automático |
-| Encender el borrado de `archivos_sueltos` | Chico | Alrededor del 6/11/2026: mirar la tabla y, si lo que anotó es lo esperable, re-agendar la tarea con `limpiar_archivos_sueltos(true)` |
 | El `limit` que le falta a `cambiar_forma_de_pago` | Chico | Si un alumno llegara a tener dos fichas reclamadas en la misma escuela, el `select` de la ficha devuelve dos filas y la función tira un error de Postgres sin explicación. No pasa hoy, pero no está atado |
 | Invitación por correo al alumno | Mediano | Necesita un servidor: la `service_role` no puede estar en el navegador |
 
@@ -1589,8 +1589,12 @@ noche y no la siguiente. Siete noches es la diferencia entre limpiar y perder.
 
 **Arranca en modo mirar.** La tarea está agendada llamando a `limpiar_archivos_sueltos()` sin
 argumento, o sea sin borrar: anota en `public.archivos_sueltos` lo que *habría* borrado.
-Alrededor del 6/11/2026 hay que mirar esa tabla y, si lo que anotó es lo esperable,
-re-agendarla con `limpiar_archivos_sueltos(true)`. Es una migración de dos líneas.
+
+**Se encendió el 22/12/2026, y no fueron dos líneas** (migración 0049). En 54 noches había anotado
+cinco archivos, los esperables. Pero al releer la función para encenderla aparecieron dos errores
+que en modo mirar no se notaban: la cuenta de noches sólo subía, así que una foto que volvía a
+usarse se borraba igual; y un borrado se daba por hecho al pedirlo, así que si fallaba no se
+reintentaba nunca. Los dos están ahora en `archivos_sueltos.sql`.
 
 Una tarea que borra archivos y se enciende el mismo día que se escribe no tiene forma de
 equivocarse barato.
@@ -1838,8 +1842,8 @@ texto fijo solo pasaría corriendo la prueba en Argentina.
 - [x] Instalar Node.js — hecho (v24.20.0, npm 11.19.0)
 - [x] Resetear la contraseña de la base — hecha el 30/10/2026, después de haberla pegado en un chat
 - [x] Devolver el Site URL de Supabase a su valor — hecho el 30/10/2026 (se había apuntado a una IP de la red local para probar desde el celular)
-- [ ] Decidir si se enciende el borrado de `public.archivos_sueltos`. Mirada el 22/12/2026: cinco archivos
-      en 54 noches, cuatro fotos viejas de `alumno1@prueba.com` y un logo. Ninguno en uso
+- [ ] La noche después de correr la 0049, mirar que los cinco archivos de `public.archivos_sueltos`
+      tengan `borrado_en` y ya no estén en el depósito
 - [ ] `cambiar_forma_de_pago` busca la ficha sin `limit`: con dos fichas reclamadas en la misma escuela tira un error de Postgres sin explicación
 - [ ] Hay dos espacios llamados "Escuela de Prueba 1" en `aliado-dev`. Borrar uno arrastra en cascada sus grupos, alumnos y cargos
 - [ ] El alumno no elige a qué cargo imputa el pago que avisa. Hoy declara un monto suelto y
