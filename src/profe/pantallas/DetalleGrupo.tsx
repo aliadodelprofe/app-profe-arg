@@ -17,7 +17,7 @@ import Invitacion from './Invitacion';
 import type { Invitado } from './Invitacion';
 import { cuandoEntero } from '../cuando';
 import { duracionEnPalabras } from '../../comun/fechas';
-import { claseEnlace, PanelDeMes, Rotulo } from '../../comun/Tarjetas';
+import { Avance, claseEnlace, Panel, PanelDeMes, Rotulo } from '../../comun/Tarjetas';
 import { Acciones, Agregado, Bloque, Elegir, Nota, Pregunta } from '../../comun/Formulario';
 import type {
   Espacio, Grupo, Clase, Alumno, ModoCobro, DatosFicha,
@@ -130,7 +130,7 @@ export default function DetalleGrupo({
         />
       }
     >
-      <DatosDelGrupo
+      <FichaDelGrupo
         grupo={grupo}
         anotados={inscripciones.datos ? activos.length : null}
         suClase={clases.datos?.length === 1 ? clases.datos[0] : undefined}
@@ -1148,16 +1148,18 @@ function FormularioFechas({
 //                  pero su historia y lo que deba quedan enteros.
 //   Quitar       — fue un error de carga. Solo si no tiene ningún cargo
 //                  colgando; de eso se encarga la propia función.
-// LOS DATOS DEL GRUPO
+// LA FICHA DEL GRUPO
 //
-// Adentro del grupo NO va la tarjeta de la lista. Iba, casi igual: la hojita con el
-// día, el mismo título, la misma barra. Y como lo primero que se veía era lo mismo que
-// se acababa de tocar, no parecía que se hubiera entrado a ningún lado.
+// No es la tarjeta de la lista. Era casi la misma —la hojita con el día, el título, la
+// barra— y como lo primero que se veía era lo que se acababa de tocar, no parecía que
+// se hubiera entrado a ningún lado. Después fue una lista de renglones sin nada, y
+// parecía de otra app.
 //
-// Acá se lee como una ficha: qué dato es y cuánto vale, sin tarjeta. Y dice lo que la
-// lista no puede: cuánto dura, la dirección y los precios.
+// Es un panel como los demás, con lo que la lista no puede decir: cuánto dura, la
+// dirección y los precios, que son lo más grande porque son lo que se viene a mirar
+// cuando un alumno pregunta.
 // ----------------------------------------------------------------------------
-function DatosDelGrupo({
+function FichaDelGrupo({
   grupo,
   anotados,
   suClase,
@@ -1168,49 +1170,93 @@ function DatosDelGrupo({
 }) {
   const hoy = hoyISO();
   const deUnDia = esDeUnSoloDia(grupo);
+  const encuentros = cuandoEntero(grupo, hoy, deUnDia ? suClase : undefined);
+  const periodo = grupo.format === 'cycle' && !deUnDia ? periodoDe(grupo, hoy) : null;
+  const direccion = grupo.online ? null : grupo.address;
   const precios = [
-    grupo.price_per_session !== null && `${plata(grupo.price_per_session)} por clase`,
-    grupo.price_per_period !== null && `${plata(grupo.price_per_period)} por mes`,
-    grupo.price_one_time !== null && plata(grupo.price_one_time) + (deUnDia ? '' : ' todo junto'),
-  ].filter(Boolean) as string[];
-  const lleno = grupo.capacity !== null && anotados !== null && anotados >= grupo.capacity;
-
-  const datos: { que: string; valores: string[]; aclaracion?: string | null }[] = [
-    { que: 'Cuándo', valores: cuandoEntero(grupo, hoy, deUnDia ? suClase : undefined) },
-    ...(grupo.format === 'cycle' && !deUnDia
-      ? [{ que: 'Período', valores: [periodoDe(grupo, hoy) ?? ''] }]
-      : []),
-    {
-      que: 'Dónde',
-      valores: [grupo.online ? 'Online' : grupo.venue ?? grupo.address ?? 'Sin lugar cargado'],
-      aclaracion: !grupo.online && grupo.venue ? grupo.address : null,
-    },
-    { que: 'Precio', valores: precios.length > 0 ? precios : ['Todavía sin precio'] },
-    // En una particular el cupo es la gente que hay: decirlo no agrega nada.
-    ...(grupo.capacity !== null && grupo.format !== 'private'
-      ? [{
-          que: 'Lugares',
-          valores: [anotados === null
-            ? `${grupo.capacity}`
-            : `${anotados} de ${grupo.capacity}${lleno ? ', completo' : ' ocupados'}`],
-        }]
-      : []),
-  ];
+    { monto: grupo.price_per_session, como: 'por clase' },
+    { monto: grupo.price_per_period, como: 'por mes' },
+    { monto: grupo.price_one_time, como: deUnDia ? 'el taller' : 'todo junto' },
+  ].filter((p) => p.monto !== null);
 
   return (
-    <dl className="mb-7 divide-y divide-linea border-b border-linea">
-      {datos.map((d) => (
-        <div key={d.que} className="flex gap-4 py-3 first:pt-0">
-          <dt className="w-20 shrink-0 leading-snug text-tenue">{d.que}</dt>
-          <dd className="plata min-w-0 flex-1 font-medium leading-snug text-tinta">
-            {d.valores.map((v) => <span key={v} className="block first-letter:uppercase">{v}</span>)}
-            {d.aclaracion && (
-              <span className="mt-0.5 block text-sm font-normal text-tenue">{d.aclaracion}</span>
+    <div className="mb-6">
+      <Panel>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <DatoConIcono icono={<path d="M12 7.5V12l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />}>
+            {encuentros.map((e) => (
+              <span key={e.dia} className="mt-2 block first:mt-0">
+                <span className="plata block font-bold leading-snug tracking-[-0.01em] text-tinta">{e.dia}</span>
+                {e.dura && <span className="block text-sm leading-snug text-tenue">{e.dura}</span>}
+              </span>
+            ))}
+            {periodo && <span className="plata mt-1 block text-sm leading-snug text-tenue">{periodo}</span>}
+          </DatoConIcono>
+
+          <DatoConIcono
+            icono={grupo.online
+              ? <path d="M15 10.5 20 7v10l-5-3.5M5 6.5h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z" />
+              : <><path d="M12 21s7-6.1 7-11.5a7 7 0 1 0-14 0C5 14.9 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></>}
+          >
+            <span className="block font-bold leading-snug tracking-[-0.01em] text-tinta">
+              {grupo.online ? 'Online' : grupo.venue ?? grupo.address ?? 'Sin lugar'}
+            </span>
+            {direccion && grupo.venue && (
+              <a
+                href={linkMapa(direccion)} target="_blank" rel="noreferrer"
+                className="block text-sm leading-snug text-tenue underline decoration-linea underline-offset-2 transition-colors hover:text-acento"
+              >
+                {direccion}
+              </a>
             )}
-          </dd>
+          </DatoConIcono>
         </div>
-      ))}
-    </dl>
+
+        {precios.length > 0 ? (
+          <div className={'mt-5 grid gap-2.5 ' + (precios.length > 1 ? 'grid-cols-2' : '')}>
+            {precios.map((p) => (
+              <div key={p.como} className="rounded-xl bg-acento-suave px-4 py-3.5">
+                <p className="plata text-2xl font-bold leading-none tracking-[-0.035em] text-tinta">
+                  {plata(p.monto)}
+                </p>
+                <p className="mt-1.5 text-sm leading-none text-tenue">{p.como}</p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-5 rounded-xl bg-acento-suave px-4 py-3.5 text-sm leading-snug text-tinta">
+            Todavía no tiene precio, así que no se le cobra a nadie. Ponelo en "Editar".
+          </p>
+        )}
+
+        {/* En una particular el cupo es la gente que hay: decirlo no agrega nada. */}
+        {grupo.capacity !== null && grupo.format !== 'private' && anotados !== null && (
+          <div className="mt-5">
+            <Avance
+              va={`${anotados} de ${grupo.capacity} lugares ocupados`}
+              listo={anotados >= grupo.capacity ? 'Completo' : null}
+              parte={anotados / grupo.capacity}
+            />
+          </div>
+        )}
+      </Panel>
+    </div>
+  );
+}
+
+function DatoConIcono({ icono, children }: { icono: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="flex items-start gap-3.5">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-acento text-sobre-acento">
+        <svg
+          viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"
+          strokeLinecap="round" strokeLinejoin="round" className="h-5.5 w-5.5"
+        >
+          {icono}
+        </svg>
+      </span>
+      <div className="min-w-0 flex-1 self-center">{children}</div>
+    </div>
   );
 }
 

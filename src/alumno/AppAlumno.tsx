@@ -142,19 +142,17 @@ function Adentro({ sesion }: { sesion: Session }) {
     );
   }
 
-  if (fichas.length === 1) {
-    return <MiEscuela ficha={fichas[0]} alCambiarPerfil={alResponder} />;
-  }
-
-  // Cursa con más de un profesor. Tocando el nombre de la escuela, arriba, se
-  // vuelve a "Mis escuelas", que es donde están las otras, el perfil y el salir.
-  const actual = fichas.find((f) => f.id === elegida);
+  // Con una sola se entra derecho. Con más de una, a la elegida; y si todavía no
+  // eligió, a "Mis escuelas". De una a otra se pasa desde el encabezado.
+  const actual = fichas.length === 1 ? fichas[0] : fichas.find((f) => f.id === elegida);
   if (actual) {
     return (
       <MiEscuela
+        key={actual.id}
         ficha={actual}
+        fichas={fichas}
         alCambiarPerfil={alResponder}
-        alCambiarEscuela={() => setElegida(null)}
+        alElegirEscuela={setElegida}
       />
     );
   }

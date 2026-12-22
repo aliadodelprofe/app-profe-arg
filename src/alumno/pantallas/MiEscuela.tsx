@@ -11,7 +11,7 @@ import type { FormEvent } from 'react';
 import {
   misClases, misCargos, miSaldo, misPagos, declararPago,
   subirComprobante, COMPROBANTE_MAX_MB, misArreglos, misMediosDePago, queEnsena,
-  misAsistencias, misCuotasPagadas,
+  misAsistencias, misCuotasPagadas, laFichaQueMeRepresenta,
 } from '../datos';
 import type {
   MiFicha, MiClase, MiCargo, MiPago, MiSaldo, MiArreglo, DondeTransferir as TipoDestino,
@@ -21,7 +21,7 @@ import { fecha, diaLocal, plata, hoyISO, linkMapaDe, mesDeCorte, porMes } from '
 import { agendaDelDia, diaSemana, diaYMes, duracionEnPalabras, NOMBRE_MES } from '../../comun/fechas';
 import {
   Marco, Aviso, Vacio, Destacada, AgendaDeHoy, useCarga, Campo, Texto, Boton, BotonSecundario,
-  Navegacion, IconoClases, IconoCobros, IconoResumen, Hoja, Esqueleto, Avatar, Portada,
+  Navegacion, IconoClases, IconoCobros, IconoResumen, Hoja, Esqueleto, Avatar, Portada, DondeEstoy,
   Lista, Fila, Segmentos, ChipFecha, Etiqueta, Dato, CopiarDato, BarraAccion,
   Celebracion, Desplegable, EnEspera,
 } from '../../comun/ui';
@@ -30,18 +30,26 @@ import { vencidas, vencido } from '../../comun/palabras';
 import ComoPago from './ComoPago';
 import Perfil from './Perfil';
 import MiProgreso from './MiProgreso';
+import MiHoja from './MiHoja';
 
 export default function MiEscuela({
   ficha,
+  fichas,
   alCambiarPerfil,
-  alCambiarEscuela,
+  alElegirEscuela,
 }: {
   ficha: MiFicha;
-  alCambiarPerfil?: () => void;
-  // Solo viene cuando la persona cursa en más de una escuela. Es el nombre de la
-  // escuela, arriba, y lleva a "Mis escuelas", donde además está el perfil.
-  alCambiarEscuela?: () => void;
+  fichas: MiFicha[];         // todas las suyas, una por escuela
+  alCambiarPerfil: () => void;
+  // Sin ficha es "Mis escuelas", la pantalla que las muestra todas.
+  alElegirEscuela: (fichaId: string | null) => void;
 }) {
+  const [hojaAbierta, setHojaAbierta] = useState(false);
+  const [editando, setEditando] = useState(false);
+  // El perfil es de la persona: se lee de la misma ficha esté en la escuela que esté.
+  const yo = laFichaQueMeRepresenta(fichas);
+  const varias = fichas.length > 1;
+
   // Van con la ficha y no con la escuela: ver abajo, en datos.ts, por que la
   // escuela sola no alcanza para decir "lo mio".
   const clases = useCarga(() => misClases(ficha), [ficha.id]);
@@ -57,59 +65,51 @@ export default function MiEscuela({
   // de dos razones muy distintas —ver qué viene y repasar lo que vio, o mirar
   // cómo está de plata— y antes tenía que recorrer una página larga para
   // llegar a cualquiera de las dos.
-  type Tab = 'clases' | 'cuenta' | 'progreso' | 'perfil';
+  type Tab = 'clases' | 'cuenta' | 'progreso';
   const [tab, setTab] = useState<Tab>('clases');
   const escuela = ficha.escuela?.name ?? 'Mis clases';
 
   const pestanas: Pestana<Tab>[] = [
     { id: 'clases', texto: 'Clases', icono: IconoClases },
     { id: 'cuenta', texto: 'Mi cuenta', icono: IconoCobros },
-    // Después de la plata y antes del perfil: el orden es el del uso. Las
-    // clases se miran siempre, la cuenta cuando hay que pagar, el progreso
-    // de vez en cuando y el perfil casi nunca.
+    // El orden es el del uso: las clases se miran siempre, la cuenta cuando hay que
+    // pagar y el progreso de vez en cuando. El perfil no va acá: es de la persona y no
+    // de esta escuela, y se abre desde el encabezado.
     { id: 'progreso', texto: 'Progreso', icono: IconoResumen },
-    // EL PERFIL ESTÁ EN UN SOLO LUGAR, y cuál depende de cuántas escuelas haya.
-    //
-    // El perfil es de la persona y no de la escuela. Quien cursa en varias lo
-    // tiene en "Mis escuelas", que es la pantalla que está por encima de todas:
-    // tenerlo también acá adentro hacía pensar que era otro, el de esta escuela.
-    // Y encima mostraba otra cosa, porque cada lado leía una ficha distinta.
-    //
-    // Quien cursa en una sola nunca ve esa pantalla —entra derecho acá— así que
-    // para él vive en esta barra. Si no, no tendría cómo cambiarse la foto ni
-    // cómo salir de su cuenta.
-    //
-    // En vez del muñequito genérico, su propia cara: es la señal más clara de
-    // "acá estoy yo".
-    ...(alCambiarEscuela ? [] : [{
-      id: 'perfil' as const,
-      texto: 'Perfil',
-      icono: <Avatar nombre={ficha.full_name} foto={ficha.avatar_url} tam="nav" />,
-    }]),
   ];
+
+  if (editando) {
+    return (
+      <Marco
+        portada={
+          <Portada titulo="Mi perfil" volver={{ texto: escuela, alTocar: () => setEditando(false) }} />
+        }
+      >
+        <Perfil ficha={yo} soloDatos alGuardar={alCambiarPerfil} />
+      </Marco>
+    );
+  }
 
   return (
     <>
       <Navegacion<Tab> activa={tab} alElegir={setTab} pestanas={pestanas} />
 
-      {/* A la izquierda la escuela, a la derecha vos. Antes estaban las dos
-          caras del mismo lado: al lado del nombre de la escuela iba la foto
-          DEL ALUMNO, y abajo la misma foto otra vez en el perfil.
-
-          Y como la escuela está a la izquierda, tocarla es cambiar de
-          escuela. Es donde lo busca cualquiera que haya usado una app con
-          varias cuentas: se toca el lugar que dice dónde estás parado. */}
       <Marco
         conBarra
         conAccion={tab === 'cuenta' && hayQuePagar(saldo.datos)}
         portada={
           <Portada
             titulo={escuela}
-            // Dice adónde lleva y no qué se hace: con "Cambiar de escuela" nadie
-            // imaginaba que ahí también estaban su perfil y el botón de salir.
-            bajada={alCambiarEscuela ? 'Mis escuelas y mi perfil' : queEnsena(ficha)}
             principal={<Avatar nombre={escuela} foto={ficha.escuela?.avatar_url} />}
-            alTocar={alCambiarEscuela}
+            // Dice lo que hay adentro: con "Cambiar de escuela" nadie imaginaba que
+            // ahí también estaban su perfil y el botón de salir.
+            bajada={
+              <DondeEstoy
+                nombre={varias ? null : queEnsena(ficha)}
+                accion={varias ? 'Mis escuelas y mi perfil' : 'Mi perfil'}
+                alTocar={() => setHojaAbierta(true)}
+              />
+            }
           />
         }
       >
@@ -129,10 +129,6 @@ export default function MiEscuela({
           cuotasPagadas={cuotasPagadas.datos ?? []}
           error={clases.error ?? asistencias.error}
         />
-      )}
-
-      {tab === 'perfil' && (
-        <Perfil ficha={ficha} alGuardar={() => alCambiarPerfil?.()} />
       )}
 
       {tab === 'cuenta' && (
@@ -159,6 +155,18 @@ export default function MiEscuela({
       )}
 
     </Marco>
+
+      {hojaAbierta && (
+        <MiHoja
+          yo={yo}
+          fichaActual={ficha.id}
+          escuelas={varias ? fichas : []}
+          alElegirEscuela={alElegirEscuela}
+          alVerTodas={() => alElegirEscuela(null)}
+          alEditar={() => { setHojaAbierta(false); setEditando(true); window.scrollTo(0, 0); }}
+          alCerrar={() => setHojaAbierta(false)}
+        />
+      )}
     </>
   );
 }

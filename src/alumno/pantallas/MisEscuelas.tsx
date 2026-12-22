@@ -10,10 +10,8 @@
 // cuándo es mi próxima clase y cómo estoy de plata. Entrar pasa a ser para el
 // detalle, no para enterarse.
 //
-// Y tiene la pestaña de perfil, que para quien cursa en varias está acá y en
-// ningún otro lado. Cambiarte la foto o el nombre cambia TODAS tus fichas a la
-// vez (migración 0023), así que obligarte a entrar a una escuela para hacerlo
-// sería pedirte que elijas un contexto que no importa.
+// Y tiene la pestaña de perfil: cambiarte la foto o el nombre cambia TODAS tus fichas
+// a la vez (migración 0023), así que no hace falta entrar a una escuela para eso.
 // ============================================================================
 import { useState } from 'react';
 import { fecha, hoyISO, plata } from '../formato';

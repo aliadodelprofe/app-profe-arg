@@ -67,7 +67,7 @@ export function DondeEstoy({
   accion,
   alTocar,
 }: {
-  nombre: string;
+  nombre?: string | null;    // sin esto va la pastilla sola
   accion: string;
   alTocar: () => void;
 }) {
@@ -77,7 +77,7 @@ export function DondeEstoy({
       onClick={alTocar}
       className="group flex max-w-full items-center gap-2 text-sm transition active:scale-[0.99]"
     >
-      <span className="min-w-0 truncate text-tenue">{nombre}</span>
+      {nombre && <span className="min-w-0 truncate text-tenue">{nombre}</span>}
       <span className="shrink-0 rounded-full bg-acento-suave px-2.5 py-1 text-xs font-semibold text-acento transition-colors group-hover:bg-acento group-hover:text-sobre-acento">
         {accion}
       </span>
@@ -149,7 +149,6 @@ export function Portada({
   bajada,
   derecha,
   principal,
-  alTocar,
   volver,
 }: {
   titulo: ReactNode;
@@ -158,11 +157,8 @@ export function Portada({
   // Un nivel más adentro —un grupo, una asistencia— la franja es la misma, con
   // la salida arriba del título.
   volver?: { texto: string; alTocar: () => void };
-  // Lo que va a la izquierda del título: el logo de la escuela, en la app del
-  // alumno. Y si el encabezado entero lleva a algún lado —tocar la escuela es
-  // cambiar de escuela— el bloque se vuelve un botón.
+  // Lo que va a la izquierda del título: el logo de la escuela, en la app del alumno.
   principal?: ReactNode;
-  alTocar?: () => void;
 }) {
   return (
     <div className="relative">
@@ -197,49 +193,13 @@ export function Portada({
             + (volver ? 'pt-2' : 'pt-6')
           }
         >
-          {/* CUANDO EL ENCABEZADO LLEVA A ALGÚN LADO, TIENE QUE DECIRLO.
-
-              La bajada era gris chiquito —el mismo gris con el que la app
-              escribe fechas y aclaraciones— y decía "tocá para cambiar de
-              escuela". O sea: la única forma de descubrir que se podía tocar
-              era leer, en el tamaño más chico de la pantalla, un texto que
-              parecía una nota al pie.
-
-              Ahora es una pastilla en color de acento con una flecha. No hace
-              falta leerla para saber que es un botón: la forma ya lo dice, y
-              es la misma forma que usan las etiquetas tocables del resto de
-              la app. */}
-          {alTocar ? (
-            <button
-              onClick={alTocar}
-              className="group flex min-w-0 items-center gap-3 text-left transition active:scale-[0.99] active:opacity-80"
-            >
-              {principal}
-              <span className="min-w-0">
-                <Titulo>{titulo}</Titulo>
-                {bajada && (
-                  <span className="mt-1.5 inline-flex max-w-full items-center gap-1 rounded-full bg-acento-suave py-1 pl-2.5 pr-1.5 text-xs font-semibold text-acento">
-                    <span className="truncate">{bajada}</span>
-                    <svg
-                      viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
-                      aria-hidden="true"
-                      className="h-3.5 w-3.5 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
-                    >
-                      <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </span>
-                )}
-              </span>
-            </button>
-          ) : (
-            <div className="flex min-w-0 items-center gap-3">
-              {principal}
-              <div className="min-w-0">
-                <Titulo>{titulo}</Titulo>
-                {bajada && <p className="mt-1 truncate text-sm text-tenue">{bajada}</p>}
-              </div>
+          <div className="flex min-w-0 items-center gap-3">
+            {principal}
+            <div className="min-w-0">
+              <Titulo>{titulo}</Titulo>
+              {bajada && <p className="mt-1 truncate text-sm text-tenue">{bajada}</p>}
             </div>
-          )}
+          </div>
           {/* Si el nombre de la escuela es largo, se corta el nombre y no el botón. */}
           {derecha && !volver && <div className="shrink-0">{derecha}</div>}
         </div>

@@ -43,7 +43,9 @@ export function cuando(g: Grupo): { dias: string | null; hora: string | null; ap
 
 const conMayuscula = (t: string) => t[0].toUpperCase() + t.slice(1);
 
-// "Martes a las 20:00, 1 hora y media". Un renglón por día.
+export type Encuentro = { dia: string; dura: string | null };
+
+// "Martes a las 20:00" y "1 hora y media". Uno por día.
 //
 // `suClase` es la de un taller de un solo día: la hora está en la clase y no en el
 // grupo, que no tiene horario fijo.
@@ -51,21 +53,31 @@ export function cuandoEntero(
   g: Grupo,
   hoy: string,
   suClase?: { start_time: string | null; duration_min: number | null },
-): string[] {
-  const conHora = (dia: string, h?: { start_time: string | null; duration_min: number | null }) =>
-    [
-      conMayuscula(dia) + (h?.start_time ? ` a las ${h.start_time.slice(0, 5)}` : ''),
-      duracionEnPalabras(h?.duration_min),
-    ].filter(Boolean).join(', ');
+): Encuentro[] {
+  const armar = (
+    dia: string,
+    h?: { start_time: string | null; duration_min: number | null; por_mes?: number | null },
+  ) => ({
+    dia: conMayuscula(dia) + (h?.start_time ? ` a las ${h.start_time.slice(0, 5)}` : ''),
+    dura: [duracionEnPalabras(h?.duration_min), h?.por_mes ? `${h.por_mes} por mes` : null]
+      .filter(Boolean).join(' · ') || null,
+  });
 
   if (g.horarios.length > 0) {
     return [...g.horarios]
       .sort((a, b) => ((a.weekday + 6) % 7) - ((b.weekday + 6) % 7)
         || (a.start_time ?? '').localeCompare(b.start_time ?? ''))
-      .map((h) => conHora(NOMBRE_DIA[h.weekday], h) + (h.por_mes ? ` (${h.por_mes} por mes)` : ''));
+      .map((h) => armar(NOMBRE_DIA[h.weekday], h));
   }
   if (esDeUnSoloDia(g) && g.start_date) {
-    return [conHora(`${diaSemana(g.start_date)} ${diaYMes(g.start_date, hoy)}`, suClase)];
+    // La fecha es larga: con la hora al lado se partía en dos renglones.
+    return [{
+      dia: conMayuscula(`${diaSemana(g.start_date)} ${diaYMes(g.start_date, hoy)}`),
+      dura: [
+        suClase?.start_time ? `A las ${suClase.start_time.slice(0, 5)}` : null,
+        duracionEnPalabras(suClase?.duration_min),
+      ].filter(Boolean).join(' · ') || null,
+    }];
   }
-  return ['Sin día fijo'];
+  return [{ dia: 'Sin día fijo', dura: 'Las clases las cargás vos' }];
 }

@@ -1,11 +1,9 @@
 // ============================================================================
 // PERFIL — vos, no tu escuela.
 //
-// Cada persona lo ve en UN lugar. Si cursa en varias escuelas, en "Mis escuelas",
-// que está por encima de todas; si cursa en una sola, como pestaña adentro de
-// ella, porque esa otra pantalla no la ve nunca. La ficha es por escuela, pero el
-// nombre y la foto son de la persona, y actualizar_mi_ficha (migración 0023) las
-// cambia todas de una.
+// Se llega desde el encabezado de cualquier escuela, con "Editar", y también es una
+// pestaña de "Mis escuelas". La ficha es por escuela, pero el nombre y la foto son de
+// la persona, y actualizar_mi_ficha (migración 0023) las cambia todas de una.
 //
 // Acá NO va el nombre de la escuela. Nombrar una sola hacía pensar que se
 // estaba editando esa. Dónde estás parado lo dice el encabezado, que es donde
@@ -23,9 +21,12 @@ import Salir from './Salir';
 
 export default function Perfil({
   ficha,
+  soloDatos = false,
   alGuardar,
 }: {
   ficha: MiFicha;
+  // Viniendo de la hoja del encabezado, el tema y la salida ya estaban ahí.
+  soloDatos?: boolean;
   alGuardar: () => void;
 }) {
   const [fotoGoogle, setFotoGoogle] = useState<string | null>(null);
@@ -51,37 +52,41 @@ export default function Perfil({
 
       {correo && <MiAcceso correo={correo} />}
 
-      <Rotulo>Preferencias</Rotulo>
-      <Panel>
-        <SelectorDeTema />
-      </Panel>
+      {!soloDatos && (
+        <>
+          <Rotulo>Preferencias</Rotulo>
+          <Panel>
+            <SelectorDeTema />
+          </Panel>
 
-      {/* "Tu cuenta" y no "Mi cuenta": así se llama la pestaña de la plata. */}
-      <Rotulo>Tu cuenta</Rotulo>
-      <Panel>
-        <p className="text-[0.9375rem] leading-relaxed text-tenue">
-          {doyClases.datos === true ? (
-            'También das clases. Es la misma cuenta de los dos lados.'
-          ) : (
-            <>
-              ¿Vos también das clases? Podés usar{' '}
-              <a href="/profe" className="font-medium text-acento underline">esta misma cuenta</a> para
-              llevar tus grupos y tus cobros. No hace falta otro correo.
-            </>
-          )}
-        </p>
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          {doyClases.datos === true && (
-            <BotonSecundario
-              type="button"
-              onClick={() => { window.location.href = '/profe'; }}
-            >
-              Ir a mi app de profe
-            </BotonSecundario>
-          )}
-          <Salir />
-        </div>
-      </Panel>
+          {/* "Tu cuenta" y no "Mi cuenta": así se llama la pestaña de la plata. */}
+          <Rotulo>Tu cuenta</Rotulo>
+          <Panel>
+            <p className="text-[0.9375rem] leading-relaxed text-tenue">
+              {doyClases.datos === true ? (
+                'También das clases. Es la misma cuenta de los dos lados.'
+              ) : (
+                <>
+                  ¿Vos también das clases? Podés usar{' '}
+                  <a href="/profe" className="font-medium text-acento underline">esta misma cuenta</a> para
+                  llevar tus grupos y tus cobros. No hace falta otro correo.
+                </>
+              )}
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              {doyClases.datos === true && (
+                <BotonSecundario
+                  type="button"
+                  onClick={() => { window.location.href = '/profe'; }}
+                >
+                  Ir a mi app de profe
+                </BotonSecundario>
+              )}
+              <Salir />
+            </div>
+          </Panel>
+        </>
+      )}
     </>
   );
 }
