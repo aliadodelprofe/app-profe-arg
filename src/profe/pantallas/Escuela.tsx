@@ -19,12 +19,13 @@ import {
 } from '../datos';
 import type { Espacio, ActividadDelEspacio, Catalogo, Disciplina } from '../datos';
 import {
-  Marco, Aviso, Titulo, Seccion, Campo, Texto, Boton, BotonSecundario,
-  Esqueleto, useCarga, Avatar, Hoja, SelectorDeTema, claseOpcion, claseAccionTenue, DondeEstoy,
+  Marco, Aviso, Seccion, Campo, Texto, Boton, BotonSecundario,
+  Esqueleto, useCarga, Avatar, Hoja, SelectorDeTema, claseOpcion, claseAccionTenue,
 } from '../../comun/ui';
 import ComoMePagan from './ComoMePagan';
 import Recorte from '../../comun/Recorte';
 import Salir from './Salir';
+import PortadaDelEspacio from './PortadaDelEspacio';
 
 export default function Escuela({
   espacio,
@@ -47,11 +48,12 @@ export default function Escuela({
   const alumno = useCarga(() => soyAlumnoDeAlguien(userId), [userId]);
 
   return (
-    <Marco conBarra>
-      <Titulo>Mi escuela</Titulo>
-      <DondeEstoy nombre={espacio.name} alTocar={alCambiarEspacio} />
-      <p className="mb-4 text-sm text-tenue">{email}</p>
-
+    <Marco
+      conBarra
+      portada={
+        <PortadaDelEspacio titulo="Mi escuela" espacio={espacio} alCambiarEspacio={alCambiarEspacio} />
+      }
+    >
       <Datos espacio={espacio} alRenombrar={alRenombrar} />
 
       {medios.error && <Aviso>{medios.error}</Aviso>}
@@ -69,6 +71,9 @@ export default function Escuela({
       <SelectorDeTema />
 
       <Seccion>Tu cuenta</Seccion>
+      <p className="mb-3 text-sm text-tenue">
+        Entraste como <span className="text-tinta">{email}</span>.
+      </p>
 
       {alumno.datos === true ? (
         <p className="mb-3 text-sm text-tenue">

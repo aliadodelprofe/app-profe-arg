@@ -29,8 +29,8 @@ import {
   traerCobros, traerDeudas, traerPagosPorConfirmar, traerMediosDePago, traerCargosVencidos,
 } from '../datos';
 import type { Espacio } from '../datos';
-import { Marco, Aviso, Titulo, Segmentos, Esqueleto, useCarga, DondeEstoy
-} from '../../comun/ui';
+import { Marco, Aviso, Segmentos, Esqueleto, useCarga } from '../../comun/ui';
+import PortadaDelEspacio from './PortadaDelEspacio';
 import ParaConfirmar from './Pagos';
 import QuienDebe from './Deudas';
 import Cobrado from './Cobrado';
@@ -69,10 +69,12 @@ export default function Cobros({
   const sinMedio = medios.datos !== null && medios.datos.length === 0;
 
   return (
-    <Marco conBarra>
-      <Titulo>Cobros</Titulo>
-      <DondeEstoy nombre={espacio.name} alTocar={alCambiarEspacio} />
-
+    <Marco
+      conBarra
+      portada={
+        <PortadaDelEspacio titulo="Cobros" espacio={espacio} alCambiarEspacio={alCambiarEspacio} />
+      }
+    >
       {sinMedio && (
         <button
           onClick={alVerEscuela}

@@ -158,19 +158,15 @@ export function Marco({
 // ============================================================================
 // LA PORTADA
 //
-// El título de una pantalla que se abre en frío —la de Hoy, la del alumno—
-// sobre una franja propia, con el mosaico de la á atrás y el corte del tilde
-// abajo. Es lo único que se trajo de la página de entrada, y solo a esas dos
-// pantallas.
+// El título de cada pestaña, sobre una franja propia, con el mosaico de la á atrás
+// y el corte del tilde abajo.
 //
-// POR QUÉ NO EN TODAS.
-//
-// Porque no hacen el mismo trabajo. La página de entrada la mirás una vez y
-// tiene que gustarte; una pantalla de la app la abrís todos los días, apurado,
-// entre dos clases, para ver un número. Lo que ahí es encanto, acá repetido
-// cuatrocientas veces es un estorbo. Estas dos son la excepción: son las que
-// se abren sin que vengas de ningún lado, y ahí un poco de vida no interrumpe
-// nada porque todavía no estabas haciendo nada.
+// VA EN TODAS LAS PESTAÑAS, y no sólo en la primera. Al principio la llevaban
+// Hoy y la escuela del alumno, con la idea de que las demás se abren apurado y
+// un adorno ahí estorba. Pero es una franja baja, y el efecto real era otro: al
+// pasar de Hoy a Grupos el encabezado desaparecía y la pantalla saltaba. Lo que
+// no lleva portada es lo que está un nivel más adentro, donde arriba tiene que
+// ir cómo volver.
 //
 // EL MOSAICO ES EL DE LA ENTRADA DADO VUELTA: allá letras claras sobre petróleo,
 // acá letras petróleo sobre el blanco de la franja. Antes había unas manchas de
@@ -246,7 +242,8 @@ export function Portada({
               </div>
             </div>
           )}
-          {derecha}
+          {/* Si el nombre de la escuela es largo, se corta el nombre y no el botón. */}
+          {derecha && <div className="shrink-0">{derecha}</div>}
         </div>
       </div>
 
@@ -863,43 +860,25 @@ export function Desplegable({
 // Para el único momento bueno de una pantalla de plata: no te debe nadie, o no
 // debés nada.
 //
-// Hasta ahora eso se veía igual que lo malo —un número grande sobre el mismo
-// papel, con el color apenas distinto— y es el error de tono más fácil de
-// cometer: la app trata la buena noticia con la misma cara con la que te dice
-// que te deben cuatrocientos mil pesos. El acento lleno es lo que la distingue
-// sin tener que leer.
+// Al principio eso se veía igual que lo malo: un número grande sobre el mismo
+// papel, con el color apenas distinto. La app trataba la buena noticia con la
+// misma cara con la que te dice que te deben cuatrocientos mil pesos.
 //
-// Es la única superficie de color pleno de la app. Cuando arriba hay una clase
-// destacada, que va en celeste, esta va en `suave`: la noticia sigue siendo
-// buena, pero lo que hay que mirar primero es la clase.
+// Es celeste, el mismo de lo destacado. Fue petróleo lleno y era demasiado: la
+// persona no tiene nada que hacer acá, y ese color es el de los botones.
 // ============================================================================
 export function Celebracion({
   titulo,
-  suave = false,
   children,
 }: {
   titulo: string;
-  suave?: boolean;
   children?: ReactNode;
 }) {
   return (
-    <div
-      className={'anim-entrar rounded-3xl px-6 py-8 text-center'
-        + (suave ? ' bg-acento-suave' : ' bg-acento shadow-flota')}
-    >
-      <p
-        className={'text-2xl font-bold leading-tight tracking-[-0.02em] '
-          + (suave ? 'text-acento' : 'text-sobre-acento')}
-      >
-        {titulo}
-      </p>
+    <div className="anim-entrar rounded-2xl bg-acento-suave px-6 py-8 text-center">
+      <p className="text-2xl font-bold leading-tight tracking-[-0.02em] text-acento">{titulo}</p>
       {children && (
-        <p
-          className={'mx-auto mt-2 max-w-xs text-[0.9375rem] leading-snug '
-            + (suave ? 'text-tenue' : 'text-sobre-acento/85')}
-        >
-          {children}
-        </p>
+        <p className="mx-auto mt-2 max-w-xs text-[0.9375rem] leading-snug text-tenue">{children}</p>
       )}
     </div>
   );

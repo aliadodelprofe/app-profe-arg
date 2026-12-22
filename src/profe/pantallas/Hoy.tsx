@@ -22,9 +22,10 @@ import {
 } from '../datos';
 import type { Espacio, ClaseDelEspacio } from '../datos';
 import {
-  Marco, Portada, Aviso, Vacio, Cargando, Seccion, Dato, Celebracion, Destacada, AgendaDeHoy, Lista, Fila,
-  useCarga, DondeEstoy,
+  Marco, Aviso, Vacio, Cargando, Seccion, Dato, Celebracion, Destacada, AgendaDeHoy, Lista, Fila,
+  useCarga,
 } from '../../comun/ui';
+import PortadaDelEspacio from './PortadaDelEspacio';
 
 export default function Hoy({
   espacio,
@@ -63,19 +64,11 @@ export default function Hoy({
   const cargando = !clases.datos || !deudas.datos || !pagos.datos;
   const error = clases.error ?? deudas.error ?? pagos.error;
 
-  // La bajada de la portada es el nombre del espacio, así que es también la
-  // salida. Se toca el nombre y no el título: "Hoy" no lleva a ningún lado,
-  // el espacio sí.
   return (
     <Marco
       conBarra
       portada={
-        <Portada
-          titulo="Hoy"
-          bajada={
-            <DondeEstoy nombre={espacio.name} alTocar={alCambiarEspacio} margen={false} />
-          }
-        />
+        <PortadaDelEspacio titulo="Hoy" espacio={espacio} alCambiarEspacio={alCambiarEspacio} />
       }
     >
       {error && <div className="mt-4"><Aviso>{error}</Aviso></div>}
@@ -170,7 +163,7 @@ export default function Hoy({
           {porConfirmar.length === 0 && deudores.length === 0 && (
             <>
               <Seccion>La plata</Seccion>
-              <Celebracion titulo="Al día" suave={hayClase}>
+              <Celebracion titulo="Al día">
                 Nadie te debe y no hay nada esperando que confirmes.
               </Celebracion>
             </>

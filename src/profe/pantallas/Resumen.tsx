@@ -32,9 +32,10 @@ import {
   plata, mesDe, mesEnPalabras, hoyISO, NOMBRE_MES,
 } from '../datos';
 import {
-  Marco, Titulo, Seccion, Dato, Indicador, Medidor, Selector, Barritas,
-  Aviso, Esqueleto, Vacio, useCarga, DondeEstoy,
+  Marco, Seccion, Dato, Indicador, Medidor, Selector, Barritas,
+  Aviso, Esqueleto, Vacio, useCarga,
 } from '../../comun/ui';
+import PortadaDelEspacio from './PortadaDelEspacio';
 
 // 'todos' es un período como cualquier otro para el resto de la pantalla.
 const TODOS = 'todos';
@@ -154,10 +155,12 @@ export default function Resumen({
   const enPalabras = todos ? 'todos los períodos' : mesEnPalabras(mes);
 
   return (
-    <Marco conBarra>
-      <Titulo>Resumen</Titulo>
-      <DondeEstoy nombre={espacio.name} alTocar={alCambiarEspacio} />
-
+    <Marco
+      conBarra
+      portada={
+        <PortadaDelEspacio titulo="Resumen" espacio={espacio} alCambiarEspacio={alCambiarEspacio} />
+      }
+    >
       {error && <Aviso>{error}</Aviso>}
       {!error && cargando && <Esqueleto filas={5} />}
 

@@ -157,7 +157,6 @@ function Adentro({ sesion }: { sesion: Session }) {
         {tab === 'grupos' && (
           <Grupos
             espacio={espacio}
-            email={email}
             alVolver={volverAEspacios}
             alElegir={(grupo) => setVista({ pantalla: 'grupo', espacio, grupo })}
           />

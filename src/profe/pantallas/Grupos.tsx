@@ -2,19 +2,18 @@ import { useState } from 'react';
 import { traerGrupos, nombreFormato, horarioDe, periodoDe, hoyISO } from '../datos';
 import type { Espacio, Grupo } from '../datos';
 import {
-  Marco, Aviso, Vacio, Titulo, Etiqueta, useCarga, Boton,
-  Lista, Fila, Hoja, Esqueleto, DondeEstoy,
+  Marco, Aviso, Vacio, Etiqueta, useCarga, Boton,
+  Lista, Fila, Hoja, Esqueleto,
 } from '../../comun/ui';
 import FormularioGrupo from './FormularioGrupo';
+import PortadaDelEspacio from './PortadaDelEspacio';
 
 export default function Grupos({
   espacio,
-  email,
   alVolver,
   alElegir,
 }: {
   espacio: Espacio;
-  email: string;
   // Sin alVolver, el profesor tiene un solo espacio y no hay lista adonde
   // volver. La barra de abajo es la navegación; este "volver" es la excepción.
   alVolver?: () => void;
@@ -24,22 +23,15 @@ export default function Grupos({
   const [creando, setCreando] = useState(false);
 
   return (
-    <Marco conBarra>
-      {/* El "← Mis espacios" de arriba se fue: ahora la salida está donde dice
-          dónde estás, igual que en las otras cuatro pantallas. Tenerla en una
-          sola era peor que no tenerla, porque enseñaba un camino que después
-          no existía. */}
-      <Titulo>Grupos</Titulo>
-      <DondeEstoy
-        nombre={espacio.name}
-        alTocar={alVolver}
-        extra={alVolver ? undefined : email}
-      />
-
-      <div className="mb-4">
-        <Boton onClick={() => setCreando(true)}>Nuevo grupo</Boton>
-      </div>
-
+    <Marco
+      conBarra
+      portada={
+        <PortadaDelEspacio
+          titulo="Grupos" espacio={espacio} alCambiarEspacio={alVolver}
+          derecha={<Boton onClick={() => setCreando(true)}>Nuevo grupo</Boton>}
+        />
+      }
+    >
       {error && <Aviso>{error}</Aviso>}
       {!datos && !error && <Esqueleto />}
       {datos?.length === 0 && (
