@@ -152,7 +152,7 @@ publica.
 | `0045_el_resumen_del_profe.sql` | Las vistas `tenant_month_summary` y `tenant_group_attendance`, de donde sale el Resumen | Aplicada |
 | `0046_la_fecha_de_la_clase_entera.sql` | El cargo por clase lleva la fecha con el año: "Clase 29/09/2026" | Aplicada |
 | `0047_en_que_semana_vienen_mas.sql` | La vista `tenant_week_attendance`: el presentismo por semana del mes (1-7, 8-14, 15-21, 22-fin). No toca datos | Aplicada |
-| `0048_cuanto_salia_la_clase_suelta.sql` | `charges.session_price`: cada cuota anota, al nacer, cuánto salía la clase suelta. De ahí sale lo que el alumno lleva ahorrado. Lo completa un trigger, el primero del proyecto. No entra en ningún saldo | **Falta correrla** |
+| `0048_cuanto_salia_la_clase_suelta.sql` | `charges.session_price`: cada cuota anota, al nacer, cuánto salía la clase suelta. De ahí sale lo que el alumno lleva ahorrado. Lo completa un trigger, el primero del proyecto. No entra en ningún saldo | Aplicada |
 
 **Nada se aplicó todavía en `aliado-prod`.**
 

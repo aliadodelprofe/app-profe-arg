@@ -13,8 +13,14 @@
 
 begin;
 
-select set_config('prueba.p' || n, 'SIN DATOS - NO CONCLUYENTE', true)
-  from generate_series(1, 6) as n;
+-- Con `perform` y no con `select`: un select imprime sus filas, y el corredor
+-- leía este "NO CONCLUYENTE" de arranque como si fuera el resultado.
+do $$
+begin
+  for n in 1..6 loop
+    perform set_config('prueba.p' || n, 'SIN DATOS - NO CONCLUYENTE', true);
+  end loop;
+end $$;
 
 select set_config('request.jwt.claims',
   json_build_object(
