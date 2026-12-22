@@ -11,6 +11,8 @@
 // ============================================================================
 import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
+import { NuevaClave } from '../comun/Clave';
+import { LLEGADA } from '../comun/llegada';
 import { supabase } from '../lib/supabase';
 import { invitacionesPendientes, laFichaQueMeRepresenta, misFichas, resumenDeMisEscuelas, sincronizarMiCorreo } from './datos';
 import type { MiFicha, Invitacion, ResumenEscuela } from './datos';
@@ -25,6 +27,7 @@ import Salir from './pantallas/Salir';
 export default function AppAlumno() {
   const [sesion, setSesion] = useState<Session | null>(null);
   const [cargando, setCargando] = useState(true);
+  const [cambiandoClave, setCambiandoClave] = useState(LLEGADA.aCambiarLaClave);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -37,6 +40,15 @@ export default function AppAlumno() {
 
   if (cargando) return <Marco sinPie><Cargando /></Marco>;
   if (!sesion) return <Entrar />;
+  // Antes de dejarlo pasar: vino del correo a elegir una contraseña nueva.
+  if (cambiandoClave) {
+    return (
+      <NuevaClave
+        correo={sesion.user.email ?? ''} saludo="Tus clases están acá."
+        alTerminar={() => setCambiandoClave(false)}
+      />
+    );
+  }
   return <Adentro key={sesion.user.id} sesion={sesion} />;
 }
 

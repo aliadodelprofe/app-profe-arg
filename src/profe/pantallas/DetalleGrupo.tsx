@@ -1232,7 +1232,7 @@ function FichaDelGrupo({
 function DatoConIcono({ icono, children }: { icono: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="flex items-start gap-3.5">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-acento text-sobre-acento">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-acento-suave text-acento">
         <svg
           viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"
           strokeLinecap="round" strokeLinejoin="round" className="h-5.5 w-5.5"

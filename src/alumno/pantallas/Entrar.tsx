@@ -23,9 +23,13 @@ import { supabase } from '../../lib/supabase';
 import { Aviso, Campo, Texto, Boton } from '../../comun/ui';
 import { errorDeCuenta } from '../../comun/erroresDeCuenta';
 import { Puerta, BotonGoogle, OConTuCorreo, PrimeraVez } from '../../comun/Puerta';
+import { PedirClave } from '../../comun/Clave';
+import { LLEGADA } from '../../comun/llegada';
 
 export default function Entrar() {
   const [creando, setCreando] = useState(false);
+  // Con un enlace vencido se abre directo donde se pide otro.
+  const [sinClave, setSinClave] = useState(LLEGADA.conEnlaceVencido);
   const [email, setEmail] = useState('');
   const [clave, setClave] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -72,6 +76,15 @@ export default function Entrar() {
     setTrabajando(false);
   }
 
+  if (sinClave) {
+    return (
+      <PedirClave
+        correo={email} volverA="/alumno" saludo="Tus clases están acá."
+        alVolver={() => { setSinClave(false); setError(null); }}
+      />
+    );
+  }
+
   return (
     <Puerta
       saludo="Tus clases están acá."
@@ -103,6 +116,14 @@ export default function Entrar() {
             onChange={(e) => setClave(e.target.value)}
           />
         </Campo>
+        {!creando && (
+          <button
+            type="button" onClick={() => setSinClave(true)}
+            className="-mt-1 min-h-9 self-start text-sm font-medium text-acento underline decoration-acento/35 underline-offset-4 transition hover:decoration-acento"
+          >
+            Olvidé mi contraseña
+          </button>
+        )}
 
         <Boton type="submit" disabled={trabajando}>
           {trabajando ? 'Un segundo…' : creando ? 'Crear cuenta' : 'Entrar'}

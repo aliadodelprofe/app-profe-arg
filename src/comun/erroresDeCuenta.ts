@@ -31,6 +31,10 @@ const MENSAJES: Record<string, string> = {
   over_email_send_rate_limit:
     'Ya te mandamos un correo hace poco. Esperá unos minutos antes de pedir otro.',
   reauthentication_needed: 'Por seguridad, salí, volvé a entrar y probá de nuevo.',
+  // Sólo con el correo de prueba de Supabase, que no le escribe a cualquiera. Con uno
+  // propio configurado no debería aparecer nunca.
+  email_address_not_authorized:
+    'Todavía no podemos mandarle correos a esa dirección. Si tu correo es de Google, probá con ese botón.',
   session_expired: 'Tu sesión venció. Volvé a entrar.',
   session_not_found: 'Tu sesión venció. Volvé a entrar.',
   user_banned: 'Esta cuenta está suspendida.',

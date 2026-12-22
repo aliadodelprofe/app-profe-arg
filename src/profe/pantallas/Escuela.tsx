@@ -16,13 +16,13 @@ import {
 } from '../datos';
 import type { Espacio, ActividadDelEspacio, Catalogo, Disciplina } from '../datos';
 import {
-  Marco, Aviso, Campo, Texto,
+  Marco, Aviso, Campo, Texto, BotonSecundario,
   Esqueleto, useCarga, Avatar, Hoja, claseOpcion, claseAccionTenue,
 } from '../../comun/ui';
 import { Acciones, Pregunta } from '../../comun/Formulario';
 import ComoMePagan from './ComoMePagan';
 import Recorte from '../../comun/Recorte';
-import { Panel } from '../../comun/Tarjetas';
+import { Panel, Rotulo } from '../../comun/Tarjetas';
 import PortadaDelEspacio from './PortadaDelEspacio';
 
 export default function Escuela({
@@ -151,6 +151,7 @@ function ComoTeVen({
 
   return (
     <>
+      <Rotulo primero>Cómo te ven tus alumnos</Rotulo>
       <Panel>
         <div className="flex items-center gap-4">
           <Avatar nombre={espacio.name} foto={espacio.avatar_url} tam="grande" escuela />
@@ -163,15 +164,11 @@ function ComoTeVen({
             )}
           </div>
         </div>
-        <div className="mt-5 flex items-center justify-between gap-4 border-t border-linea pt-4">
-          <p className="text-sm leading-snug text-tenue">Así te ven tus alumnos en su app.</p>
-          <button
-            type="button" onClick={abrir}
-            className="min-h-9 shrink-0 rounded-full bg-acento-suave px-3.5 text-sm font-semibold text-acento transition hover:brightness-[0.97] active:scale-[0.97]"
-          >
-            Editar
-          </button>
-        </div>
+        {/* Dice qué hay adentro. Decía "Editar" a secas, y no se entendía que ahí estaba
+            todo lo de la escuela. */}
+        <BotonSecundario type="button" className="mt-5 w-full" onClick={abrir}>
+          Editar logo, nombre y qué enseñás
+        </BotonSecundario>
       </Panel>
 
       {editando && !aRecortar && (

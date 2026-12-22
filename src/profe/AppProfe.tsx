@@ -14,6 +14,8 @@
 // ============================================================================
 import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
+import { NuevaClave } from '../comun/Clave';
+import { LLEGADA } from '../comun/llegada';
 import { supabase } from '../lib/supabase';
 import { traerEspacios } from './datos';
 import type { Espacio, Grupo, Clase } from './datos';
@@ -35,6 +37,7 @@ import Escuela from './pantallas/Escuela';
 export default function AppProfe() {
   const [sesion, setSesion] = useState<Session | null>(null);
   const [cargando, setCargando] = useState(true);
+  const [cambiandoClave, setCambiandoClave] = useState(LLEGADA.aCambiarLaClave);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -47,6 +50,15 @@ export default function AppProfe() {
 
   if (cargando) return <Marco sinPie><Cargando /></Marco>;
   if (!sesion) return <Ingreso />;
+  // Antes de dejarlo pasar: vino del correo a elegir una contraseña nueva.
+  if (cambiandoClave) {
+    return (
+      <NuevaClave
+        correo={sesion.user.email ?? ''} saludo="Hola, profe."
+        alTerminar={() => setCambiandoClave(false)}
+      />
+    );
+  }
 
   // La clave fuerza a rearmar todo cuando cambia el usuario: nunca hay que
   // quedar parado en la pantalla de un espacio que ya no es tuyo.
