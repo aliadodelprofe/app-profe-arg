@@ -16,7 +16,7 @@ import { useState } from 'react';
 import { cambiarFormaDePago } from '../datos';
 import type { MiArreglo } from '../datos';
 import { fecha, plata, hoyISO } from '../formato';
-import { Aviso, Boton, Confirmacion, Fila, Hoja } from '../../comun/ui';
+import { Aviso, Boton, BotonSecundario, Confirmacion, Fila, Hoja } from '../../comun/ui';
 import { PanelDeLista } from '../../comun/Tarjetas';
 import { compararFormas, clasesPorAnioDe } from '../../comun/precios';
 
@@ -208,32 +208,49 @@ function Arreglo({
           })}
       </div>
 
-      {/* Cuánto sale CADA CLASE con la cuota: es el único número que se puede
-          comparar con el precio por clase sin tener que pensar. */}
-      {comparacion?.conviene && modoQueViene === 'per_session' && (
-        <p className="text-[0.9375rem] leading-relaxed text-tenue">
-          Con la cuota, cada clase te sale{' '}
-          <span className="font-semibold text-tinta">{plata(comparacion.porClaseConCuota)}</span> en
-          vez de {plata(porClase)}. En el año son {plata(comparacion.anualConCuota)} en vez de{' '}
-          {plata(comparacion.anualSuelto)}:{' '}
-          <span className="font-semibold text-tinta">te ahorrás {plata(comparacion.ahorroAnual)}</span>.
-        </p>
-      )}
-      {comparacion?.conviene && modoQueViene === 'per_period' && (
-        <p className="text-[0.9375rem] leading-relaxed text-tenue">
-          Con la cuota, cada clase te sale{' '}
-          <span className="font-semibold text-tinta">{plata(comparacion.porClaseConCuota)}</span>.
-          Viniendo suelto serían {plata(porClase)}.
-        </p>
+      {/* EL AHORRO, Y NADA MÁS. Los dos precios ya están arriba en grande; acá los
+          repetía en un párrafo y la plata que se ahorra quedaba al final, o ni
+          estaba. Va por año porque es el número exacto: un mes puede tener cuatro
+          clases o cinco, así que el de por mes es un promedio y se dice "unos". */}
+      {comparacion?.conviene && (
+        <div className="rounded-2xl bg-fondo p-5">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm font-semibold text-tinta">
+              {modoQueViene === 'per_period'
+                ? 'Con la cuota ahorrás'
+                : 'Con la cuota ahorrarías'}
+            </p>
+            {comparacion.porcentaje > 0 && (
+              <span className="plata shrink-0 rounded-full bg-acento-suave px-2.5 py-1 text-xs font-semibold text-acento">
+                {comparacion.porcentaje}% menos
+              </span>
+            )}
+          </div>
+          <p className="plata mt-2 text-4xl font-bold leading-none tracking-[-0.035em] text-acento">
+            {plata(comparacion.ahorroAnual)}{' '}
+            <span className="text-base font-normal tracking-normal text-tenue">al año</span>
+          </p>
+          <p className="mt-2 text-sm leading-snug text-tenue">
+            Son unos {plata(comparacion.ahorroAnual / 12)} por mes, viniendo a todas las clases.
+          </p>
+        </div>
       )}
 
       {error && <Aviso>{error}</Aviso>}
 
       {precioOtro !== null && (
         <div className="grid">
-          <Boton type="button" onClick={() => setPreguntando(true)} disabled={trabajando}>
-            {trabajando ? 'Cambiando…' : `Pasarme a pagar ${nombre(otro)}`}
-          </Boton>
+          {/* Petróleo sólo si cambiar le conviene. Debajo de "ahorrás $88.000",
+              el botón más fuerte de la hoja invitaba a dejar de ahorrarlos. */}
+          {comparacion?.conviene && modoQueViene === 'per_period' ? (
+            <BotonSecundario type="button" onClick={() => setPreguntando(true)} disabled={trabajando}>
+              {trabajando ? 'Cambiando…' : `Pasarme a pagar ${nombre(otro)}`}
+            </BotonSecundario>
+          ) : (
+            <Boton type="button" onClick={() => setPreguntando(true)} disabled={trabajando}>
+              {trabajando ? 'Cambiando…' : `Pasarme a pagar ${nombre(otro)}`}
+            </Boton>
+          )}
           <p className="mt-2 text-center text-sm leading-snug text-tenue">
             Empieza a regir el 1 del mes que viene. Lo de este mes no cambia.
           </p>
