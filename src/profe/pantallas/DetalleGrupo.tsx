@@ -16,7 +16,7 @@ import FormularioGrupo from './FormularioGrupo';
 import Invitacion from './Invitacion';
 import type { Invitado } from './Invitacion';
 import { cuandoEntero } from '../cuando';
-import { duracionEnPalabras } from '../../comun/fechas';
+import { diaYMes, duracionEnPalabras } from '../../comun/fechas';
 import { Avance, claseEnlace, Panel, PanelDeMes, Rotulo } from '../../comun/Tarjetas';
 import { Acciones, Agregado, Bloque, Elegir, Nota, Pregunta } from '../../comun/Formulario';
 import type {
@@ -26,7 +26,7 @@ import type {
 import {
   Marco, Aviso, Vacio, Cargando, useCarga, Campo, Texto, Selector, Opciones,
   Boton, BotonSecundario, BarraAccion,
-  Avatar, claseAccionTenue, Destacada, Portada, Segmentos, Lista, Fila, Hoja, Esqueleto, ChipFecha,
+  Avatar, claseAccionTenue, Destacada, Portada, Segmentos, Lista, Fila, Hoja, Esqueleto, ChipFecha, Desplegable,
 } from '../../comun/ui';
 
 export default function DetalleGrupo({
@@ -198,38 +198,6 @@ export default function DetalleGrupo({
       {/* ------------------------------------------------------------- clases */}
       {vista === 'clases' && (
         <>
-          {/* Un solo botón, y para una sola cosa: agregar una clase que NO
-              corresponde al horario. Un recupero, una extra.
-
-              "Generar varias" se fue. Tenía sentido cuando las clases se
-              cargaban a mano; desde la 0018 el horario fijo las crea solo
-              hasta fin del mes que viene, así que ese botón ofrecía hacer a
-              mano lo que la app ya hizo — y lo único que podía producir era
-              un duplicado o una confusión sobre quién manda. */}
-          {/* "Agregar varias" vuelve, pero SOLO cuando el grupo no tiene día
-              fijo. En un regular era un botón para hacer a mano lo que la app
-              ya hizo; en una formación de fechas sueltas o en una particular
-              que se agenda a dedo es lo único que evita cargar ocho clases de
-              a una. El mismo botón puede ser redundante o imprescindible
-              según de qué grupo cuelgue. */}
-          <p className="mb-4 text-sm leading-snug text-tenue">
-            {horarioDe(grupo)
-              ? 'Las clases se crean solas hasta fin del mes que viene. Agregá sólo las que estén fuera del horario, como un recupero.'
-              : 'Este grupo no tiene día fijo: las clases las vas cargando vos a medida que las acordás.'}
-          </p>
-
-          {/* Acá y no arriba de las dos solapas: es algo sobre las clases, y en
-              Alumnos empujaba la lista entera fuera de la pantalla. El "más de
-              cuatro" es por cada día de la semana: un grupo de martes y jueves
-              tiene ocho todos los meses y no hay nada que avisar. Y sin día fijo
-              no hay un "de más". */}
-          {grupo.horarios.length > 0 && cuantasEsteMes > 4 * grupo.horarios.length && (
-            <p className="mb-4 rounded-2xl bg-acento-suave px-5 py-4 text-sm leading-snug text-tinta">
-              Este mes tenés <span className="font-semibold">{cuantasEsteMes} clases</span>. La
-              cuota mensual no cambia; al que paga por clase le va a aparecer una más.
-            </p>
-          )}
-
           {clases.error && <Aviso>{clases.error}</Aviso>}
           {!clases.datos && !clases.error && <Esqueleto />}
           {clases.datos?.length === 0 && <Vacio>Todavía no hay clases cargadas.</Vacio>}
@@ -240,7 +208,21 @@ export default function DetalleGrupo({
               grupo={grupo}
               alTomarAsistencia={alTomarAsistencia}
               alCambiar={(g) => { if (g) setGrupo(g); clases.recargar(); }}
-            />
+            >
+              {/* Abajo de las que vienen y no arriba: explica la lista, así que se lee
+                  si hace falta. Arriba empujaba las clases fuera de la pantalla. */}
+              {grupo.horarios.length > 0 && (
+                <p className="mt-4 text-sm leading-snug text-tenue">
+                  Se crean solas hasta fin del mes que viene.
+                  {/* Más de cuatro POR DÍA de la semana: un grupo de martes y jueves
+                      tiene ocho todos los meses y no hay nada que avisar. */}
+                  {cuantasEsteMes > 4 * grupo.horarios.length && (
+                    ` Este mes son ${cuantasEsteMes}: la cuota no cambia, y al que paga por clase`
+                    + ' se le suma la de más.'
+                  )}
+                </p>
+              )}
+            </ListaDeClases>
           )}
         </>
       )}
@@ -720,15 +702,15 @@ function ListaDeClases({
   grupo,
   alTomarAsistencia,
   alCambiar,
+  children,
 }: {
   clases: Clase[];
   grupo: Grupo;
   alTomarAsistencia: (clase: Clase) => void;
   alCambiar: (g?: Grupo) => void;
+  children?: React.ReactNode;   // lo que se aclara debajo de las que vienen
 }) {
-  type Cual = 'proximas' | 'pasadas';
-  const [cual, setCual] = useState<Cual>('proximas');
-  const [cuantasPasadas, setCuantasPasadas] = useState(10);
+  const [cuantasDadas, setCuantasDadas] = useState(10);
   const [abierta, setAbierta] = useState<Clase | null>(null);
 
   const hoy = hoyISO();
@@ -739,29 +721,15 @@ function ListaDeClases({
   // hacer ahora.
   const deHoy = queVienen.filter((c) => c.date === hoy && c.status !== 'cancelled');
   const proximas = queVienen.filter((c) => !deHoy.includes(c));
-  const pasadas = clases.filter((c) => c.date < hoy);
-  const visibles = cual === 'proximas' ? proximas : pasadas.slice(0, cuantasPasadas);
+  const dadas = clases.filter((c) => c.date < hoy);
 
   // Agrupadas por mes, un panel cada uno. Doce renglones corridos son una pared;
   // con el mes arriba de cada tramo, la lista se recorre saltando.
-  const tramos = porMes(visibles, (c) => c.date);
+  const tramos = porMes(proximas, (c) => c.date);
 
   return (
     <>
-      {/* Pastillas y no otra tira de solapas: ya hay una arriba, y dos iguales
-          pegadas no decían cuál manda a cuál. */}
-      <div className="mb-4">
-        <Opciones<Cual>
-          valor={cual}
-          alElegir={setCual}
-          opciones={[
-            { valor: 'proximas', texto: 'Próximas' },
-            { valor: 'pasadas', texto: 'Ya dadas' },
-          ]}
-        />
-      </div>
-
-      {cual === 'proximas' && deHoy.map((c) => (
+      {deHoy.map((c) => (
         <div key={c.id} className="mb-3">
           <Destacada
             etiqueta="Tu clase de hoy"
@@ -779,13 +747,7 @@ function ListaDeClases({
         </div>
       ))}
 
-      {visibles.length === 0 && (cual === 'pasadas' || deHoy.length === 0) && (
-        <Vacio>
-          {cual === 'proximas'
-            ? 'No hay clases por venir.'
-            : 'Todavía no se dio ninguna clase.'}
-        </Vacio>
-      )}
+      {queVienen.length === 0 && <Vacio>No hay clases por venir.</Vacio>}
 
       {tramos.map((tramo, i) => (
         <PanelDeMes
@@ -795,16 +757,45 @@ function ListaDeClases({
           primero={i === 0}
         >
           {tramo.items.map((c) => (
-            <FilaClase
-              key={c.id}
-              clase={c}
-              grupo={grupo}
-              pasada={cual === 'pasadas'}
-              alTocar={() => setAbierta(c)}
-            />
+            <FilaClase key={c.id} clase={c} alTocar={() => setAbierta(c)} />
           ))}
         </PanelDeMes>
       ))}
+
+      {queVienen.length > 0 && children}
+
+      {/* LAS QUE YA PASARON, CERRADAS Y AL FINAL. Había dos botones —Próximas y Ya
+          dadas— justo abajo de las solapas Alumnos y Clases: dos barras seguidas, con
+          dos dibujos distintos, para elegir entre lo que se viene a mirar siempre y lo
+          que se busca de vez en cuando. Es el mismo desplegable de "Lo que pagaste". */}
+      {dadas.length > 0 && (
+        <div className="mt-9">
+          <Desplegable
+            titulo="Clases dadas"
+            resumen={`${dadas.length} · la última, el ${diaYMes(dadas[0].date, hoy)}`}
+          >
+            {porMes(dadas.slice(0, cuantasDadas), (c) => c.date).map((tramo) => (
+              <div key={tramo.mes}>
+                <p className="px-5 pb-1 pt-4 text-sm font-semibold text-tenue first-letter:uppercase">
+                  {mesDeCorte(tramo.mes, hoy)}
+                </p>
+                <Lista enPanel>
+                  {tramo.items.map((c) => (
+                    <FilaClase key={c.id} clase={c} pasada alTocar={() => setAbierta(c)} />
+                  ))}
+                </Lista>
+              </div>
+            ))}
+            {dadas.length > cuantasDadas && (
+              <div className="flex justify-center border-t border-linea p-4">
+                <BotonSecundario type="button" onClick={() => setCuantasDadas((n) => n + 10)}>
+                  Ver {Math.min(10, dadas.length - cuantasDadas)} más
+                </BotonSecundario>
+              </div>
+            )}
+          </Desplegable>
+        </div>
+      )}
 
       {abierta && (
         <HojaDeClase
@@ -815,14 +806,6 @@ function ListaDeClases({
           esLaUnica={clases.length === 1}
           alCambiar={(g) => { setAbierta(null); alCambiar(g); }}
         />
-      )}
-
-      {cual === 'pasadas' && pasadas.length > cuantasPasadas && (
-        <div className="mt-3 flex justify-center">
-          <BotonSecundario onClick={() => setCuantasPasadas((n) => n + 10)}>
-            Ver {Math.min(10, pasadas.length - cuantasPasadas)} más
-          </BotonSecundario>
-        </div>
       )}
     </>
   );
@@ -835,13 +818,11 @@ function ListaDeClases({
 // veces seguidas.
 function FilaClase({
   clase,
-  grupo,
-  pasada,
+  pasada = false,
   alTocar,
 }: {
   clase: Clase;
-  grupo: Grupo;
-  pasada: boolean;
+  pasada?: boolean;
   alTocar: () => void;
 }) {
   const cancelada = clase.status === 'cancelled';
@@ -851,11 +832,12 @@ function FilaClase({
       principal={<ChipFecha iso={clase.date} apagado={cancelada || pasada} />}
       titulo={
         <span className={cancelada ? 'line-through opacity-60' : 'plata'}>
-          {clase.title ?? (hora ? `${hora} h` : 'Clase')}
+          {clase.title ?? hora ?? 'Clase'}
         </span>
       }
-      // En la que pasó, lo que se vio; en la que viene, dónde es.
-      detalle={pasada && clase.recap ? clase.recap : lugarDe(clase, grupo).venue}
+      // En la que pasó, lo que se vio. En la que viene, el lugar sólo si no es el de
+      // siempre: ese ya está en la ficha, y repetido en cada renglón no se leía.
+      detalle={pasada ? clase.recap : clase.venue ?? clase.address}
       valor={clase.title ? hora ?? undefined : undefined}
       bajoValor={cancelada ? 'cancelada' : undefined}
       alTocar={alTocar}

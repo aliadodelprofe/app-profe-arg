@@ -782,7 +782,7 @@ export function Desplegable({
       </button>
       {/* La lista de adentro no trae su propia caja: ya está en esta. */}
       {abierto && (
-        <div className="anim-aparecer border-t border-linea [&>ul]:rounded-none [&>ul]:shadow-none">
+        <div className="anim-aparecer border-t border-linea [&_ul]:rounded-none [&_ul]:shadow-none">
           {children}
         </div>
       )}
@@ -1583,15 +1583,10 @@ export function Navegacion<T extends string>({
   pestanas,
   activa,
   alElegir,
-  sobrePetroleo = false,
 }: {
   pestanas: Pestana<T>[];
   activa: T;
   alElegir: (id: T) => void;
-  // Para la pantalla que abre con la franja petróleo: en la computadora el menú
-  // se apoya encima, sin fondo propio, y el mosaico le pasa por atrás. Blanco
-  // arriba del petróleo eran dos encabezados.
-  sobrePetroleo?: boolean;
 }) {
   // LA PASTILLA SE FUE.
   //
@@ -1644,9 +1639,7 @@ export function Navegacion<T extends string>({
         className={
           'relative flex items-center gap-2 px-3 py-3 text-sm transition-colors duration-150 '
           + (activo ? 'font-semibold ' : 'font-medium ')
-          + (sobrePetroleo
-            ? (activo ? 'text-sobre-acento' : 'text-sobre-acento/75 hover:text-sobre-acento')
-            : (activo ? 'text-tinta' : 'text-tenue hover:text-tinta'))
+          + (activo ? 'text-tinta' : 'text-tenue hover:text-tinta')
         }
       >
         {p.icono}
@@ -1654,8 +1647,7 @@ export function Navegacion<T extends string>({
         <span
           aria-hidden="true"
           className={
-            'absolute inset-x-2 bottom-0 h-0.5 rounded-full transition-opacity duration-150 '
-            + (sobrePetroleo ? 'bg-sobre-acento ' : 'bg-acento ')
+            'absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-acento transition-opacity duration-150 '
             + (activo ? 'opacity-100' : 'opacity-0')
           }
         />
@@ -1676,18 +1668,12 @@ export function Navegacion<T extends string>({
           máximo y mismo margen lateral) para que el menú y el título queden
           sobre la misma línea vertical. */}
       <nav
-        style={sobrePetroleo ? (enPetroleo as React.CSSProperties) : undefined}
-        className={
-          'top-0 z-40 hidden sm:block '
-          + (sobrePetroleo
-            ? 'absolute inset-x-0'
-            : 'sticky border-b border-linea bg-panel/85 backdrop-blur-xl')
-        }
+        className="sticky top-0 z-40 hidden border-b border-linea bg-panel/85 backdrop-blur-xl sm:block"
         aria-label="Secciones"
       >
         <div className="mx-auto flex max-w-2xl items-center gap-1 px-5">
           <span className="mr-5 py-3">
-            <Marca tam="chico" margen="ninguno" negativa={sobrePetroleo} />
+            <Marca tam="chico" margen="ninguno" />
           </span>
           {pestanas.map((p) => boton(p, false))}
         </div>
@@ -1880,17 +1866,21 @@ export function Avatar({
   nombre,
   foto,
   tam = 'normal',
+  escuela = false,
 }: {
   nombre: string;
   foto?: string | null;
-  // 'nav' es el de la barra de secciones, donde reemplaza al ícono: la cara
-  // de uno es mejor señal de "acá estoy yo" que cualquier dibujo.
   // 'grande' es el del perfil, el único lugar donde la foto es el tema de la
   // pantalla y no un acompañamiento. Antes ese tamaño se conseguía con un
   // scale-150 encima del normal: la foto se agrandaba pero el aro de 1px
   // también, y el círculo quedaba con un borde grueso que ninguno de los
   // otros tiene.
-  tam?: 'nav' | 'chico' | 'normal' | 'medio' | 'grande';
+  tam?: 'chico' | 'normal' | 'medio' | 'grande';
+  // LAS PERSONAS SON REDONDAS Y LAS ESCUELAS CUADRADAS. En el modal del alumno
+  // conviven las dos, una debajo de la otra, y con la misma forma había que leer para
+  // saber cuál era cuál. Además un logo casi siempre es cuadrado, y en un círculo
+  // perdía las puntas. El radio es proporcional: el mismo dibujo en todos los tamaños.
+  escuela?: boolean;
 }) {
   const h = tonoDe(nombre);
   // Si la dirección de la foto no carga, se cae a las iniciales. Se reinicia
@@ -1898,12 +1888,12 @@ export function Avatar({
   const [roto, setRoto] = useState(false);
   useEffect(() => { setRoto(false); }, [foto]);
 
+  const forma = escuela ? 'rounded-[26%] ' : 'rounded-full ';
   const medida =
-    tam === 'nav' ? 'h-5 w-5 sm:h-4 sm:w-4'
-      : tam === 'chico' ? 'h-8 w-8'
-        : tam === 'grande' ? 'h-20 w-20'
-          : tam === 'medio' ? 'h-12 w-12 sm:h-14 sm:w-14'
-          : 'h-10 w-10';
+    tam === 'chico' ? 'h-8 w-8'
+      : tam === 'grande' ? 'h-20 w-20'
+        : tam === 'medio' ? 'h-12 w-12 sm:h-14 sm:w-14'
+        : 'h-10 w-10';
 
   // Con foto, la foto. Las iniciales son el plan B, no el plan.
   //
@@ -1920,7 +1910,7 @@ export function Avatar({
         // El aro de adentro despega la foto del fondo. Sin él, una foto con
         // el borde claro sobre un panel claro se derrama y el círculo deja de
         // leerse como círculo.
-        className={`${medida} shrink-0 rounded-full object-cover ring-1 ring-tinta/10 ring-inset`}
+        className={forma + medida + ' shrink-0 object-cover ring-1 ring-tinta/10 ring-inset'}
         // Una dirección de Google puede dejar de funcionar si la persona
         // cambia su foto allá. Lo mismo si el archivo se borró del depósito.
         onError={() => setRoto(true)}
@@ -1936,14 +1926,13 @@ export function Avatar({
         color: `hsl(${h} var(--avatar-sat) var(--avatar-letra))`,
       }}
       className={
-        'flex shrink-0 items-center justify-center rounded-full font-semibold ' +
+        'flex shrink-0 items-center justify-center font-semibold ' + forma +
         'ring-1 ring-tinta/5 ring-inset ' +
         medida + (
           tam === 'normal' ? ' text-sm'
             : tam === 'chico' ? ' text-xs'
               : tam === 'grande' ? ' text-2xl'
-                : tam === 'medio' ? ' text-base'
-                : ' text-[8px]'
+                : ' text-base'
         )
       }
     >

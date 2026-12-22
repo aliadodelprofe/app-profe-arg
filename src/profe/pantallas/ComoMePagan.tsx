@@ -2,10 +2,8 @@
 // Cómo te transfieren — los datos que el alumno necesita para pagarte.
 //
 // Esto no es una preferencia: sin esto, la app le pide al alumno que avise que
-// transfirió sin decirle adónde, y el alias sigue viajando por WhatsApp. Por
-// eso cuando no hay ninguno cargado la sección aparece arriba de todo y lo
-// dice; una vez cargado se va abajo y se calla, porque es algo que se toca una
-// vez por año.
+// transfirió sin decirle adónde, y el alias sigue viajando por WhatsApp. Por eso
+// mientras no hay ninguno se destaca y lo dice; una vez cargado se calla.
 //
 // Archivar y no borrar: un medio viejo explica transferencias viejas.
 // ============================================================================
@@ -14,19 +12,18 @@ import type { FormEvent } from 'react';
 import { crearMedioDePago, editarMedioDePago, archivarMedioDePago } from '../datos';
 import type { Espacio, MedioDePago } from '../datos';
 import {
-  Aviso, Lista, Fila, Hoja, Boton, BotonSecundario, Campo, Texto, Area,
+  Aviso, Lista, Fila, Hoja, Boton, BotonSecundario, Campo, Texto, Area, claseAccionTenue,
 } from '../../comun/ui';
 import { Rotulo } from '../../comun/Tarjetas';
+import { Acciones, Nota } from '../../comun/Formulario';
 
 export default function ComoMePagan({
   espacio,
   medios,
-  destacado = false,
   alCambiar,
 }: {
   espacio: Espacio;
   medios: MedioDePago[];
-  destacado?: boolean;
   alCambiar: () => void;
 }) {
   const [hoja, setHoja] = useState<null | MedioDePago | 'nuevo'>(null);
@@ -35,7 +32,7 @@ export default function ComoMePagan({
     <>
       <Rotulo>Cómo te transfieren</Rotulo>
 
-      {destacado ? (
+      {medios.length === 0 ? (
         <div className="rounded-2xl bg-acento-suave p-5">
           <p className="font-bold leading-snug text-tinta">
             Tus alumnos no saben adónde transferirte
@@ -61,7 +58,7 @@ export default function ComoMePagan({
             ))}
           </Lista>
           <div className="mt-3">
-            <BotonSecundario type="button" onClick={() => setHoja('nuevo')}>
+            <BotonSecundario type="button" className="w-full" onClick={() => setHoja('nuevo')}>
               Agregar otra cuenta
             </BotonSecundario>
           </div>
@@ -157,14 +154,11 @@ function Formulario({
 
   return (
     <form onSubmit={guardar} className="flex flex-col gap-4">
-      <p className="text-sm text-tenue">
-        Esto lo ven tus alumnos y nadie más. Un CBU no sirve para sacar plata de una
-        cuenta, solo para ponerla.
-      </p>
+      <Nota>Lo ven tus alumnos y nadie más. Con un CBU no se puede sacar plata, sólo ponerla.</Nota>
 
       <Campo
         etiqueta="A nombre de"
-        ayuda="El titular de la cuenta. Si no coincide con el alias, el alumno frena y pregunta."
+        ayuda="El titular, como figura en el banco. Es lo que ve el alumno al transferir."
       >
         <Texto
           value={holder}
@@ -183,11 +177,11 @@ function Formulario({
       </Campo>
 
       <Campo
-        etiqueta="CBU o CVU"
+        etiqueta="CBU o CVU (opcional)"
         ayuda={
           cbu
-            ? `${cbu.length} de 22 dígitos. El CVU es el de las billeteras, tipo Mercado Pago.`
-            : 'Opcional: con el alias alcanza. El CVU es el de las billeteras, tipo Mercado Pago.'
+            ? `${cbu.length} de 22 dígitos.`
+            : 'Con el alias alcanza.'
         }
       >
         <Texto
@@ -201,7 +195,7 @@ function Formulario({
         />
       </Campo>
 
-      <Campo etiqueta="Banco o billetera" ayuda="Opcional.">
+      <Campo etiqueta="Banco o billetera (opcional)">
         <Texto
           value={bank}
           onChange={(e) => setBank(e.target.value)}
@@ -210,27 +204,28 @@ function Formulario({
       </Campo>
 
       <Campo
-        etiqueta="Una aclaración para el alumno"
-        ayuda='Opcional. Por ejemplo: "poné tu nombre en el concepto".'
+        etiqueta="Una aclaración para el alumno (opcional)"
       >
-        <Area value={note} onChange={(e) => setNote(e.target.value)} />
+        <Area
+          value={note} placeholder="Poné tu nombre en el concepto"
+          onChange={(e) => setNote(e.target.value)}
+        />
       </Campo>
 
       {error && <Aviso>{error}</Aviso>}
 
-      <div className="flex flex-wrap gap-2">
-        <Boton type="submit" disabled={guardando || archivando}>
-          {guardando ? 'Guardando…' : 'Guardar'}
-        </Boton>
-        <BotonSecundario type="button" onClick={alCerrar}>
-          Cancelar
-        </BotonSecundario>
-        {medio && (
-          <BotonSecundario type="button" onClick={archivar} disabled={guardando || archivando}>
-            {archivando ? 'Archivando…' : 'Dejar de usar esta cuenta'}
-          </BotonSecundario>
-        )}
-      </div>
+      <Acciones
+        texto="Guardar" haciendo="Guardando…" trabajando={guardando}
+        deshabilitado={archivando} alCancelar={alCerrar}
+      />
+      {medio && (
+        <button
+          type="button" onClick={archivar} disabled={guardando || archivando}
+          className={claseAccionTenue + ' self-center'}
+        >
+          {archivando ? 'Sacando…' : 'Dejar de usar esta cuenta'}
+        </button>
+      )}
     </form>
   );
 }

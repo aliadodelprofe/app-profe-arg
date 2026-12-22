@@ -5,8 +5,7 @@
 // la que estaba y encontrar el perfil del otro lado. Ahora está todo acá: quién sos,
 // tus escuelas para pasar de una a otra, el color de la app y la salida.
 //
-// Se titula igual que el botón que la abre: lo que se tocó es lo que apareció. No dice
-// "Mi cuenta", como la del profe, porque así se llama la pestaña de la plata.
+// Se titula igual que el botón que la abre: lo que se tocó es lo que apareció.
 // ============================================================================
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
@@ -18,19 +17,19 @@ import HojaDeCuenta, { Camino, Caminos } from '../../comun/HojaDeCuenta';
 export default function MiHoja({
   titulo,
   yo,
-  fichaActual,
-  escuelas,
-  alElegirEscuela,
-  alVerTodas,
+  cambio,
   alEditar,
   alCerrar,
 }: {
   titulo: string;
   yo: MiFicha;
-  fichaActual: string;
-  escuelas: MiFicha[];       // vacío si cursa en una sola
-  alElegirEscuela: (fichaId: string) => void;
-  alVerTodas: () => void;
+  // Para pasar de una escuela a otra. No va si cursa en una sola, ni en "Mis escuelas",
+  // que ya es esa lista.
+  cambio?: {
+    fichaActual: string;
+    escuelas: MiFicha[];
+    alElegir: (fichaId: string | null) => void;   // null: verlas todas
+  };
   alEditar: () => void;
   alCerrar: () => void;
 }) {
@@ -69,22 +68,22 @@ export default function MiHoja({
         </>
       )}
     >
-      {escuelas.length > 0 && (
+      {cambio && (
         <Caminos titulo="Tus escuelas">
-          {escuelas.map((f) => {
+          {cambio.escuelas.map((f) => {
             const nombre = f.escuela?.name ?? 'Escuela';
             return (
               <Camino
                 key={f.id}
                 titulo={nombre}
-                antes={<Avatar nombre={nombre} foto={f.escuela?.avatar_url} tam="chico" />}
-                aca={f.id === fichaActual}
-                alTocar={() => alElegirEscuela(f.id)}
+                antes={<Avatar nombre={nombre} foto={f.escuela?.avatar_url} tam="chico" escuela />}
+                aca={f.id === cambio.fichaActual}
+                alTocar={() => cambio.alElegir(f.id)}
               />
             );
           })}
           {/* Sin explicación, para que con tres escuelas "Cerrar sesión" entre sin bajar. */}
-          <Camino titulo="Ver todas juntas" alTocar={alVerTodas} />
+          <Camino titulo="Ver todas juntas" alTocar={() => cambio.alElegir(null)} />
         </Caminos>
       )}
 

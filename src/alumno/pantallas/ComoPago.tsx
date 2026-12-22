@@ -8,7 +8,7 @@
 //
 // Pero mostrarla SIEMPRE ABIERTA era otra cosa. Cada grupo ocupaba una tarjeta
 // con dos precios, un párrafo de comparación, un botón grande y su letra
-// chica: con dos grupos, media pantalla de "Mi cuenta" era una decisión que se
+// chica: con dos grupos, media pantalla de "Pagos" era una decisión que se
 // toma una vez cada varios meses. Ahora cada grupo es un renglón que dice cómo
 // pagás y cuánto; el detalle y el cambio viven en una hoja, a un toque.
 // ============================================================================

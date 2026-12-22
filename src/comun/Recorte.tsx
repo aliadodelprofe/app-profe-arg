@@ -1,8 +1,8 @@
 // ============================================================================
 // RECORTAR LA FOTO
 //
-// Una foto de perfil se muestra en un círculo, y una foto rectangular metida
-// en un círculo se recorta sola por el centro. A veces sale bien; muchas veces
+// Una foto de perfil se muestra en un círculo y un logo en un cuadrado. Una imagen
+// rectangular metida ahí se recorta sola por el centro. A veces sale bien; muchas veces
 // corta media cara, o deja a la persona en una esquina.
 //
 // Esto no arregla el recorte: se lo da a quien subió la foto. Arrastrás para
@@ -25,10 +25,12 @@ const VISTA = 260;     // lo que se ve mientras recortás
 
 export default function Recorte({
   archivo,
+  escuela = false,
   alCancelar,
   alRecortar,
 }: {
   archivo: File;
+  escuela?: boolean;          // un logo: se recorta en cuadrado, que es como se ve
   alCancelar: () => void;
   alRecortar: (recortada: Blob) => void;
 }) {
@@ -126,12 +128,12 @@ export default function Recorte({
   return (
     <div className="flex flex-col items-center gap-4">
       <p className="text-sm text-tenue">
-        Arrastrá para mover y deslizá para acercar. Lo que ves adentro del círculo es
-        lo que se va a ver en la app.
+        Arrastrá para mover y deslizá para acercar. Así como lo ves acá se va a ver en
+        la app.
       </p>
 
       <div
-        className="relative overflow-hidden rounded-full border border-linea bg-campo"
+        className={'relative overflow-hidden border border-linea bg-campo ' + (escuela ? 'rounded-[26%]' : 'rounded-full')}
         style={{ width: VISTA, height: VISTA }}
       >
         <canvas
@@ -181,7 +183,7 @@ export default function Recorte({
 
       <div className="flex gap-2">
         <Boton type="button" onClick={recortar} disabled={!img}>
-          Usar esta foto
+          {escuela ? 'Usar este logo' : 'Usar esta foto'}
         </Boton>
         <BotonSecundario type="button" onClick={alCancelar}>Cancelar</BotonSecundario>
       </div>

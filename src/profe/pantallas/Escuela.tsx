@@ -1,14 +1,12 @@
 // ============================================================================
-// Escuela — la cuarta hermana del menú.
+// Mi escuela — la última pestaña.
 //
-// Todo lo que se configura una vez y después se olvida, junto y en un lugar
-// que se puede encontrar: cómo se llama tu escuela, qué enseñás y adónde te
-// transfieren tus alumnos. Lo de la persona —el tema, la sesión— está en MiCuenta.tsx.
+// Dos cosas: cómo te ven tus alumnos y adónde te transfieren. Se cargan una vez y casi
+// no se vuelven a tocar, así que se MUESTRAN, y lo que se edita se abre aparte. Era un
+// formulario abierto de par en par, con el botón de guardar al fondo, y cada vez que se
+// entraba a mirar el alias parecía que había algo por completar.
 //
-// Antes estaba repartido en tres lados y ninguno era obvio: el nombre se
-// editaba con un lapicito debajo del título de "Hoy", los datos para
-// transferir vivían al final de Cobros —mezclados con la plata que entra, que
-// es otra cosa—. Nada de esto es una tarea diaria; todo esto es la escuela.
+// Lo de la persona —el tema, la sesión— está en MiCuenta.tsx.
 // ============================================================================
 import { useState } from 'react';
 import type { Dispatch, FormEvent, SetStateAction } from 'react';
@@ -18,9 +16,10 @@ import {
 } from '../datos';
 import type { Espacio, ActividadDelEspacio, Catalogo, Disciplina } from '../datos';
 import {
-  Marco, Aviso, Campo, Texto, Boton,
+  Marco, Aviso, Campo, Texto,
   Esqueleto, useCarga, Avatar, Hoja, claseOpcion, claseAccionTenue,
 } from '../../comun/ui';
+import { Acciones, Pregunta } from '../../comun/Formulario';
 import ComoMePagan from './ComoMePagan';
 import Recorte from '../../comun/Recorte';
 import { Panel } from '../../comun/Tarjetas';
@@ -45,9 +44,7 @@ export default function Escuela({
         <PortadaDelEspacio titulo="Mi escuela" espacio={espacio} alCambiarEspacio={alCambiarEspacio} />
       }
     >
-      <Panel>
-        <Datos espacio={espacio} alRenombrar={alRenombrar} />
-      </Panel>
+      <ComoTeVen espacio={espacio} alCambiar={alRenombrar} />
 
       {medios.error && <Aviso>{medios.error}</Aviso>}
       {!medios.datos && !medios.error && <Esqueleto />}
@@ -55,7 +52,6 @@ export default function Escuela({
         <ComoMePagan
           espacio={espacio}
           medios={medios.datos}
-          destacado={medios.datos.length === 0}
           alCambiar={medios.recargar}
         />
       )}
@@ -64,39 +60,54 @@ export default function Escuela({
 }
 
 // ----------------------------------------------------------------------------
-// El nombre y la disciplina.
+// CÓMO TE VEN
 //
-// El nombre no es decorativo: es lo que el alumno ve arriba de todo al abrir
-// su app, y lo que le dice de quién son las clases que está mirando.
+// La tarjeta es lo mismo que ve el alumno arriba de todo en su app: el logo, el nombre
+// y qué enseñás. Lo que hay que arreglar salta solo.
 //
-// Solo lo puede cambiar el DUEÑO del espacio: la política que lo permite
-// (migración 0002) mira my_owned_tenant_ids() y no la membresía. Un profesor
-// invitado al equipo puede dar clases, no renombrar la escuela de otro. Si
-// alguien que no es dueño lo intenta, la base devuelve cero filas y el
-// formulario lo dice con todas las letras en vez de fallar en silencio.
+// Lo que se está editando vive acá y no adentro de la hoja, porque el recortador del
+// logo ocupa el lugar de esa hoja mientras se usa: al volver, lo escrito sigue ahí.
+//
+// Sólo lo puede cambiar quien creó la escuela: la política que lo permite (migración
+// 0002) mira my_owned_tenant_ids() y no la membresía. Si lo intenta otro, la base
+// devuelve cero filas y el formulario lo dice con todas las letras.
 // ----------------------------------------------------------------------------
-function Datos({
+function ComoTeVen({
   espacio,
-  alRenombrar,
+  alCambiar,
 }: {
   espacio: Espacio;
-  alRenombrar: (nuevo: Espacio) => void;
+  alCambiar: (nuevo: Espacio) => void;
 }) {
-  const [nombre, setNombre] = useState(espacio.name);
-  // El catálogo, para armar el menú. Y lo elegido, como un conjunto: el orden
-  // en el que las tocaste no es información.
   const catalogo = useCarga(() => traerDisciplinas(), []);
+  const [editando, setEditando] = useState(false);
+  const [nombre, setNombre] = useState(espacio.name);
   const [elegidas, setElegidas] = useState<ActividadDelEspacio[]>(espacio.disciplinas);
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
-  const [guardado, setGuardado] = useState(false);
+  const [subiendo, setSubiendo] = useState(false);
+  const [aRecortar, setARecortar] = useState<File | null>(null);
+
+  // En el orden del catálogo, que es el que ve el alumno.
+  const ensena = (catalogo.datos?.disciplinas ?? [])
+    .flatMap((d) => {
+      const a = espacio.disciplinas.find((x) => x.slug === d.slug);
+      return a ? [d.name + (a.nota ? ` ${a.nota}` : '')] : [];
+    })
+    .join(' · ');
 
   const mismas =
     elegidas.length === espacio.disciplinas.length
     && elegidas.every((a) => espacio.disciplinas.some(
       (b) => b.slug === a.slug && (b.nota ?? '') === (a.nota ?? ''),
     ));
-  const cambio = nombre.trim() !== espacio.name || !mismas;
+
+  function abrir() {
+    setNombre(espacio.name);
+    setElegidas(espacio.disciplinas);
+    setError(null);
+    setEditando(true);
+  }
 
   async function guardar(e: FormEvent) {
     e.preventDefault();
@@ -104,16 +115,15 @@ function Datos({
       setError('La escuela necesita un nombre: es lo que ven tus alumnos.');
       return;
     }
+    if (nombre.trim() === espacio.name && mismas) { setEditando(false); return; }
     setGuardando(true);
     setError(null);
     try {
-      // Las actividades primero: así lo que vuelve de editarEspacio ya las
-      // trae puestas y la pantalla no muestra un estado viejo por un segundo.
+      // Las actividades primero: así lo que vuelve de editarEspacio ya las trae puestas
+      // y la pantalla no muestra un estado viejo por un segundo.
       if (!mismas) await guardarDisciplinas(espacio.id, elegidas);
-      const nuevo = await editarEspacio(espacio.id, { name: nombre.trim() });
-      alRenombrar(nuevo);
-      setGuardado(true);
-      setTimeout(() => setGuardado(false), 2500);
+      alCambiar(await editarEspacio(espacio.id, { name: nombre.trim() }));
+      setEditando(false);
     } catch (err) {
       const msg = (err as Error).message;
       setError(
@@ -125,127 +135,155 @@ function Datos({
     setGuardando(false);
   }
 
+  // El logo se guarda en el acto: elegir la imagen y acomodarla ya es confirmar.
+  async function ponerLogo(recortada: Blob | null) {
+    setARecortar(null);
+    setSubiendo(true);
+    setError(null);
+    try {
+      const url = recortada ? await subirLogo(espacio.id, recortada) : null;
+      alCambiar(await editarEspacio(espacio.id, { avatar_url: url }));
+    } catch (err) {
+      setError((err as Error).message);
+    }
+    setSubiendo(false);
+  }
+
   return (
-    <form onSubmit={guardar} className="flex flex-col gap-6">
-      <Logo espacio={espacio} alCambiar={alRenombrar} />
-
-      <Campo
-        etiqueta="Nombre"
-        ayuda="Es lo que ven tus alumnos arriba de todo cuando abren su app."
-      >
-        <Texto
-          value={nombre}
-          onChange={(e) => setNombre(e.target.value)}
-          placeholder="Bachata Influence"
-          required
-        />
-      </Campo>
-
-      {/* ------------------------------------------------------------------
-          QUÉ ENSEÑÁS
-
-          Era un campo de texto libre donde cada uno escribía lo que quería, y
-          una sola cosa. Ahora son botones y podés marcar las que des: el que
-          da bachata también da salsa, y elegir una lo obligaba a mentir.
-
-          Botones y no un desplegable con selección múltiple: en el celular esa
-          cosa es una lista gris donde no se ve qué quedó marcado, y acá lo que
-          importa es ver de un vistazo lo que ya elegiste.
-
-          Después fueron todos sueltos y todos a la vez. Con treinta entraba;
-          con las más de cien que trae la 0043, no. Ahora el menú viene
-          agrupado y plegado, en `Actividades`, acá abajo.
-         ------------------------------------------------------------------ */}
-      <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-tinta">Qué enseñás</p>
-        {catalogo.error && <Aviso>{catalogo.error}</Aviso>}
-        {!catalogo.datos && !catalogo.error && (
-          <p className="text-sm text-tenue">Buscando…</p>
-        )}
-        {catalogo.datos && (
-          <Actividades
-            catalogo={catalogo.datos}
-            elegidas={elegidas}
-            alCambiar={setElegidas}
-          />
-        )}
-        <p className="text-xs leading-relaxed text-tenue">
-          Marcá todas las que des. Es lo que ven tus alumnos debajo del nombre, y
-          lo que algún día va a servirle a alguien para encontrarte.
-        </p>
-
-        {/* ----------------------------------------------------------------
-            LA ACLARACIÓN
-
-            "Bachata Influence" no es una actividad distinta de "Bachata": es
-            bachata con un estilo. Si cada estilo fuera su propia categoría, el
-            día del buscador el alumno que escribe "bachata" no encontraría a
-            ninguno de los que la dan.
-
-            Así que la categoría es del catálogo —la misma para todos, la que
-            se busca— y el estilo es tuyo, en tus palabras, al lado.
-           ---------------------------------------------------------------- */}
-        {catalogo.datos && elegidas.length > 0 && (
-          <div className="mt-2 flex flex-col gap-2">
-            {elegidas.map((a) => {
-              const nombre = catalogo.datos?.disciplinas.find((d) => d.slug === a.slug)?.name ?? a.slug;
-              return (
-                <div key={a.slug} className="flex items-center gap-3">
-                  <span className="w-28 shrink-0 text-sm text-tenue">{nombre}</span>
-                  <Texto
-                    value={a.nota ?? ''}
-                    maxLength={40}
-                    placeholder="estilo (opcional)"
-                    onChange={(e) =>
-                      setElegidas((xs) => xs.map((x) =>
-                        x.slug === a.slug ? { ...x, nota: e.target.value } : x,
-                      ))
-                    }
-                  />
-                </div>
-              );
-            })}
-            <p className="text-xs leading-relaxed text-tenue">
-              Para el estilo, en tus palabras: "Influence", "On2", "Hatha". Se
-              muestra al lado y no es una categoría aparte, así que el que busque
-              "bachata" te va a encontrar igual.
+    <>
+      <Panel>
+        <div className="flex items-center gap-4">
+          <Avatar nombre={espacio.name} foto={espacio.avatar_url} tam="grande" escuela />
+          <div className="min-w-0 flex-1">
+            <p className="text-pretty text-2xl font-bold leading-tight tracking-[-0.03em] text-tinta">
+              {espacio.name}
             </p>
+            {catalogo.datos && (
+              <p className="mt-1 leading-snug text-tenue">{ensena || 'Falta decir qué enseñás'}</p>
+            )}
           </div>
-        )}
-      </div>
+        </div>
+        <div className="mt-5 flex items-center justify-between gap-4 border-t border-linea pt-4">
+          <p className="text-sm leading-snug text-tenue">Así te ven tus alumnos en su app.</p>
+          <button
+            type="button" onClick={abrir}
+            className="min-h-9 shrink-0 rounded-full bg-acento-suave px-3.5 text-sm font-semibold text-acento transition hover:brightness-[0.97] active:scale-[0.97]"
+          >
+            Editar
+          </button>
+        </div>
+      </Panel>
 
-      {error && <Aviso>{error}</Aviso>}
+      {editando && !aRecortar && (
+        <Hoja titulo="Editar mi escuela" alCerrar={() => setEditando(false)}>
+          <form onSubmit={guardar} className="flex flex-col gap-6">
+            <Logo
+              espacio={espacio}
+              subiendo={subiendo}
+              alElegir={(f) => { setError(null); setARecortar(f); }}
+              alSacar={() => void ponerLogo(null)}
+              alFallar={setError}
+            />
 
-      <div className="flex items-center gap-3">
-        <Boton type="submit" disabled={guardando || !cambio}>
-          {guardando ? 'Guardando…' : 'Guardar'}
-        </Boton>
-        {guardado && <span className="text-sm text-acento">Guardado.</span>}
-      </div>
-    </form>
+            <Campo etiqueta="Nombre">
+              <Texto
+                value={nombre} required placeholder="Bachata Influence"
+                onChange={(e) => setNombre(e.target.value)}
+              />
+            </Campo>
+
+            <Pregunta etiqueta="Qué enseñás">
+              {catalogo.error && <Aviso>{catalogo.error}</Aviso>}
+              {!catalogo.datos && !catalogo.error && <p className="text-sm text-tenue">Buscando…</p>}
+              {catalogo.datos && (
+                <Actividades catalogo={catalogo.datos} elegidas={elegidas} alCambiar={setElegidas} />
+              )}
+            </Pregunta>
+
+            <div>
+              {error && <div className="mb-3"><Aviso>{error}</Aviso></div>}
+              <Acciones
+                texto="Guardar" haciendo="Guardando…" trabajando={guardando}
+                deshabilitado={subiendo} alCancelar={() => setEditando(false)}
+              />
+            </div>
+          </form>
+        </Hoja>
+      )}
+
+      {aRecortar && (
+        <Hoja titulo="Acomodá el logo" alCerrar={() => setARecortar(null)}>
+          <Recorte
+            archivo={aRecortar}
+            escuela
+            alCancelar={() => setARecortar(null)}
+            alRecortar={(b) => void ponerLogo(b)}
+          />
+        </Hoja>
+      )}
+    </>
   );
 }
 
+// ----------------------------------------------------------------------------
+// El logo. Sin imagen van las iniciales sobre un color sacado del nombre, así que una
+// escuela sin logo ya se distingue de otra.
+// ----------------------------------------------------------------------------
+function Logo({
+  espacio,
+  subiendo,
+  alElegir,
+  alSacar,
+  alFallar,
+}: {
+  espacio: Espacio;
+  subiendo: boolean;
+  alElegir: (archivo: File) => void;
+  alSacar: () => void;
+  alFallar: (mensaje: string) => void;
+}) {
+  return (
+    <div className="flex items-center gap-4">
+      <Avatar nombre={espacio.name} foto={espacio.avatar_url} tam="grande" escuela />
+      <div className="flex flex-wrap items-center gap-1">
+        {/* No va adentro de <Campo>: envuelve en un <label>, y un input de archivo
+            adentro de su propio label recibe dos clics y se cierra solo. */}
+        <label className="inline-flex min-h-9 cursor-pointer items-center justify-center rounded-full bg-acento-suave px-3.5 py-1.5 text-sm font-semibold text-acento transition hover:brightness-[0.97] active:scale-[0.97]">
+          {subiendo ? 'Guardando…' : espacio.avatar_url ? 'Cambiar el logo' : 'Subir un logo'}
+          <input
+            type="file" accept="image/*" className="hidden" disabled={subiendo}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (!f) return;
+              if (f.size > LOGO_MAX_MB * 1024 * 1024) {
+                alFallar(`La imagen pesa más de ${LOGO_MAX_MB} MB. Probá con otra.`);
+                return;
+              }
+              alElegir(f);
+            }}
+          />
+        </label>
+        {espacio.avatar_url && (
+          <button type="button" onClick={alSacar} disabled={subiendo} className={claseAccionTenue}>
+            Sacar
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
 
 // ----------------------------------------------------------------------------
-// EL MENÚ DE ACTIVIDADES
+// QUÉ ENSEÑÁS
 //
-// Con treinta alcanzaba con mostrarlas todas. Con más de cien no: la pantalla
-// se vuelve una pared de botones donde "Pilates" está en algún lado. El
-// catálogo viene agrupado de la base (migración 0043) y acá se muestra de dos
-// maneras, según lo que la persona esté haciendo.
+// Arriba lo elegido, cada una con su estilo al lado. "Bachata Influence" no es una
+// actividad distinta de "Bachata": es bachata con un estilo. La actividad es del
+// catálogo, la misma para todos, y el estilo es del profe, con sus palabras.
 //
-// ESCRIBIENDO: el que ya sabe qué da no quiere navegar nada. Escribe "tae" y
-// aparece Taekwondo, venga del grupo que venga.
-//
-// MIRANDO: el que no sabe qué hay abre el grupo que le suena. Los grupos
-// arrancan plegados —si no, volvemos a la pared— menos aquellos donde ya hay
-// algo marcado, que arrancan abiertos para que el profe vea en qué quedó.
-//
-// Y lo elegido va arriba de todo, siempre visible. Es lo único que necesita
-// confirmar de un vistazo, y es lo primero que se perdía cuando la lista se
-// hizo larga: si una actividad marcada queda dentro de un grupo plegado, sin
-// esa fila no hay forma de sacarla.
+// Abajo el catálogo, que son más de cien. Quien ya sabe qué da, escribe "tae" y aparece
+// Taekwondo. Quien no sabe qué hay, abre la familia que le suena. Arrancan TODAS
+// cerradas: antes se abrían las que tenían algo elegido, y lo elegido se veía dos veces.
 // ----------------------------------------------------------------------------
 
 // Para buscar. Nadie escribe "música" con tilde en el buscador de una app, y
@@ -265,12 +303,7 @@ function Actividades({
   alCambiar: Dispatch<SetStateAction<ActividadDelEspacio[]>>;
 }) {
   const [busqueda, setBusqueda] = useState('');
-  // Los grupos abiertos. Arrancan los que ya tienen algo elegido.
-  const [abiertos, setAbiertos] = useState<string[]>(() => {
-    const puestas = new Set(elegidas.map((x) => x.slug));
-    const con = catalogo.disciplinas.filter((d) => puestas.has(d.slug)).map((d) => d.grupo);
-    return Array.from(new Set(con));
-  });
+  const [abiertos, setAbiertos] = useState<string[]>([]);
 
   const alterna = (slug: string) =>
     alCambiar((xs) =>
@@ -302,29 +335,36 @@ function Actividades({
   return (
     <div className="flex flex-col gap-3">
       {elegidas.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+        <ul className="divide-y divide-linea rounded-xl border border-linea">
           {elegidas.map((a) => {
             const nombre = catalogo.disciplinas.find((d) => d.slug === a.slug)?.name ?? a.slug;
             return (
-              <button
-                key={a.slug}
-                type="button"
-                onClick={() => alterna(a.slug)}
-                className={claseOpcion(true)}
-                aria-label={`Sacar ${nombre}`}
-              >
-                {nombre}
-                <span aria-hidden className="ml-1.5 opacity-70">×</span>
-              </button>
+              <li key={a.slug} className="flex items-center gap-2 py-2 pl-3.5 pr-2">
+                <span className="w-24 shrink-0 font-medium leading-snug text-tinta">{nombre}</span>
+                <Texto
+                  value={a.nota ?? ''} maxLength={40} placeholder="Estilo (opcional)"
+                  aria-label={`Estilo de ${nombre}`}
+                  onChange={(e) =>
+                    alCambiar((xs) => xs.map((x) =>
+                      x.slug === a.slug ? { ...x, nota: e.target.value } : x,
+                    ))}
+                />
+                <button
+                  type="button" onClick={() => alterna(a.slug)} aria-label={`Sacar ${nombre}`}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xl leading-none text-tenue transition hover:bg-acento-suave hover:text-tinta"
+                >
+                  ×
+                </button>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
 
       <Texto
         value={busqueda}
         onChange={(e) => setBusqueda(e.target.value)}
-        placeholder="Buscar una actividad…"
+        placeholder={elegidas.length > 0 ? 'Buscar otra actividad…' : 'Buscar una actividad…'}
       />
 
       {q ? (
@@ -333,7 +373,7 @@ function Actividades({
         ) : (
           <p className="text-sm text-tenue">
             No encontramos nada con «{busqueda.trim()}». Si lo que das no está en
-            la lista, marcá «Otra» y escribilo al lado.
+            la lista, marcá «Otra» y escribilo en el estilo.
           </p>
         )
       ) : (
@@ -376,124 +416,6 @@ function Actividades({
             );
           })}
         </div>
-      )}
-    </div>
-  );
-}
-
-
-// ----------------------------------------------------------------------------
-// El logo.
-//
-// Sin imagen, la app dibuja las iniciales sobre un color sacado del nombre —el
-// mismo mecanismo que usa para las personas— así que una escuela sin logo ya
-// se distingue de otra. El logo es para que además se reconozca sin leer.
-//
-// Se guarda en el acto, sin botón de guardar: subir una imagen ya es la
-// confirmación. Pedir un segundo paso después de elegir un archivo es pedir
-// dos veces lo mismo.
-// ----------------------------------------------------------------------------
-function Logo({
-  espacio,
-  alCambiar,
-}: {
-  espacio: Espacio;
-  alCambiar: (nuevo: Espacio) => void;
-}) {
-  const [error, setError] = useState<string | null>(null);
-  const [subiendo, setSubiendo] = useState(false);
-  // El archivo que se está por recortar. El logo se ve en un círculo en todas
-  // las pantallas, así que el recorte lo elige quien lo sube y no el navegador
-  // por el centro.
-  const [aRecortar, setARecortar] = useState<File | null>(null);
-
-  async function subir(recortada: Blob) {
-    setARecortar(null);
-    setSubiendo(true);
-    setError(null);
-    try {
-      const url = await subirLogo(espacio.id, recortada);
-      alCambiar(await editarEspacio(espacio.id, { avatar_url: url }));
-    } catch (err) {
-      setError((err as Error).message);
-    }
-    setSubiendo(false);
-  }
-
-  async function quitar() {
-    setSubiendo(true);
-    setError(null);
-    try {
-      alCambiar(await editarEspacio(espacio.id, { avatar_url: null }));
-    } catch (err) {
-      setError((err as Error).message);
-    }
-    setSubiendo(false);
-  }
-
-  return (
-    <div className="flex flex-col gap-2">
-      {/* La misma forma que la foto del alumno en su perfil, y a propósito:
-          son la misma operación con otro archivo. Antes acá había dos botones
-          del mismo peso apilados al lado de un avatar con scale-150, y allá
-          otros dos iguales — dos lugares, un solo problema. */}
-      <div className="flex items-center gap-5">
-        <Avatar nombre={espacio.name} foto={espacio.avatar_url} tam="grande" />
-
-        <div className="flex min-w-0 flex-col items-start gap-2">
-          <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
-            {/* El input de archivo no va adentro de <Campo>: Campo envuelve a
-                sus hijos en un <label>, y un input de archivo adentro de su
-                propio label recibe dos clics y se cierra solo. */}
-            <label className="inline-flex min-h-9 cursor-pointer items-center justify-center rounded-full bg-acento-suave px-3.5 py-1.5 text-sm font-semibold text-acento transition hover:brightness-[0.97] active:scale-[0.97]">
-              {subiendo ? 'Subiendo…' : espacio.avatar_url ? 'Cambiar' : 'Subir un logo'}
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                disabled={subiendo}
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  e.target.value = '';
-                  if (!f) return;
-                  if (f.size > LOGO_MAX_MB * 1024 * 1024) {
-                    setError(`La imagen pesa más de ${LOGO_MAX_MB} MB. Probá con otra.`);
-                    return;
-                  }
-                  setError(null);
-                  setARecortar(f);
-                }}
-              />
-            </label>
-            {espacio.avatar_url && (
-              <button
-                type="button"
-                onClick={quitar}
-                disabled={subiendo}
-                className={claseAccionTenue}
-              >
-                Quitar
-              </button>
-            )}
-          </div>
-
-          <p className="text-sm leading-snug text-tenue">
-            Lo ven tus alumnos arriba de todo. Sin logo se usan las iniciales.
-            Hasta {LOGO_MAX_MB} MB.
-          </p>
-        </div>
-      </div>
-
-      {error && <Aviso>{error}</Aviso>}
-
-      {aRecortar && (
-        <Hoja titulo="Acomodá el logo" alCerrar={() => setARecortar(null)}>
-          <Recorte
-            archivo={aRecortar}
-            alCancelar={() => setARecortar(null)}
-            alRecortar={(b) => void subir(b)}
-          />
-        </Hoja>
       )}
     </div>
   );

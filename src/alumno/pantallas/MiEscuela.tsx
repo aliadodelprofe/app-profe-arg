@@ -23,7 +23,7 @@ import {
   Marco, Aviso, Vacio, Destacada, AgendaDeHoy, useCarga, Campo, Texto, Boton, BotonSecundario,
   Navegacion, IconoClases, IconoCobros, IconoResumen, Hoja, Esqueleto, Avatar, Portada, DondeEstoy,
   Lista, Fila, Segmentos, ChipFecha, Etiqueta, Dato, CopiarDato, BarraAccion,
-  Celebracion, Desplegable, EnEspera,
+  Celebracion, Desplegable, EnEspera, claseAccionTenue,
 } from '../../comun/ui';
 import { claseEnlace, Panel, PanelDeLista, PanelDeMes } from '../../comun/Tarjetas';
 import { vencidas, vencido } from '../../comun/palabras';
@@ -72,8 +72,10 @@ export default function MiEscuela({
 
   const pestanas: Pestana<Tab>[] = [
     { id: 'clases', texto: 'Clases', icono: IconoClases },
-    { id: 'cuenta', texto: 'Mi cuenta', icono: IconoCobros },
-    // El orden es el del uso: las clases se miran siempre, la cuenta cuando hay que
+    // "Pagos" y no "Mi cuenta": en la app del profe "Mi cuenta" es el correo y cerrar
+    // sesión, y muchos usan las dos.
+    { id: 'cuenta', texto: 'Pagos', icono: IconoCobros },
+    // El orden es el del uso: las clases se miran siempre, los pagos cuando hay que
     // pagar y el progreso de vez en cuando. El perfil no va acá: es de la persona y no
     // de esta escuela, y se abre desde el encabezado.
     { id: 'progreso', texto: 'Progreso', icono: IconoResumen },
@@ -86,7 +88,7 @@ export default function MiEscuela({
           <Portada titulo="Mi perfil" volver={{ texto: escuela, alTocar: () => setEditando(false) }} />
         }
       >
-        <Perfil ficha={yo} soloDatos alGuardar={alCambiarPerfil} />
+        <Perfil ficha={yo} alGuardar={alCambiarPerfil} />
       </Marco>
     );
   }
@@ -97,11 +99,11 @@ export default function MiEscuela({
 
       <Marco
         conBarra
-        conAccion={tab === 'cuenta' && hayQuePagar(saldo.datos)}
+        conAccion={tab === 'cuenta' && faltaAvisar(saldo.datos, pagos.datos) !== null}
         portada={
           <Portada
             titulo={escuela}
-            principal={<Avatar nombre={escuela} foto={ficha.escuela?.avatar_url} />}
+            principal={<Avatar nombre={escuela} foto={ficha.escuela?.avatar_url} escuela />}
             // Dice lo que hay adentro: con "Cambiar de escuela" nadie imaginaba que
             // ahí también estaban su perfil y el botón de salir.
             bajada={
@@ -161,10 +163,9 @@ export default function MiEscuela({
         <MiHoja
           titulo={tituloDeLaHoja}
           yo={yo}
-          fichaActual={ficha.id}
-          escuelas={varias ? fichas : []}
-          alElegirEscuela={alElegirEscuela}
-          alVerTodas={() => alElegirEscuela(null)}
+          cambio={varias
+            ? { fichaActual: ficha.id, escuelas: fichas, alElegir: alElegirEscuela }
+            : undefined}
           alEditar={() => { setHojaAbierta(false); setEditando(true); window.scrollTo(0, 0); }}
           alCerrar={() => setHojaAbierta(false)}
         />
@@ -234,7 +235,7 @@ function FormularioAviso({
       className="flex flex-col gap-4"
     >
       {/* Los datos para transferir viven ACÁ y en ningún otro lado. Estuvieron
-          un rato también como sección suelta en "Mi cuenta", y era ruido: un
+          un rato también como sección suelta en "Pagos", y era ruido: un
           alias no se consulta, se usa en un único momento. Ese momento es
           este — el alumno abre esta hoja para avisar que pagó y, si todavía no
           pagó, acá tiene el alias para hacerlo sin cerrar nada. */}
@@ -406,6 +407,7 @@ function MiCuenta({
 
   const declarados = pagos?.filter((p) => p.status === 'declared') ?? [];
   const totalDeclarado = declarados.reduce((s, p) => s + p.amount, 0);
+  const falta = faltaAvisar(saldo, pagos);
 
   // Lo que ya está confirmado, del más nuevo al más viejo. Es la respuesta a
   // "¿yo no había pagado marzo?", que hasta ahora la app no podía dar.
@@ -558,6 +560,14 @@ function MiCuenta({
               ? `Lo avisaste el ${fecha(diaLocal(declarados[0].declared_at))}. Cuando lo confirme, se descuenta de lo que debés.`
               : `Son ${declarados.length} avisos sin confirmar. Cuando los confirme, se descuentan de lo que debés.`}
           </EnEspera>
+          {/* La puerta queda, pero sin insistir: puede haber hecho otra transferencia. */}
+          {!falta && (
+            <div className="mt-1 flex justify-center">
+              <button type="button" className={claseAccionTenue} onClick={() => setDeclarando(true)}>
+                Avisar otro pago
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -566,28 +576,12 @@ function MiCuenta({
           pegada abajo con lo que debe a la izquierda, como el precio y el
           botón de reservar de cualquier app de turnos. Lo que tenés que
           saber y lo que tenés que hacer, juntos y siempre a la vista. */}
-      {hayQuePagar(saldo) && (
-      <BarraAccion
-        conBarra
-        dato={saldo === null
-          ? null
-          : saldo.debe > 0
-            ? plata(saldo.debe)
-            : saldo.aFavor > 0
-              ? plata(saldo.aFavor)
-              : 'Al día'}
-        bajoDato={saldo === null
-          ? null
-          : saldo.debe > 0
-            ? 'debés hoy'
-            : saldo.aFavor > 0
-              ? 'a favor tuyo'
-              : 'no debés nada'}
-      >
-        <Boton onClick={() => setDeclarando(true)}>
-          {saldo && saldo.debe > 0 ? 'Ya transferí' : 'Pagar por adelantado'}
-        </Boton>
-      </BarraAccion>
+      {falta && (
+        <BarraAccion conBarra dato={falta.dato} bajoDato={falta.bajoDato}>
+          <Boton onClick={() => setDeclarando(true)}>
+            {falta.monto > 0 ? 'Ya transferí' : 'Pagar por adelantado'}
+          </Boton>
+        </BarraAccion>
       )}
 
       {declarando && (
@@ -595,7 +589,7 @@ function MiCuenta({
           <FormularioAviso
             ficha={ficha}
             destinos={destinos}
-            sugerido={saldo?.debe ?? 0}
+            sugerido={falta?.monto ?? 0}
             alCerrar={() => setDeclarando(false)}
             alAvisar={() => { setDeclarando(false); alAvisar(); }}
           />
@@ -685,16 +679,30 @@ function MiCuenta({
 // "Ya transferí" adelante es pedirle que pague algo que ya pagó, y lo primero
 // que va a hacer es escribirle al profe para preguntar si se equivocó.
 //
-// Sí tiene sentido en dos casos: debe algo ahora, o no debe nada pero tiene
-// cargos por vencer y ningún saldo a favor que los cubra — ahí pagar por
-// adelantado es una decisión suya, no una confusión.
+// Tampoco si ya avisó. Con $36.000 vencidos y $36.000 avisados le seguía apareciendo
+// "Ya transferí" por los mismos $36.000, y tocarlo de nuevo le mandaba al profe dos
+// avisos de una sola transferencia. Lo avisado se descuenta: si avisó una parte, se
+// ofrece el resto.
 //
-// Vive acá arriba porque la saben dos lugares: la barra que muestra el botón
-// y el Marco que le hace lugar abajo.
-function hayQuePagar(saldo: MiSaldo | null): boolean {
-  if (saldo === null) return false;
-  if (saldo.debe > 0) return true;
-  return saldo.aFavor === 0 && saldo.porVencer > 0;
+// Sí tiene sentido en dos casos: le falta avisar algo de lo que debe, o no debe nada
+// pero tiene cargos por vencer y nada que los cubra — ahí pagar por adelantado es una
+// decisión suya, no una confusión.
+//
+// Vive acá porque la saben dos lugares: la barra que muestra el botón y el Marco que le
+// hace lugar abajo. Sin los pagos cargados no se ofrece nada: todavía no se sabe.
+function faltaAvisar(
+  saldo: MiSaldo | null,
+  pagos: MiPago[] | null,
+): { monto: number; dato: string; bajoDato: string } | null {
+  if (saldo === null || pagos === null) return null;
+  const avisado = pagos.filter((p) => p.status === 'declared').reduce((s, p) => s + p.amount, 0);
+  if (saldo.debe > 0) {
+    const monto = saldo.debe - avisado;
+    if (monto <= 0) return null;
+    return { monto, dato: plata(monto), bajoDato: avisado > 0 ? 'te falta pagar' : 'debés hoy' };
+  }
+  if (saldo.aFavor > 0 || saldo.porVencer <= avisado) return null;
+  return { monto: 0, dato: 'Al día', bajoDato: 'no debés nada' };
 }
 
 // Un cargo, en una fila. Sale aparte porque ahora se dibuja en dos listas.

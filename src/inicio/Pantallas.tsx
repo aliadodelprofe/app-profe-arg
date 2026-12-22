@@ -78,7 +78,7 @@ function Telefono({
       className="flex h-[35rem] select-none flex-col overflow-hidden rounded-[2.25rem] border-[6px] border-tinta bg-fondo text-left shadow-flota"
     >
       <div className="flex shrink-0 items-center gap-2.5 border-b border-linea bg-panel px-4 pb-3 pt-4">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-tinta text-[0.6875rem] font-bold text-panel">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[26%] bg-tinta text-[0.6875rem] font-bold text-panel">
           {iniciales}
         </span>
         <span className="truncate text-sm font-semibold text-tinta">{escuela}</span>

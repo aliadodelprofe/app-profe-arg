@@ -10,19 +10,20 @@
 // cuándo es mi próxima clase y cómo estoy de plata. Entrar pasa a ser para el
 // detalle, no para enterarse.
 //
-// Y tiene la pestaña de perfil: cambiarte la foto o el nombre cambia TODAS tus fichas
-// a la vez (migración 0023), así que no hace falta entrar a una escuela para eso.
+// El perfil se abre desde arriba, con la misma hoja que adentro de cada escuela. Tenía
+// una barra abajo con dos opciones, Escuelas y Perfil: una barra entera para un botón.
 // ============================================================================
 import { useState } from 'react';
 import { fecha, hoyISO, plata } from '../formato';
+import { diaSemana } from '../../comun/fechas';
 import { laFichaQueMeRepresenta } from '../datos';
 import type { MiFicha, ResumenEscuela } from '../datos';
-import type { Pestana } from '../../comun/ui';
 import {
-  Marco, Aviso, Vacio, Esqueleto, Avatar, Navegacion, IconoEscuela,
+  Marco, Aviso, Vacio, Esqueleto, Avatar, Portada,
 } from '../../comun/ui';
 import { Recibidor, Entrada } from '../../comun/Recibidor';
 import Perfil from './Perfil';
+import MiHoja from './MiHoja';
 
 export default function MisEscuelas({
   correo,
@@ -39,111 +40,133 @@ export default function MisEscuelas({
   alElegir: (fichaId: string) => void;
   alCambiarPerfil: () => void;
 }) {
-  type Tab = 'escuelas' | 'perfil';
-  const [tab, setTab] = useState<Tab>('escuelas');
-
+  const [hojaAbierta, setHojaAbierta] = useState(false);
+  const [editando, setEditando] = useState(false);
   const yo = laFichaQueMeRepresenta(fichas);
 
-  const pestanas: Pestana<Tab>[] = [
-    { id: 'escuelas', texto: 'Escuelas', icono: IconoEscuela },
-    {
-      id: 'perfil',
-      texto: 'Perfil',
-      icono: <Avatar nombre={yo.full_name} foto={yo.avatar_url} tam="nav" />,
-    },
-  ];
-
-  return (
-    <>
-      <Navegacion<Tab> activa={tab} alElegir={setTab} pestanas={pestanas} sobrePetroleo />
-
-      {/* Acá no hay ninguna escuela de por medio: esta pantalla es de Tadán, y
-          es la única que el alumno ve por encima de sus profes. */}
+  if (editando) {
+    return (
       <Marco
-        sinPie conBarra
         portada={
-          <Recibidor
-            conMenu
-            titulo={tab === 'escuelas' ? `Hola, ${yo.full_name.trim().split(/\s+/)[0]}.` : 'Tu perfil.'}
-            bajada={tab === 'escuelas' ? 'Elegí a qué escuela entrar.' : undefined}
-            correo={correo}
+          <Portada
+            titulo="Mi perfil"
+            volver={{ texto: 'Mis escuelas', alTocar: () => setEditando(false) }}
           />
         }
       >
-        {tab === 'perfil' && <Perfil ficha={yo} alGuardar={alCambiarPerfil} />}
+        <Perfil ficha={yo} alGuardar={alCambiarPerfil} />
+      </Marco>
+    );
+  }
 
-        {tab === 'escuelas' && (
-          <>
-            {error && <Aviso>{error}</Aviso>}
-            {!resumenes && !error && <Esqueleto />}
-            {resumenes && resumenes.length === 0 && (
-              <Vacio
-                pasos={[
-                  ['Pedile a tu profe que te anote', 'Con el correo con el que entraste.'],
-                  ['Te va a llegar una invitación', 'La vas a ver acá mismo.'],
-                  ['Aceptás y listo', 'Ahí aparecen tus clases y tu cuenta.'],
-                ]}
+  return (
+    <>
+      {/* Acá no hay ninguna escuela de por medio: esta pantalla es de Tadán, y
+          es la única que el alumno ve por encima de sus profes. */}
+      <Marco
+        sinPie
+        portada={
+          <Recibidor
+            titulo={`Hola, ${yo.full_name.trim().split(/\s+/)[0]}.`}
+            bajada="Elegí a qué escuela entrar."
+            correo={correo}
+            derecha={
+              <button
+                type="button" onClick={() => setHojaAbierta(true)}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-sobre-acento/45 bg-acento py-1.5 pl-2 pr-3.5 text-sm font-medium text-sobre-acento transition hover:border-sobre-acento active:scale-[0.97]"
               >
-                Todavía no tenés ninguna escuela.
-              </Vacio>
-            )}
+                <Avatar nombre={yo.full_name} foto={yo.avatar_url} tam="chico" />
+                Mi perfil
+              </button>
+            }
+          />
+        }
+      >
+        {error && <Aviso>{error}</Aviso>}
+        {!resumenes && !error && <Esqueleto />}
+        {resumenes && resumenes.length === 0 && (
+          <Vacio
+            pasos={[
+              ['Pedile a tu profe que te anote', 'Con el correo con el que entraste.'],
+              ['Te va a llegar una invitación', 'La vas a ver acá mismo.'],
+              ['Aceptás y listo', 'Ahí aparecen tus clases y tu cuenta.'],
+            ]}
+          >
+            Todavía no tenés ninguna escuela.
+          </Vacio>
+        )}
 
-            {resumenes && resumenes.length > 0 && (
-              <div className="anim-escalera flex flex-col gap-3">
-                {resumenes.map((r) => {
-                  // HOY NO ES UNA FECHA MÁS.
-                  //
-                  // Quien cursa en tres escuelas abre esta pantalla con una
-                  // pregunta sola: ¿hoy tengo que ir a algún lado? Antes se
-                  // contestaba leyendo tres fechas y comparándolas con la de
-                  // hoy mentalmente. Ahora la escuela donde hay clase hoy
-                  // viene con fondo propio y lo dice con todas las letras:
-                  // "hoy a las 20:30" en vez de "próxima: 12/11/2026".
-                  const esHoy = r.proxima?.date === hoyISO();
-                  const hora = r.proxima?.start_time?.slice(0, 5);
-                  const grupo = r.proxima?.grupo?.name;
-                  return (
-                  <Entrada
-                    key={r.ficha.id}
-                    nombre={r.ficha.escuela?.name ?? 'Escuela'}
-                    foto={r.ficha.escuela?.avatar_url}
-                    destacada={esHoy}
-                    detalle={
-                      !r.proxima
-                        ? 'sin clases cargadas'
-                        : esHoy
-                          ? (
-                            <span className="font-medium text-acento">
-                              hoy{hora ? ` a las ${hora}` : ''}{grupo ? ` · ${grupo}` : ''}
-                            </span>
-                          )
-                          : `próxima: ${fecha(r.proxima.date)}`
-                            + (hora ? ` · ${hora}` : '')
-                            + (grupo ? ` · ${grupo}` : '')
-                    }
-                    valor={
-                      r.debe > 0 ? (
-                        <span className="text-alerta">{plata(r.debe)}</span>
-                      ) : r.aFavor > 0 ? (
-                        // Verde, no acento: tener plata a favor es un estado
-                        // bueno, igual que estar al dia. El acento es la marca
-                        // y las acciones, no un estado de cuenta. En "Mi
-                        // escuela" este mismo saldo ya se pintaba con `ok`.
-                        <span className="text-ok">{plata(r.aFavor)}</span>
-                      ) : (
-                        <span className="text-tenue">al día</span>
+        {resumenes && resumenes.length > 0 && (
+          <div className="anim-escalera flex flex-col gap-3">
+            {resumenes.map((r) => {
+              // HOY NO ES UNA FECHA MÁS.
+              //
+              // Quien cursa en tres escuelas abre esta pantalla con una
+              // pregunta sola: ¿hoy tengo que ir a algún lado? Antes se
+              // contestaba leyendo tres fechas y comparándolas con la de
+              // hoy mentalmente. Ahora la escuela donde hay clase hoy
+              // viene con fondo propio y lo dice con todas las letras:
+              // "hoy a las 20:30" en vez de "próxima: 12/11/2026".
+              const esHoy = r.proxima?.date === hoyISO();
+              const hora = r.proxima?.start_time?.slice(0, 5);
+              const grupo = r.proxima?.grupo?.name;
+              return (
+              <Entrada
+                key={r.ficha.id}
+                nombre={r.ficha.escuela?.name ?? 'Escuela'}
+                foto={r.ficha.escuela?.avatar_url}
+                destacada={esHoy}
+                detalle={
+                  !r.proxima
+                    ? 'sin clases cargadas'
+                    : esHoy
+                      ? (
+                        <span className="font-medium text-acento">
+                          hoy{hora ? ` a las ${hora}` : ''}{grupo ? ` · ${grupo}` : ''}
+                        </span>
                       )
-                    }
-                    bajoValor={r.debe > 0 ? 'debés' : r.aFavor > 0 ? 'a favor' : undefined}
-                    alTocar={() => alElegir(r.ficha.id)}
-                  />
-                  );
-                })}
-              </div>
-            )}
-          </>
+                      : (
+                        <>
+                          {/* El día de la semana dice más que el año, y el grupo va
+                              abajo: en un renglón solo se partía en tres. */}
+                          <span className="plata block">
+                            {diaSemana(r.proxima.date).slice(0, 3)} {fecha(r.proxima.date).slice(0, 5)}
+                            {hora ? ` a las ${hora}` : ''}
+                          </span>
+                          {grupo}
+                        </>
+                      )
+                }
+                valor={
+                  r.debe > 0 ? (
+                    <span className="text-alerta">{plata(r.debe)}</span>
+                  ) : r.aFavor > 0 ? (
+                    // Verde, no acento: tener plata a favor es un estado
+                    // bueno, igual que estar al dia. El acento es la marca
+                    // y las acciones, no un estado de cuenta. En "Mi
+                    // escuela" este mismo saldo ya se pintaba con `ok`.
+                    <span className="text-ok">{plata(r.aFavor)}</span>
+                  ) : (
+                    <span className="text-tenue">al día</span>
+                  )
+                }
+                bajoValor={r.debe > 0 ? 'debés' : r.aFavor > 0 ? 'a favor' : undefined}
+                alTocar={() => alElegir(r.ficha.id)}
+              />
+              );
+            })}
+          </div>
         )}
       </Marco>
+
+      {hojaAbierta && (
+        <MiHoja
+          titulo="Mi perfil"
+          yo={yo}
+          alEditar={() => { setHojaAbierta(false); setEditando(true); window.scrollTo(0, 0); }}
+          alCerrar={() => setHojaAbierta(false)}
+        />
+      )}
     </>
   );
 }

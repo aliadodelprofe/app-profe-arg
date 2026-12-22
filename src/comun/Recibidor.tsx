@@ -26,16 +26,11 @@ export function Recibidor({
   bajada,
   correo,
   derecha,
-  conMenu = false,
 }: {
   titulo: string;
   bajada?: string;
   correo: string;
   derecha?: ReactNode;
-  // En la computadora el menú de arriba ya trae el logo, y con el de acá eran
-  // dos uno abajo del otro. En el celular el menú va abajo y sin logo, así que
-  // ahí este hace falta.
-  conMenu?: boolean;
 }) {
   // La barra del navegador del celular, del mismo color que la franja.
   useLayoutEffect(() => {
@@ -50,14 +45,13 @@ export function Recibidor({
       <div className="absolute inset-x-0 bottom-1 top-0 overflow-hidden bg-acento">
         <Mosaico className="text-sobre-acento/[0.14]" />
       </div>
-      <div className={'relative mx-auto w-full max-w-2xl px-5 pt-6 ' + (conMenu ? 'sm:pt-20' : 'sm:pt-8')}>
-        <div className={'flex min-h-11 items-center justify-between gap-4' + (conMenu ? ' sm:hidden' : '')}>
+      <div className="relative mx-auto w-full max-w-2xl px-5 pt-6 sm:pt-8">
+        <div className="flex min-h-11 items-center justify-between gap-4">
           <Marca tam="grande" margen="ninguno" negativa />
           {derecha}
         </div>
         <h1
-          className={'text-balance text-5xl font-bold leading-[0.98] tracking-[-0.05em] text-sobre-acento sm:text-6xl mt-8'
-            + (conMenu ? ' sm:mt-0' : ' sm:mt-12')}
+          className="mt-8 text-balance text-5xl font-bold leading-[0.98] tracking-[-0.05em] text-sobre-acento sm:mt-12 sm:text-6xl"
         >
           {titulo}
         </h1>
@@ -113,7 +107,7 @@ export function Entrada({
         + (destacada ? 'bg-acento-suave' : 'bg-panel')
       }
     >
-      <Avatar nombre={nombre} foto={foto} tam="medio" />
+      <Avatar nombre={nombre} foto={foto} tam="medio" escuela />
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 text-lg font-bold leading-snug tracking-[-0.02em] text-tinta">
           {nombre}

@@ -77,7 +77,7 @@ function Tarjeta({
   return (
     <Panel>
       <div className="flex items-center gap-4">
-        <Avatar nombre={invitacion.escuela} tam="medio" />
+        <Avatar nombre={invitacion.escuela} tam="medio" escuela />
         <div className="min-w-0">
           <p className="text-xl font-bold leading-tight tracking-[-0.025em] text-tinta">{invitacion.escuela}</p>
           {invitacion.disciplina && (
