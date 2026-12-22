@@ -121,5 +121,9 @@ if (esComunidad) {
   // Acá sólo se ignora para dibujar esta pantalla.
   document.documentElement.dataset.tema = 'claro';
 
+  // La portada abre en petróleo: que la barra del navegador del celular siga
+  // ese color y no quede una franja de papel arriba.
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#23627d');
+
   import('./inicio/Inicio').then((m) => montar(m.default, true));
 }

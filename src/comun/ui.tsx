@@ -967,9 +967,13 @@ export function Confirmacion({
 export function Marca({
   tam = 'normal',
   margen = 'normal',
+  negativa = false,
 }: {
   tam?: 'chico' | 'normal' | 'grande';  // chico: la barra; grande: la portada
   margen?: 'normal' | 'ajustado' | 'ninguno';
+  // Sobre el petróleo: papel en vez de petróleo. Es la versión "negativo sobre
+  // el color de marca" de la propuesta de Astrid.
+  negativa?: boolean;
 } = {}) {
   const abajo = margen === 'ninguno' ? '' : margen === 'ajustado' ? 'mb-5 ' : 'mb-8 ';
   const cuadrado =
@@ -982,7 +986,8 @@ export function Marca({
           el CSS y no el SVG: así el mismo archivo sirve para la barra, para la
           portada y para el ícono del teléfono —que va sin esquinas, porque se
           las pone el sistema operativo— sin tener tres dibujos distintos. */}
-      <span className={cuadrado + ' flex items-center justify-center bg-acento text-sobre-acento'
+      <span className={cuadrado + ' flex items-center justify-center '
+        + (negativa ? 'bg-sobre-acento text-acento' : 'bg-acento text-sobre-acento')
         + (tam === 'chico' ? '' : ' shadow-apoyo')}>
         <Isotipo className={tam === 'chico' ? 'h-7 w-7' : tam === 'grande' ? 'h-10 w-10' : 'h-9 w-9'} />
       </span>
@@ -992,7 +997,7 @@ export function Marca({
 
           Va por alto y no por ancho porque el ancho lo decide el dibujo, y
           atarlo sería deformar la letra en el primer nombre más largo. */}
-      <Logotipo className={'w-auto text-acento '
+      <Logotipo className={'w-auto ' + (negativa ? 'text-sobre-acento ' : 'text-acento ')
         + (tam === 'chico' ? 'h-3.5' : tam === 'grande' ? 'h-[22px]' : 'h-[19px]')} />
     </div>
   );
@@ -1340,13 +1345,20 @@ export function Barritas({
         const encendida = elegida === undefined || d.clave === elegida;
         const barra = (
           <>
-            <div
-              className={'w-full rounded-t-[4px] transition-colors '
-                + (encendida
-                  ? 'bg-acento'
-                  : 'bg-linea group-hover:bg-acento/40')}
-              style={{ height: `${Math.max((d.valor / techo) * 100, d.valor > 0 ? 4 : 2)}%` }}
-            />
+            {/* La barra se mide contra su propia caja y no contra la columna
+                entera. Antes el porcentaje era del alto total, que incluye el
+                número del mes de abajo: todo lo que pasaba del 83% del máximo
+                no entraba, el navegador lo achicaba hasta el mismo tope, y un
+                mes de 163.000 se dibujaba igual de alto que uno de 186.000. */}
+            <span className="flex min-h-0 w-full flex-1 items-end">
+              <span
+                className={'block w-full rounded-t-[4px] transition-colors '
+                  + (encendida
+                    ? 'bg-acento'
+                    : 'bg-linea group-hover:bg-acento/40')}
+                style={{ height: `${Math.max((d.valor / techo) * 100, d.valor > 0 ? 4 : 2)}%` }}
+              />
+            </span>
             <span
               className={'text-[0.625rem] leading-none '
                 + (d.clave === elegida ? 'font-semibold text-tinta' : 'text-tenue')}
