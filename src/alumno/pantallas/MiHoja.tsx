@@ -5,8 +5,8 @@
 // la que estaba y encontrar el perfil del otro lado. Ahora está todo acá: quién sos,
 // tus escuelas para pasar de una a otra, el color de la app y la salida.
 //
-// Se llama "Mi perfil" y no "Mi cuenta", como la del profe, porque "Mi cuenta" es la
-// pestaña de la plata.
+// Se titula igual que el botón que la abre: lo que se tocó es lo que apareció. No dice
+// "Mi cuenta", como la del profe, porque así se llama la pestaña de la plata.
 // ============================================================================
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
@@ -16,6 +16,7 @@ import { Avatar, useCarga } from '../../comun/ui';
 import HojaDeCuenta, { Camino, Caminos } from '../../comun/HojaDeCuenta';
 
 export default function MiHoja({
+  titulo,
   yo,
   fichaActual,
   escuelas,
@@ -24,6 +25,7 @@ export default function MiHoja({
   alEditar,
   alCerrar,
 }: {
+  titulo: string;
   yo: MiFicha;
   fichaActual: string;
   escuelas: MiFicha[];       // vacío si cursa en una sola
@@ -41,7 +43,7 @@ export default function MiHoja({
 
   return (
     <HojaDeCuenta
-      titulo="Mi perfil"
+      titulo={titulo}
       alSalir={() => supabase.auth.signOut()}
       alCerrar={alCerrar}
       arriba={

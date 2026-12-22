@@ -49,6 +49,7 @@ export default function MiEscuela({
   // El perfil es de la persona: se lee de la misma ficha esté en la escuela que esté.
   const yo = laFichaQueMeRepresenta(fichas);
   const varias = fichas.length > 1;
+  const tituloDeLaHoja = varias ? 'Mis escuelas y mi perfil' : 'Mi perfil';
 
   // Van con la ficha y no con la escuela: ver abajo, en datos.ts, por que la
   // escuela sola no alcanza para decir "lo mio".
@@ -106,7 +107,7 @@ export default function MiEscuela({
             bajada={
               <DondeEstoy
                 nombre={varias ? null : queEnsena(ficha)}
-                accion={varias ? 'Mis escuelas y mi perfil' : 'Mi perfil'}
+                accion={tituloDeLaHoja}
                 alTocar={() => setHojaAbierta(true)}
               />
             }
@@ -158,6 +159,7 @@ export default function MiEscuela({
 
       {hojaAbierta && (
         <MiHoja
+          titulo={tituloDeLaHoja}
           yo={yo}
           fichaActual={ficha.id}
           escuelas={varias ? fichas : []}

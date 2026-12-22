@@ -1156,8 +1156,7 @@ function FormularioFechas({
 // parecía de otra app.
 //
 // Es un panel como los demás, con lo que la lista no puede decir: cuánto dura, la
-// dirección y los precios, que son lo más grande porque son lo que se viene a mirar
-// cuando un alumno pregunta.
+// dirección y los precios.
 // ----------------------------------------------------------------------------
 function FichaDelGrupo({
   grupo,
@@ -1213,13 +1212,17 @@ function FichaDelGrupo({
         </div>
 
         {precios.length > 0 ? (
-          <div className={'mt-5 grid gap-2.5 ' + (precios.length > 1 ? 'grid-cols-2' : '')}>
+          // Sin fondo: pintados de celeste se llevaban toda la tarjeta, y son un dato más.
+          <div
+            className={'mt-5 grid divide-x divide-linea border-y border-linea py-4 '
+              + (precios.length > 1 ? 'grid-cols-2' : '')}
+          >
             {precios.map((p) => (
-              <div key={p.como} className="rounded-xl bg-acento-suave px-4 py-3.5">
-                <p className="plata text-2xl font-bold leading-none tracking-[-0.035em] text-tinta">
+              <div key={p.como} className="pl-5 first:pl-0">
+                <p className="plata text-xl font-bold leading-tight tracking-[-0.025em] text-tinta">
                   {plata(p.monto)}
                 </p>
-                <p className="mt-1.5 text-sm leading-none text-tenue">{p.como}</p>
+                <p className="text-sm leading-snug text-tenue">{p.como}</p>
               </div>
             ))}
           </div>
@@ -1231,7 +1234,7 @@ function FichaDelGrupo({
 
         {/* En una particular el cupo es la gente que hay: decirlo no agrega nada. */}
         {grupo.capacity !== null && grupo.format !== 'private' && anotados !== null && (
-          <div className="mt-5">
+          <div className="mt-4">
             <Avance
               va={`${anotados} de ${grupo.capacity} lugares ocupados`}
               listo={anotados >= grupo.capacity ? 'Completo' : null}
