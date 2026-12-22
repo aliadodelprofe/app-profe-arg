@@ -19,6 +19,7 @@
 // iconos del teléfono, así que la marca de adentro de la app y la del ícono
 // son la misma imagen y no dos parecidas.
 // ============================================================================
+import { useId } from 'react';
 
 const TRAZADO = 'M4630.25 5426.55l-342.49 0c-187.7,0 -330.93,-50.34 -428.06,-151.05 -61.96,-64.76 -104.68,-147.92 -127.08,-248.34 -38.86,73.11 -89.78,143.35 -152.85,209.49 -70.8,75.09 -161.33,136.02 -270.87,184.61 -109.44,48.59 -243.64,72.43 -402.53,72.43 -166.31,0 -318.58,-30.91 -458.55,-94.51 -139.95,-62.73 -251.92,-156.36 -336.71,-280.9 -83.97,-123.67 -126.78,-279.14 -126.78,-465.52 0,-200.51 54.35,-370.11 162.19,-509.69 107.84,-139.55 264.27,-246.43 470.07,-319.76 205.82,-73.31 454.41,-109.53 745.06,-109.53l323.44 0 0.05 -90.98c0,-184.6 -31.28,-322.42 -93.81,-412.53 -63.43,-90.98 -167.15,-136.02 -311.22,-136.02 -138.3,0 -244.47,38.87 -317.77,117.49 -72.43,78.61 -117.7,190.79 -133.36,335.67l-642.73 -118.53c-79.97,-15.43 -91.24,-29.95 -77.51,-80.05 32.13,-127.59 91.32,-250.8 173.62,-357.05 97.13,-124.54 232.16,-224.37 404.22,-298.55 172.05,-74.23 383.62,-111.3 633.9,-111.3 230.48,0 424.77,38.85 583.65,117.47 159.71,78.62 280.71,205.82 363.06,381.58 83.17,175.81 124.31,411.64 124.31,706.68l0 949.59c0,59.18 8.25,98.06 23.04,116.59 13.41,16.65 35.41,25.88 55.21,18.87l34.71 -12.31c49.09,-12.6 124.28,-35.54 124.28,51.57l1.51 534.58zm-945.1 -4245.58l94.8 576.89 -751.11 244.75c-51.87,16.88 -113.68,42.75 -127.57,-41.87l-66.64 -405.69 705.45 -404.72c51.4,-23.94 129.45,-64.55 145.07,30.64z';
 
@@ -31,6 +32,45 @@ export function Isotipo({ className }: { className?: string }) {
       aria-hidden="true"
     >
       <path d={TRAZADO} />
+    </svg>
+  );
+}
+
+// ----------------------------------------------------------------------------
+// EL MOSAICO
+//
+// La misma á, chiquita y repetida, como la guarda de un papel de regalo. Llena
+// a su contenedor, que tiene que ser `relative`.
+//
+// Va corrida de a media en cada fila: en grilla recta se lee como una planilla.
+//
+// SE ENCIENDE DE IZQUIERDA A DERECHA, en diagonal. Del lado donde empieza a
+// leerse el texto casi no está; del otro, donde no molesta a nadie, se ve. El
+// degradé es una máscara sobre todo el paño y no una opacidad por letra: así
+// el dibujo se carga una sola vez, sean cien letras o mil.
+// ----------------------------------------------------------------------------
+const PASO = 64;
+const DEGRADE = 'linear-gradient(to bottom right, rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.3) 50%, #000)';
+
+export function Mosaico({ className = '' }: { className?: string }) {
+  const id = 'mosaico-' + useId().replace(/[^a-zA-Z0-9]/g, '');
+  const medio = PASO / 2;
+  const escala = medio / 7287.98;
+  const letra = (x: number, y: number) =>
+    `translate(${x} ${y}) scale(${escala}) translate(336.7 336.7)`;
+  return (
+    <svg
+      aria-hidden="true"
+      className={'pointer-events-none absolute h-full w-full ' + className}
+      style={{ maskImage: DEGRADE, WebkitMaskImage: DEGRADE }}
+    >
+      <defs>
+        <pattern id={id} width={PASO} height={PASO} patternUnits="userSpaceOnUse">
+          <path d={TRAZADO} fill="currentColor" transform={letra(0, 0)} />
+          <path d={TRAZADO} fill="currentColor" transform={letra(medio, medio)} />
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill={`url(#${id})`} />
     </svg>
   );
 }

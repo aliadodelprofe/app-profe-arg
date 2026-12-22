@@ -24,7 +24,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Boton, Marca, Onda } from '../comun/ui';
-import { Isotipo } from '../comun/Isotipo';
+import { Mosaico } from '../comun/Isotipo';
 import { Logotipo } from '../comun/Logotipo';
 import { Recorrido } from './Recorrido';
 import type { Punto } from './Recorrido';
@@ -307,9 +307,7 @@ export default function Inicio() {
 
       {/* ---------------------------------------------- 1. EL ENCABEZADO */}
       <section className="relative overflow-hidden bg-acento">
-        {/* La á, enorme y apenas más clara que el fondo. Es el dibujo de
-            Astrid sin tocar, usado como textura. */}
-        <Isotipo className="pointer-events-none absolute -right-[22rem] -top-[14rem] h-[64rem] w-[64rem] text-sobre-acento/[0.06] sm:-right-[12rem]" />
+        <Mosaico className="inset-0 text-sobre-acento/30" />
 
         <div className="relative mx-auto w-full max-w-6xl px-5 pt-7">
           <div className="flex items-center justify-between gap-4">
@@ -445,8 +443,14 @@ export default function Inicio() {
       <Onda desde="var(--color-fondo)" hasta="var(--color-acento)" alto="h-14 sm:h-20" />
 
       {/* ------------------------------------------------------ 5. EL CIERRE */}
-      <section className="bg-acento">
-        <div className="mx-auto w-full max-w-3xl px-5 pb-14 pt-12 text-center">
+      <section className="relative bg-acento">
+        {/* Arranca más arriba que la sección, para meterse en la onda. Sobre el
+            papel no se ve porque las letras son de ese mismo color, así que
+            las recorta la curva y no una línea recta. */}
+        <div className="pointer-events-none absolute inset-x-0 -top-14 bottom-0 sm:-top-20">
+          <Mosaico className="inset-0 text-sobre-acento/30" />
+        </div>
+        <div className="relative mx-auto w-full max-w-3xl px-5 pb-14 pt-12 text-center">
           <Aparece>
             <h2 className="text-balance text-5xl font-bold leading-[1] tracking-[-0.045em] text-sobre-acento sm:text-7xl">
               Probala con un grupo.
@@ -462,7 +466,7 @@ export default function Inicio() {
           {/* El logotipo y no el nombre escrito: es lo último que se ve. */}
           <div className="mt-20 flex flex-col items-center gap-2.5">
             <Logotipo className="h-6 w-auto text-sobre-acento" />
-            <p className="text-sm text-sobre-acento/75">hecho en Buenos Aires</p>
+            <p className="text-sm text-sobre-acento/90">hecho en Buenos Aires</p>
           </div>
         </div>
       </section>
