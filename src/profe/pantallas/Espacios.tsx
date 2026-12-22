@@ -13,7 +13,7 @@ import type { FormEvent } from 'react';
 import { crearEspacio, soyAlumnoDeAlguien } from '../datos';
 import type { Espacio } from '../datos';
 import {
-  Marco, Encabezado, Aviso, Vacio, useCarga,
+  Marco, Encabezado, Aviso, Vacio, Cargando, useCarga,
   Campo, Texto, Boton, BotonSecundario, Lista, Fila, Marca,
 } from '../../comun/ui';
 import Salir from './Salir';
@@ -49,7 +49,7 @@ export default function Espacios({
         <Encabezado titulo="App del profesor" bajada={email} derecha={<Salir />} />
 
         {alumno.error && <Aviso>{alumno.error}</Aviso>}
-        {alumno.datos === null && !alumno.error && <Vacio>Cargando…</Vacio>}
+        {alumno.datos === null && !alumno.error && <Cargando />}
 
         {alumno.datos === true && !creando && (
           <>

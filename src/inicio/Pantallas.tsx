@@ -23,11 +23,11 @@
 // ============================================================================
 import type { ReactNode } from 'react';
 import {
-  Avatar, Barritas, Boton, BotonSecundario, ChipFecha, CopiarDato, Dato,
+  Avatar, Barritas, Boton, BotonSecundario, ChipFecha, CopiarDato, Dato, Destacada,
   EnEspera, Etiqueta, Fila, Indicador, Lista, Medidor, Segmentos,
 } from '../comun/ui';
 import {
-  fecha, hoyISO, mesDe, mesEnPalabras, NOMBRE_MES, plata, sumarDias,
+  diaSemana, fecha, hoyISO, mesDe, mesEnPalabras, NOMBRE_MES, plata, sumarDias,
 } from '../comun/fechas';
 
 const DEL_PROFE = 'Yoga con Vale';
@@ -98,17 +98,11 @@ const Corte = ({ children }: { children: ReactNode }) => (
 export function PantallaHoy() {
   return (
     <Telefono escuela={DEL_PROFE} titulo="Hoy">
-      <Lista>
-        <Fila
-          titulo="Yoga principiantes"
-          detalle="hoy · 19:00 · Sala Norte"
-          valor={
-            <span className="rounded-full bg-acento px-3.5 py-1.5 text-sm font-medium text-sobre-acento">
-              Asistencia
-            </span>
-          }
-        />
-      </Lista>
+      <Destacada
+        etiqueta="Tu clase de hoy" acotacion={fecha(hoy)}
+        titulo="Yoga principiantes" detalle="19:00 · Sala Norte"
+        accion={{ texto: 'Tomar asistencia', alTocar: nada }}
+      />
       <Corte>Te están esperando</Corte>
       <Dato valor={plata(24000)} al="2 transferencias declaradas" tono="espera" alTocar={nada} />
       <Corte>Quién te debe</Corte>
@@ -305,12 +299,12 @@ export function PantallaProxima() {
   const [, m, d] = dia(2).split('-').map(Number);
   return (
     <Telefono escuela={DEL_ALUMNO}>
-      <div className="mb-5 rounded-2xl border border-acento/25 bg-acento-suave px-5 py-4">
-        <p className="text-xs uppercase tracking-wide text-acento">Tu próxima clase</p>
-        <p className="mt-1 text-xl font-semibold tracking-tight text-tinta">
-          {d} de {NOMBRE_MES[m - 1]} · 18:30
-        </p>
-        <p className="mt-0.5 truncate text-sm text-tenue">Guitarra · Inicial · Estudio Sur</p>
+      <div className="mb-5">
+        <Destacada
+          etiqueta="Tu próxima clase"
+          titulo={`${diaSemana(dia(2))} ${d} de ${NOMBRE_MES[m - 1]}`}
+          detalle="18:30 · Guitarra · Inicial · Estudio Sur"
+        />
       </div>
       <Solapas cual="proximas" />
       <Lista>

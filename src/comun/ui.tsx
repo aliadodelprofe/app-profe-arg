@@ -3,7 +3,7 @@
 // ============================================================================
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Isotipo } from './Isotipo';
+import { Isotipo, Tilde } from './Isotipo';
 import { Logotipo } from './Logotipo';
 import { guardarTema, temaGuardado } from './tema';
 import type { Tema } from './tema';
@@ -260,10 +260,13 @@ export function Portada({
       {/* Con tope: en la portada de entrada el corte ocupa lo que pida el
           ancho, pero acá es una pantalla de trabajo y en un monitor se comería
           lo primero que hay que ver. */}
-      <Corte
-        forma="termina" desde="var(--color-panel)" hasta="var(--color-fondo)"
-        alto="h-[10.42vw] max-h-16"
-      />
+      {/* Un píxel más arriba, para que no quede una rayita entre las dos. */}
+      <div className="relative -mt-px">
+        <Corte
+          forma="termina" desde="var(--color-panel)" hasta="var(--color-fondo)"
+          alto="h-[10.42vw] max-h-16"
+        />
+      </div>
     </div>
   );
 }
@@ -463,12 +466,100 @@ export function EnEspera({
 }
 
 // ----------------------------------------------------------------------------
+// LAS ESQUINAS DEL TILDE
+//
+// Dos redondas y dos casi filosas, cruzadas: arriba a la derecha y abajo a la
+// izquierda, como el tilde de la á. Es la firma de la marca adentro de la app.
+//
+// Se usa en lo que la pantalla quiere que mires primero y en nada más. Si la
+// llevaran todas las cajas, dejaría de señalar algo.
+//
+// Y ES LA FORMA, NO EL LOGO. Adentro de una escuela manda la escuela (ver el
+// pie de marca): el mosaico de letras se queda en la portada y en la puerta.
+// ----------------------------------------------------------------------------
+const esquinasTilde = 'rounded-tl-lg rounded-br-lg rounded-tr-[2.25rem] rounded-bl-[2.25rem]';
+
+// ----------------------------------------------------------------------------
+// LO DESTACADO
+//
+// Lo que esta persona vino a ver: la clase de hoy para el profe, la próxima
+// para el alumno. Una por pantalla.
+//
+// Era una caja celeste clarita, del mismo color que cualquier aviso, y se leía
+// como uno. El petróleo lleno la separa sin tener que agrandarla.
+//
+// O se toca entera (`alTocar`) o trae su botón (`accion`), nunca las dos: un
+// botón adentro de otro botón no se sabe cuál de los dos responde.
+// ----------------------------------------------------------------------------
+export function Destacada({
+  etiqueta,
+  acotacion,
+  titulo,
+  detalle,
+  accion,
+  alTocar,
+}: {
+  etiqueta: string;
+  acotacion?: string;
+  titulo: ReactNode;
+  detalle?: ReactNode;
+  accion?: { texto: string; alTocar: () => void };
+  alTocar?: () => void;
+}) {
+  const clase =
+    'anim-aparecer relative block w-full overflow-hidden bg-acento px-6 pb-6 pt-5 text-left '
+    + 'text-sobre-acento shadow-flota ' + esquinasTilde;
+  const cuerpo = (
+    <>
+      <Tilde className="pointer-events-none absolute -right-10 -top-8 h-48 w-auto text-sobre-acento/10" />
+      <span className="relative block">
+        <span className="flex items-baseline justify-between gap-3 text-[0.9375rem] font-medium text-sobre-acento/85">
+          <span>{etiqueta}</span>
+          {acotacion && <span className="shrink-0 pr-3">{acotacion}</span>}
+        </span>
+        <span className="mt-2 block text-balance pr-6 text-[1.75rem] font-bold leading-[1.1] tracking-[-0.03em] first-letter:uppercase">
+          {titulo}
+        </span>
+        {detalle && (
+          <span className="mt-2 block leading-snug text-sobre-acento/85">{detalle}</span>
+        )}
+      </span>
+    </>
+  );
+
+  if (alTocar) {
+    return (
+      <button type="button" onClick={alTocar} className={clase + ' transition active:scale-[0.99]'}>
+        {cuerpo}
+      </button>
+    );
+  }
+  return (
+    <div className={clase}>
+      {cuerpo}
+      {accion && (
+        <button
+          type="button"
+          onClick={accion.alTocar}
+          className="relative mt-5 inline-flex min-h-12 items-center rounded-xl bg-sobre-acento px-5 font-semibold text-acento transition active:scale-[0.97]"
+        >
+          {accion.texto}
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ----------------------------------------------------------------------------
 // EL VACÍO
 //
 // Antes era una frase gris suelta en el medio de la nada, que es como se ve
 // una app rota. Un vacío bien hecho hace tres cosas: ocupa el lugar donde iba
 // el contenido —así la pantalla no se desinfla—, dice en una línea por qué no
 // hay nada, y ofrece la salida si la hay.
+//
+// El dibujo es el tilde solo, sin su letra: algo que está esperando lo que le
+// falta. Antes era un círculo con una raya, el ícono genérico de "nada".
 // ----------------------------------------------------------------------------
 export function Vacio({
   children,
@@ -483,34 +574,28 @@ export function Vacio({
   pasos?: [string, string][];
 }) {
   // Sin recuadro punteado. El recuadro decía "acá iba una caja que no está",
-  // que es describir el hueco en vez de llenarlo. El aire y el ícono alcanzan.
+  // que es describir el hueco en vez de llenarlo. El aire y el dibujo alcanzan.
   return (
-    <div className="anim-aparecer flex flex-col items-center gap-3 px-6 py-12 text-center">
-      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-acento-suave text-acento">
-        <svg
-          viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
-          aria-hidden="true" className="h-5 w-5"
-        >
-          <circle cx="12" cy="12" r="9" />
-          <path d="M8.5 13.5h7" strokeLinecap="round" />
-        </svg>
-      </span>
-      <p className="max-w-sm text-sm leading-relaxed text-tenue">{children}</p>
+    <div className="anim-aparecer flex flex-col items-center gap-4 px-2 py-12 text-center">
+      <Tilde className="h-14 w-auto text-acento" />
+      <p className="max-w-sm text-pretty leading-relaxed text-tenue">{children}</p>
 
+      {/* Los pasos, iguales a los de la portada: números adentro del tilde y
+          unidos por una línea, porque van en orden. */}
       {pasos && pasos.length > 0 && (
-        <ol className="mt-2 flex w-full max-w-sm flex-col gap-2 text-left">
+        <ol className={'mt-2 w-full max-w-sm bg-panel px-6 pb-6 pt-7 text-left shadow-apoyo ' + esquinasTilde}>
           {pasos.map(([titulo, bajada], i) => (
-            <li
-              key={titulo}
-              className="anim-entrar flex items-center gap-3.5 rounded-2xl bg-panel p-4 shadow-apoyo"
-              style={{ animationDelay: `${i * 90}ms` }}
-            >
-              <span className="plata flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-acento-suave text-sm font-bold text-acento">
-                {i + 1}
+            <li key={titulo} className="relative flex gap-4 pb-6 last:pb-0">
+              {i < pasos.length - 1 && (
+                <span aria-hidden="true" className="absolute bottom-0 left-5 top-10 w-0.5 -translate-x-1/2 bg-acento/20" />
+              )}
+              <span className="relative flex h-10 w-10 shrink-0 items-center justify-center">
+                <Tilde className="absolute inset-0 h-full w-full text-acento" />
+                <span className="plata relative font-bold text-sobre-acento">{i + 1}</span>
               </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold leading-snug text-tinta">{titulo}</span>
-                <span className="block text-xs leading-snug text-tenue">{bajada}</span>
+              <span className="min-w-0 pt-1">
+                <span className="block font-semibold leading-snug text-tinta">{titulo}</span>
+                <span className="mt-0.5 block text-sm leading-snug text-tenue">{bajada}</span>
               </span>
             </li>
           ))}
@@ -518,6 +603,25 @@ export function Vacio({
       )}
 
       {accion}
+    </div>
+  );
+}
+
+// ----------------------------------------------------------------------------
+// MIENTRAS CARGA
+//
+// "Cargando…" usaba el mismo componente que "acá no hay nada", con el mismo
+// ícono quieto. Son lo contrario: uno dice que esperes y el otro que no hay
+// qué esperar. Acá el tilde late.
+//
+// Es para cuando todavía no se sabe qué pantalla viene. Si ya se sabe que viene
+// una lista, va el Esqueleto.
+// ----------------------------------------------------------------------------
+export function Cargando({ children = 'Cargando…' }: { children?: ReactNode }) {
+  return (
+    <div role="status" className="flex flex-col items-center gap-4 px-6 py-16 text-center">
+      <Tilde className="anim-latir h-14 w-auto text-acento" />
+      <p className="text-tenue">{children}</p>
     </div>
   );
 }
@@ -592,23 +696,36 @@ export function Desplegable({
 // que te deben cuatrocientos mil pesos. El acento lleno es lo que la distingue
 // sin tener que leer.
 //
-// Se usa POCO a propósito. Es la única superficie de color pleno de toda la
-// app: si apareciera en tres lugares, dejaría de significar nada.
+// UNA SOLA SUPERFICIE DE COLOR PLENO POR PANTALLA. Comparte el petróleo con lo
+// destacado, y si las dos caen juntas —la clase de hoy arriba y "Al día" abajo—
+// ninguna gana. Ahí esta va en `suave`: la noticia sigue siendo buena, pero lo
+// que hay que mirar primero es la clase.
 // ============================================================================
 export function Celebracion({
   titulo,
+  suave = false,
   children,
 }: {
   titulo: string;
+  suave?: boolean;
   children?: ReactNode;
 }) {
   return (
-    <div className="anim-entrar rounded-3xl bg-acento px-6 py-8 text-center shadow-flota">
-      <p className="text-2xl font-bold leading-tight tracking-[-0.02em] text-sobre-acento">
+    <div
+      className={'anim-entrar px-6 py-8 text-center ' + esquinasTilde
+        + (suave ? ' bg-acento-suave' : ' bg-acento shadow-flota')}
+    >
+      <p
+        className={'text-2xl font-bold leading-tight tracking-[-0.02em] '
+          + (suave ? 'text-acento' : 'text-sobre-acento')}
+      >
         {titulo}
       </p>
       {children && (
-        <p className="mx-auto mt-2 max-w-xs text-[0.9375rem] leading-snug text-sobre-acento/80">
+        <p
+          className={'mx-auto mt-2 max-w-xs text-[0.9375rem] leading-snug '
+            + (suave ? 'text-tenue' : 'text-sobre-acento/85')}
+        >
           {children}
         </p>
       )}

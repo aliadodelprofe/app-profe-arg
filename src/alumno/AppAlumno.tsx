@@ -14,7 +14,7 @@ import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { invitacionesPendientes, misFichas, resumenDeMisEscuelas, sincronizarMiCorreo } from './datos';
 import type { MiFicha, Invitacion, ResumenEscuela } from './datos';
-import { Marco, Encabezado, Vacio, Aviso } from '../comun/ui';
+import { Marco, Encabezado, Vacio, Cargando, Aviso } from '../comun/ui';
 import Entrar from './pantallas/Entrar';
 import MiEscuela from './pantallas/MiEscuela';
 import MisEscuelas from './pantallas/MisEscuelas';
@@ -34,7 +34,7 @@ export default function AppAlumno() {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  if (cargando) return <Marco sinPie><Vacio>Cargando…</Vacio></Marco>;
+  if (cargando) return <Marco sinPie><Cargando /></Marco>;
   if (!sesion) return <Entrar />;
   return <Adentro key={sesion.user.id} sesion={sesion} />;
 }
@@ -92,7 +92,7 @@ function Adentro({ sesion }: { sesion: Session }) {
     );
   }
 
-  if (!fichas) return <Marco sinPie><Vacio>Cargando…</Vacio></Marco>;
+  if (!fichas) return <Marco sinPie><Cargando /></Marco>;
 
   // Las invitaciones van primero: hasta contestarlas no hay mucho más que
   // hacer, y son una decisión, no un aviso.

@@ -22,7 +22,7 @@ import type {
   AlumnoDelGrupo,
 } from '../datos';
 import {
-  Marco, Aviso, Vacio, useCarga, Campo, Texto, Selector, Area, Opciones,
+  Marco, Aviso, Vacio, Cargando, useCarga, Campo, Texto, Selector, Area, Opciones,
   Boton, BotonSecundario, BarraAccion,
   Titulo, Etiqueta, Segmentos, Lista, Fila, Hoja, Esqueleto, ChipFecha, CorteDeMes,
 } from '../../comun/ui';
@@ -1632,7 +1632,7 @@ function FormularioFicha({
   }
 
   if (ficha.error) return <Aviso>{ficha.error}</Aviso>;
-  if (nombre === null) return <Vacio>Buscando…</Vacio>;
+  if (nombre === null) return <Cargando>Buscando…</Cargando>;
 
   const yaEntro = ficha.datos?.user_id != null;
 

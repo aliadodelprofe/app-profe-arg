@@ -22,8 +22,26 @@ import {
 } from '../datos';
 import type { Espacio, ClaseDelEspacio } from '../datos';
 import {
-  Marco, Portada, Aviso, Vacio, Seccion, Dato, Celebracion, Lista, Fila, useCarga, DondeEstoy,
+  Marco, Portada, Aviso, Vacio, Cargando, Seccion, Dato, Celebracion, Destacada, Lista, Fila,
+  useCarga, DondeEstoy,
 } from '../../comun/ui';
+
+// La que toca ahora: la primera de hoy que todavía no terminó. Un profe con tres
+// clases abre la app antes de la tercera, y destacarle la primera sería mostrarle
+// algo que ya pasó. Sin duración cargada se cuenta una hora. Si terminaron todas
+// queda la última, que es a la que le puede faltar la asistencia.
+function laDeAhora(clases: ClaseDelEspacio[]): ClaseDelEspacio | null {
+  const f = new Date();
+  const ahora = f.getHours() * 60 + f.getMinutes();
+  return clases.find((c) => {
+    if (!c.start_time) return true;
+    const [h, m] = c.start_time.split(':').map(Number);
+    return h * 60 + m + (c.duration_min ?? 60) > ahora;
+  }) ?? clases[clases.length - 1] ?? null;
+}
+
+const lugarYHora = (c: ClaseDelEspacio) =>
+  [c.start_time?.slice(0, 5), c.venue].filter(Boolean).join(' · ');
 
 export default function Hoy({
   espacio,
@@ -50,6 +68,9 @@ export default function Hoy({
   const proximas = (clases.datos ?? []).filter((c) => c.status === 'scheduled');
   const deHoy = proximas.filter((c) => c.date === hoy);
   const siguientes = proximas.filter((c) => c.date > hoy).slice(0, 3);
+  // Una arriba, destacada, y el resto en la lista de abajo.
+  const destacada = laDeAhora(deHoy) ?? siguientes[0] ?? null;
+  const resto = (deHoy.length > 0 ? deHoy : siguientes).filter((c) => c.id !== destacada?.id);
 
   const deudores = (deudas.datos ?? []).filter((f) => f.saldo > 0);
   const totalDeuda = deudores.reduce((s, f) => s + f.saldo, 0);
@@ -75,16 +96,12 @@ export default function Hoy({
       }
     >
       {error && <div className="mt-4"><Aviso>{error}</Aviso></div>}
-      {cargando && !error && <div className="mt-4"><Vacio>Buscando…</Vacio></div>}
+      {cargando && !error && <div className="mt-4"><Cargando>Buscando…</Cargando></div>}
 
       {!cargando && !error && (
         <>
           {/* ------------------------------------------------- la clase que viene */}
-          <Seccion primera acotacion={deHoy.length > 0 ? fecha(hoy) : undefined}>
-            {deHoy.length > 0 ? 'Tu clase de hoy' : 'Lo que viene'}
-          </Seccion>
-
-          {deHoy.length === 0 && siguientes.length === 0 && (
+          {!destacada && (
             <Vacio
               pasos={[
                 ['Creá un grupo', 'Con su día y su hora.'],
@@ -96,28 +113,41 @@ export default function Hoy({
             </Vacio>
           )}
 
-          {(deHoy.length > 0 ? deHoy : siguientes).length > 0 && (
-            <Lista>
-              {(deHoy.length > 0 ? deHoy : siguientes).map((c) => (
-                <Fila
-                  key={c.id}
-                  titulo={c.grupo?.name ?? 'Clase'}
-                  detalle={
-                    (c.date === hoy ? 'hoy' : fecha(c.date))
-                    + (c.start_time ? ` · ${c.start_time.slice(0, 5)}` : '')
-                    + (c.venue ? ` · ${c.venue}` : '')
-                  }
-                  valor={c.date === hoy ? (
-                    <button
-                      onClick={() => alTomarAsistencia(c)}
-                      className="shrink-0 rounded-full bg-acento px-3.5 py-1.5 text-sm font-medium text-sobre-acento transition active:scale-95"
-                    >
-                      Asistencia
-                    </button>
-                  ) : undefined}
-                />
-              ))}
-            </Lista>
+          {destacada && (
+            <div className="mt-2">
+              <Destacada
+                etiqueta={destacada.date === hoy ? 'Tu clase de hoy' : 'Tu próxima clase'}
+                acotacion={fecha(destacada.date)}
+                titulo={destacada.grupo?.name ?? 'Clase'}
+                detalle={lugarYHora(destacada) || undefined}
+                accion={destacada.date === hoy
+                  ? { texto: 'Tomar asistencia', alTocar: () => alTomarAsistencia(destacada) }
+                  : undefined}
+              />
+            </div>
+          )}
+
+          {resto.length > 0 && (
+            <>
+              <Seccion primera>{deHoy.length > 0 ? 'También hoy' : 'Después'}</Seccion>
+              <Lista>
+                {resto.map((c) => (
+                  <Fila
+                    key={c.id}
+                    titulo={c.grupo?.name ?? 'Clase'}
+                    detalle={[c.date === hoy ? null : fecha(c.date), lugarYHora(c)].filter(Boolean).join(' · ')}
+                    valor={c.date === hoy ? (
+                      <button
+                        onClick={() => alTomarAsistencia(c)}
+                        className="shrink-0 rounded-full bg-acento-suave px-3.5 py-1.5 text-sm font-semibold text-acento transition active:scale-95"
+                      >
+                        Asistencia
+                      </button>
+                    ) : undefined}
+                  />
+                ))}
+              </Lista>
+            </>
           )}
 
           {/* ------------------------------------------------ lo que espera decisión */}
@@ -152,7 +182,7 @@ export default function Hoy({
           {porConfirmar.length === 0 && deudores.length === 0 && (
             <>
               <Seccion>La plata</Seccion>
-              <Celebracion titulo="Al día">
+              <Celebracion titulo="Al día" suave={destacada !== null}>
                 Nadie te debe y no hay nada esperando que confirmes.
               </Celebracion>
             </>

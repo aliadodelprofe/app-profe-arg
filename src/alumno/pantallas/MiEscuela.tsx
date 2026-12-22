@@ -19,7 +19,7 @@ import type {
 import type { Pestana } from '../../comun/ui';
 import { fecha, diaLocal, plata, hoyISO, linkMapaDe, mesDeCorte, porMes } from '../formato';
 import {
-  Marco, Aviso, Vacio, useCarga, Campo, Texto, Boton, BotonSecundario,
+  Marco, Aviso, Vacio, Destacada, useCarga, Campo, Texto, Boton, BotonSecundario,
   Titulo, Seccion, Navegacion, IconoClases, IconoCobros, IconoResumen, Hoja, Esqueleto, Avatar, Portada,
   Lista, Fila, Segmentos, ChipFecha, Etiqueta, CorteDeMes, Dato, CopiarDato, BarraAccion,
   Celebracion, Desplegable, EnEspera,
@@ -813,23 +813,26 @@ function MisClases({
   return (
     <>
       {proxima && (
-        <button
-          onClick={() => setAbierta(proxima)}
-          className="anim-aparecer mb-5 w-full rounded-2xl border border-acento/25 bg-acento-suave px-5 py-4 text-left transition active:scale-[0.99]"
-        >
-          <p className="text-xs uppercase tracking-wide text-acento">Tu próxima clase</p>
-          <p className="mt-1 text-xl font-semibold tracking-tight text-tinta">
-            {diaLargo(proxima.date)}
-            {proxima.start_time ? ` · ${proxima.start_time.slice(0, 5)}` : ''}
-          </p>
-          <p className="mt-0.5 truncate text-sm text-tenue">
-            {/* De qué es, adelante del nombre del grupo: en una escuela que
-                da bachata y salsa, "Regulares martes" no dice a cuál vas. */}
-            {[proxima.grupo?.disciplina?.name, proxima.grupo?.name ?? 'Clase', lugarDe(proxima)]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-        </button>
+        <div className="mb-6">
+          <Destacada
+            etiqueta="Tu próxima clase"
+            acotacion={proxima.date === hoy ? 'hoy' : undefined}
+            titulo={diaLargo(proxima.date)}
+            // La hora primero, y de qué es adelante del nombre del grupo: en una escuela que da
+            // bachata y salsa, "Regulares martes" no dice a cuál vas.
+            detalle={
+              [
+                proxima.start_time?.slice(0, 5),
+                proxima.grupo?.disciplina?.name,
+                proxima.grupo?.name ?? 'Clase',
+                lugarDe(proxima),
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            }
+            alTocar={() => setAbierta(proxima)}
+          />
+        </div>
       )}
 
       <Segmentos<Cual>

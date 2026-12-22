@@ -1838,12 +1838,19 @@ texto fijo solo pasaría corriendo la prueba en Argentina.
       que haría falta pedirle al alumno que elija el cargo. Es un cambio de producto, no de
       diseño. Decidir si amerita
 - [x] Nombre definitivo — Tadán, presentado en INPI el 14/11/2026 en las clases 9, 42 y 41
-- [ ] Logo: Astrid entregó la ronda 1 en diciembre de 2026 (logotipo, isotipo y paleta).
-      Faltan los archivos de producción: los SVG y los diez PNG de `public/`
-- [ ] `index.html`, `public/manifest.json` y los iconos de `public/` siguen siendo los de la
-      app de la comunidad: título "Bachata Influence", og:image apuntando a
-      tabachata-academy.com y el ícono de TA Bachata. El `<title>` lo corrige `main.tsx` en
-      caliente, los archivos estáticos no. Se arregla cuando lleguen los archivos de Astrid
+- [x] Logo, isotipo, favicon, íconos de `public/` e `index.html` — instalados en diciembre de 2026
+      con los archivos de Astrid. Falta la tipografía y el logotipo vertical
+- [ ] **La pantalla de Google dice "Ir a umyqsvbctvalfivyfjas.supabase.co"** y da desconfianza
+      (visto el 22/12/2026). Google muestra el dominio hasta que verifica la marca; después
+      aparecen el nombre y el logo. Para pedir la verificación hacen falta, en este orden:
+      1. la landing publicada en tadan.app, con el dominio verificado en Google Search Console;
+      2. una página de política de privacidad en ese mismo dominio, enlazada desde la landing,
+         que diga qué se hace con los datos de Google;
+      3. cargar nombre, logo y esas direcciones en Google Auth Platform → Branding.
+
+      Plan B si se traba: dominio propio en Supabase (`auth.tadan.app`), USD 10 por mes más un
+      plan pago, y agregar la dirección nueva de callback en Google. Hay quienes reportan que la
+      verificación se traba justamente por el dominio de Supabase
 - [ ] Cambiar la contraseña del admin en la app vieja (hoy es `admin`, en texto plano)
 - [ ] No tocar el proyecto Supabase `axzyhjprterixsgqhddv` — sirve los videos de la app en producción
 - [ ] La app vieja tiene `firestore.rules` con `allow read, write: if true` (base abierta). Se resuelve solo con la migración a Supabase

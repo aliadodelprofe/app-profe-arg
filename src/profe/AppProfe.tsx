@@ -18,7 +18,7 @@ import { supabase } from '../lib/supabase';
 import { traerEspacios } from './datos';
 import type { Espacio, Grupo, Clase } from './datos';
 import {
-  Marco, Vacio, Aviso, useCarga,
+  Marco, Cargando, Aviso, useCarga,
   Navegacion, IconoHoy, IconoGrupos, IconoCobros, IconoResumen, IconoEscuela,
 } from '../comun/ui';
 import Ingreso from './pantallas/Ingreso';
@@ -44,7 +44,7 @@ export default function AppProfe() {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  if (cargando) return <Marco sinPie><Vacio>Cargando…</Vacio></Marco>;
+  if (cargando) return <Marco sinPie><Cargando /></Marco>;
   if (!sesion) return <Ingreso />;
 
   // La clave fuerza a rearmar todo cuando cambia el usuario: nunca hay que
@@ -94,7 +94,7 @@ function Adentro({ sesion }: { sesion: Session }) {
   const unico = espacios.datos?.length === 1;
 
   if (espacios.error) return <Marco sinPie><Aviso>{espacios.error}</Aviso></Marco>;
-  if (!vista) return <Marco sinPie><Vacio>Cargando…</Vacio></Marco>;
+  if (!vista) return <Marco sinPie><Cargando /></Marco>;
 
   if (vista.pantalla === 'espacios') {
     return (

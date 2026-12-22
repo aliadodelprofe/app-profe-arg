@@ -21,7 +21,7 @@ import type {
 } from '../datos';
 
 type Cuenta = { saldo: number; pendiente: number };
-import { Marco, Encabezado, Aviso, Vacio, Campo, Area, Boton, Avatar } from '../../comun/ui';
+import { Marco, Encabezado, Aviso, Vacio, Cargando, Campo, Area, Boton, Avatar } from '../../comun/ui';
 
 const ESTADOS: EstadoAsistencia[] = ['present', 'absent', 'excused'];
 
@@ -106,7 +106,7 @@ export default function Asistencia({
       />
 
       {error && <div className="mb-4"><Aviso>{error}</Aviso></div>}
-      {!inscriptos && !error && <Vacio>Buscando…</Vacio>}
+      {!inscriptos && !error && <Cargando>Buscando…</Cargando>}
       {inscriptos?.length === 0 && (
         <Vacio>No hay nadie inscripto activo en este grupo.</Vacio>
       )}
