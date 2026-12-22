@@ -10,8 +10,9 @@
 // ============================================================================
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { crearEspacio, soyAlumnoDeAlguien } from '../datos';
+import { crearEspacio, hoyISO, soyAlumnoDeAlguien, traerClasesDeHoy } from '../datos';
 import type { Espacio } from '../datos';
+import { laDeAhora } from '../../comun/fechas';
 import {
   Marco, Aviso, Vacio, Cargando, useCarga,
   Campo, Texto, Boton, BotonSecundario,
@@ -37,6 +38,11 @@ export default function Espacios({
   const alumno = useCarga(
     () => (vacio ? soyAlumnoDeAlguien(userId) : Promise.resolve(false)),
     [userId, vacio],
+  );
+  // Si falla no se avisa: la lista sirve igual, sólo que sin destacar ninguna.
+  const deHoy = useCarga(
+    () => traerClasesDeHoy(espacios.map((e) => e.id), hoyISO()),
+    [espacios.map((e) => e.id).join()],
   );
   const [creando, setCreando] = useState(false);
 
@@ -106,15 +112,28 @@ export default function Espacios({
       }
     >
       <div className="anim-escalera flex flex-col gap-3">
-        {espacios.map((e) => (
-          <Entrada
-            key={e.id}
-            nombre={e.name}
-            foto={e.avatar_url}
-            detalle={`${e.disciplinas.length > 0 ? `${e.disciplinas.length} ${e.disciplinas.length === 1 ? 'actividad' : 'actividades'}` : 'sin actividades'} · plan ${e.plan === 'trial' ? 'de prueba' : e.plan}`}
-            alTocar={() => alElegir(e)}
-          />
-        ))}
+        {espacios.map((e) => {
+          const clase = laDeAhora((deHoy.datos ?? []).filter((c) => c.tenant_id === e.id));
+          const cuantas = e.disciplinas.length;
+          return (
+            <Entrada
+              key={e.id}
+              nombre={e.name}
+              foto={e.avatar_url}
+              destacada={clase !== null}
+              detalle={clase ? (
+                <span className="font-medium text-acento">
+                  hoy{clase.start_time ? ` a las ${clase.start_time.slice(0, 5)}` : ''}
+                  {clase.grupo ? ` · ${clase.grupo.name}` : ''}
+                </span>
+              ) : (
+                `${cuantas === 0 ? 'sin actividades' : `${cuantas} ${cuantas === 1 ? 'actividad' : 'actividades'}`}`
+                + ` · plan ${e.plan === 'trial' ? 'de prueba' : e.plan}`
+              )}
+              alTocar={() => alElegir(e)}
+            />
+          );
+        })}
       </div>
 
       <div className="mt-4" />

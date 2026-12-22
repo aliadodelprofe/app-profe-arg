@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Isotipo, Mosaico, Tilde } from './Isotipo';
 import { Logotipo } from './Logotipo';
+import { NOMBRE_MES } from './fechas';
 import { guardarTema, temaGuardado } from './tema';
 import type { Tema } from './tema';
 import type React from 'react';
@@ -464,65 +465,77 @@ export const enPetroleo = {
 };
 
 // ----------------------------------------------------------------------------
-// LAS ESQUINAS DEL TILDE
-//
-// Dos redondas y dos casi filosas, cruzadas: arriba a la derecha y abajo a la
-// izquierda, como el tilde de la á. Es la firma de la marca adentro de la app.
-//
-// Se usa en lo que la pantalla quiere que mires primero y en nada más. Si la
-// llevaran todas las cajas, dejaría de señalar algo.
-//
-// Y ES LA FORMA, NO EL LOGO: adentro de una escuela manda la escuela (ver el pie
-// de marca). Las letras aparecen sólo de fondo, apenas, en la franja de arriba.
-// ----------------------------------------------------------------------------
-export const esquinasTilde = 'rounded-tl-lg rounded-br-lg rounded-tr-[2.25rem] rounded-bl-[2.25rem]';
-
-// ----------------------------------------------------------------------------
 // LO DESTACADO
 //
-// Lo que esta persona vino a ver: la clase de hoy para el profe, la próxima
-// para el alumno. Una por pantalla.
+// Lo que esta persona vino a ver: la clase de hoy para el profe, la próxima para
+// el alumno. Una por pantalla.
 //
-// Era una caja celeste clarita, del mismo color que cualquier aviso, y se leía
-// como uno. El petróleo lleno la separa sin tener que agrandarla.
+// ES UNA ENTRADA DE AGENDA. Adelante va la hoja del calendario, que es lo que
+// dice de qué se trata antes de leer nada.
+//
+// La primera versión era un rectángulo petróleo con las esquinas del tilde y el
+// tilde de fondo, y parecía una tarjeta de crédito: en una app que habla de
+// plata, eso se lee como una billetera. De ahí dos reglas. El color pleno va en
+// la hoja y en el botón, no en la caja. Y la caja es como todas las demás: se
+// distingue por el color y no por la forma.
 //
 // O se toca entera (`alTocar`) o trae su botón (`accion`), nunca las dos: un
 // botón adentro de otro botón no se sabe cuál de los dos responde.
 // ----------------------------------------------------------------------------
 export function Destacada({
   etiqueta,
-  acotacion,
+  iso,
   titulo,
+  hora,
   detalle,
   accion,
   alTocar,
 }: {
   etiqueta: string;
-  acotacion?: string;
-  titulo: ReactNode;
-  detalle?: ReactNode;
+  iso: string;
+  titulo: string;
+  hora?: string | null;
+  detalle?: string | null;
   accion?: { texto: string; alTocar: () => void };
   alTocar?: () => void;
 }) {
-  const clase =
-    'anim-aparecer relative block w-full overflow-hidden bg-acento px-6 pb-6 pt-5 text-left '
-    + 'text-sobre-acento shadow-flota ' + esquinasTilde;
+  const [a, m, d] = iso.split('-').map(Number);
+  const dow = new Date(Date.UTC(a, m - 1, d)).getUTCDay();
+  const clase = 'anim-aparecer block w-full rounded-2xl bg-acento-suave p-4 text-left sm:p-5';
+
   const cuerpo = (
-    <>
-      <Tilde className="pointer-events-none absolute -right-10 -top-8 h-48 w-auto text-sobre-acento/10" />
-      <span className="relative block">
-        <span className="flex items-baseline justify-between gap-3 text-[0.9375rem] font-medium text-sobre-acento/85">
-          <span>{etiqueta}</span>
-          {acotacion && <span className="shrink-0 pr-3">{acotacion}</span>}
+    <span className="flex items-center gap-4">
+      <span className="flex w-[4.75rem] shrink-0 flex-col items-center self-stretch overflow-hidden rounded-xl bg-panel text-center shadow-apoyo">
+        <span className="w-full bg-acento py-1 text-xs font-semibold text-sobre-acento">
+          {DIA_CORTO[dow]}
         </span>
-        <span className="mt-2 block text-balance pr-6 text-[1.75rem] font-bold leading-[1.1] tracking-[-0.03em] first-letter:uppercase">
+        <span className="flex flex-1 flex-col items-center justify-center px-2 pb-2 pt-1.5">
+          <span className="plata text-[2rem] font-bold leading-none tracking-[-0.04em] text-tinta">{d}</span>
+          <span className="mt-1 text-xs leading-none text-tenue">{NOMBRE_MES[m - 1].slice(0, 3)}</span>
+        </span>
+      </span>
+      <span className="min-w-0 flex-1 py-0.5">
+        <span className="block text-sm font-semibold text-acento">{etiqueta}</span>
+        <span className="mt-0.5 line-clamp-2 text-xl font-bold leading-tight tracking-[-0.025em] text-tinta">
           {titulo}
         </span>
-        {detalle && (
-          <span className="mt-2 block leading-snug text-sobre-acento/85">{detalle}</span>
+        {(hora || detalle) && (
+          <span className="mt-1 block leading-snug text-tenue">
+            {hora && <span className="plata font-semibold text-tinta">{hora}</span>}
+            {hora && detalle && ' · '}
+            {detalle}
+          </span>
         )}
       </span>
-    </>
+      {alTocar && (
+        <svg
+          viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+          aria-hidden="true" className="h-5 w-5 shrink-0 text-acento"
+        >
+          <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      )}
+    </span>
   );
 
   if (alTocar) {
@@ -536,13 +549,9 @@ export function Destacada({
     <div className={clase}>
       {cuerpo}
       {accion && (
-        <button
-          type="button"
-          onClick={accion.alTocar}
-          className="relative mt-5 inline-flex min-h-12 items-center rounded-xl bg-sobre-acento px-5 font-semibold text-acento transition active:scale-[0.97]"
-        >
-          {accion.texto}
-        </button>
+        <div className="mt-4 grid">
+          <Boton type="button" onClick={accion.alTocar}>{accion.texto}</Boton>
+        </div>
       )}
     </div>
   );
@@ -582,7 +591,7 @@ export function Vacio({
       {/* Los pasos, iguales a los de la portada: números adentro del tilde y
           unidos por una línea, porque van en orden. */}
       {pasos && pasos.length > 0 && (
-        <ol className={'mt-2 w-full max-w-sm bg-panel px-6 pb-6 pt-7 text-left shadow-apoyo ' + esquinasTilde}>
+        <ol className="mt-2 w-full max-w-sm rounded-2xl bg-panel px-6 pb-6 pt-7 text-left shadow-apoyo">
           {pasos.map(([titulo, bajada], i) => (
             <li key={titulo} className="relative flex gap-4 pb-6 last:pb-0">
               {i < pasos.length - 1 && (
@@ -698,10 +707,9 @@ export function Desplegable({
 // que te deben cuatrocientos mil pesos. El acento lleno es lo que la distingue
 // sin tener que leer.
 //
-// UNA SOLA SUPERFICIE DE COLOR PLENO POR PANTALLA. Comparte el petróleo con lo
-// destacado, y si las dos caen juntas —la clase de hoy arriba y "Al día" abajo—
-// ninguna gana. Ahí esta va en `suave`: la noticia sigue siendo buena, pero lo
-// que hay que mirar primero es la clase.
+// Es la única superficie de color pleno de la app. Cuando arriba hay una clase
+// destacada, que va en celeste, esta va en `suave`: la noticia sigue siendo
+// buena, pero lo que hay que mirar primero es la clase.
 // ============================================================================
 export function Celebracion({
   titulo,
@@ -714,7 +722,7 @@ export function Celebracion({
 }) {
   return (
     <div
-      className={'anim-entrar px-6 py-8 text-center ' + esquinasTilde
+      className={'anim-entrar rounded-3xl px-6 py-8 text-center'
         + (suave ? ' bg-acento-suave' : ' bg-acento shadow-flota')}
     >
       <p

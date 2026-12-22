@@ -27,7 +27,7 @@ import {
   EnEspera, Etiqueta, Fila, Indicador, Lista, Medidor, Segmentos,
 } from '../comun/ui';
 import {
-  diaSemana, fecha, hoyISO, mesDe, mesEnPalabras, NOMBRE_MES, plata, sumarDias,
+  fecha, hoyISO, mesDe, mesEnPalabras, NOMBRE_MES, plata, sumarDias,
 } from '../comun/fechas';
 
 const DEL_PROFE = 'Yoga con Vale';
@@ -99,8 +99,8 @@ export function PantallaHoy() {
   return (
     <Telefono escuela={DEL_PROFE} titulo="Hoy">
       <Destacada
-        etiqueta="Tu clase de hoy" acotacion={fecha(hoy)}
-        titulo="Yoga principiantes" detalle="19:00 · Sala Norte"
+        etiqueta="Tu clase de hoy" iso={hoy}
+        titulo="Yoga principiantes" hora="19:00" detalle="Sala Norte"
         accion={{ texto: 'Tomar asistencia', alTocar: nada }}
       />
       <Corte>Te están esperando</Corte>
@@ -296,14 +296,13 @@ function Solapas({ cual }: { cual: 'proximas' | 'vimos' }) {
 }
 
 export function PantallaProxima() {
-  const [, m, d] = dia(2).split('-').map(Number);
   return (
     <Telefono escuela={DEL_ALUMNO}>
       <div className="mb-5">
         <Destacada
-          etiqueta="Tu próxima clase"
-          titulo={`${diaSemana(dia(2))} ${d} de ${NOMBRE_MES[m - 1]}`}
-          detalle="18:30 · Guitarra · Inicial · Estudio Sur"
+          etiqueta="Tu próxima clase" iso={dia(2)}
+          titulo="Guitarra inicial" hora="18:30" detalle="Guitarra · Estudio Sur"
+          alTocar={nada}
         />
       </div>
       <Solapas cual="proximas" />

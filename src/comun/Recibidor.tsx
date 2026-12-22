@@ -17,7 +17,7 @@
 // ============================================================================
 import { useLayoutEffect } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { Avatar, Corte, enPetroleo, esquinasTilde, Marca } from './ui';
+import { Avatar, Corte, enPetroleo, Marca } from './ui';
 import { Mosaico } from './Isotipo';
 
 export function Recibidor({
@@ -84,7 +84,8 @@ export function Recibidor({
 // app: son dos o tres, no se comparan entre ellas y cada una es una puerta. Una
 // lista de dos renglones en una pantalla vacía parecía que faltaba algo.
 //
-// `destacada` es la que tiene clase hoy: fondo propio y las esquinas del tilde.
+// `destacada` es la que tiene clase hoy. Cambia el color y nada más: la forma es la
+// misma que las otras, porque sigue siendo una escuela como las otras.
 // ----------------------------------------------------------------------------
 export function Entrada({
   nombre,
@@ -108,9 +109,9 @@ export function Entrada({
       type="button"
       onClick={alTocar}
       className={
-        'group flex w-full items-center gap-3.5 px-4 py-5 text-left sm:gap-4 sm:px-5 shadow-apoyo transition duration-200 '
+        'group flex w-full items-center gap-3.5 rounded-2xl px-4 py-5 text-left sm:gap-4 sm:px-5 shadow-apoyo transition duration-200 '
         + 'hover:-translate-y-0.5 hover:shadow-flota active:translate-y-0 active:scale-[0.99] '
-        + (destacada ? 'bg-acento-suave ' + esquinasTilde : 'rounded-2xl bg-panel')
+        + (destacada ? 'bg-acento-suave' : 'bg-panel')
       }
     >
       <Avatar nombre={nombre} foto={foto} tam="medio" />

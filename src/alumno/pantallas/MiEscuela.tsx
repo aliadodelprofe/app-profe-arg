@@ -824,20 +824,14 @@ function MisClases({
       {proxima && (
         <div className="mb-6">
           <Destacada
-            etiqueta="Tu próxima clase"
-            acotacion={proxima.date === hoy ? 'hoy' : undefined}
-            titulo={diaLargo(proxima.date)}
-            // La hora primero, y de qué es adelante del nombre del grupo: en una escuela que da
+            etiqueta={proxima.date === hoy ? 'Tu clase de hoy' : 'Tu próxima clase'}
+            iso={proxima.date}
+            titulo={proxima.grupo?.name ?? 'Clase'}
+            hora={proxima.start_time?.slice(0, 5)}
+            // De qué es, además del nombre del grupo: en una escuela que da
             // bachata y salsa, "Regulares martes" no dice a cuál vas.
             detalle={
-              [
-                proxima.start_time?.slice(0, 5),
-                proxima.grupo?.disciplina?.name,
-                proxima.grupo?.name ?? 'Clase',
-                lugarDe(proxima),
-              ]
-                .filter(Boolean)
-                .join(' · ')
+              [proxima.grupo?.disciplina?.name, lugarDe(proxima)].filter(Boolean).join(' · ')
             }
             alTocar={() => setAbierta(proxima)}
           />

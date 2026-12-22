@@ -498,6 +498,10 @@ salto de color.
 | `acento-suave` / `ok-suave` / `alerta-suave` | el mismo estado como **fondo** de una etiqueta o un aviso, donde el color pleno taparía el texto |
 | `contorno` | el borde apenas visible de un panel. No es `linea`: `linea` separa dos cosas, `contorno` encierra una |
 
+**El fondo cambió el 22/12/2026.** Era el papel (`#f6f1e8`) y ahora es el blanco cálido de la
+misma paleta (`#fffcf7`), elegido por Tomás entre tres opciones. Las tarjetas pasaron a blanco
+puro. El papel queda para lo claro que va arriba del petróleo.
+
 **Los nombres son por función y no por color.** `acento`, no `terracota`. El día que cambie
 el color, el nombre sigue siendo cierto y no hay que tocar ninguna pantalla.
 

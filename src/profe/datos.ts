@@ -1376,6 +1376,28 @@ export async function traerClasesDelEspacio(
   return (data ?? []) as unknown as ClaseDelEspacio[];
 }
 
+// Las clases de hoy de varios espacios a la vez, para que "Tus espacios" diga en
+// cuál hay que dar clase. Una sola consulta y no una por espacio.
+export type ClaseDeHoy = {
+  tenant_id: string;
+  start_time: string | null;
+  duration_min: number | null;
+  grupo: { name: string } | null;
+};
+
+export async function traerClasesDeHoy(espacios: string[], hoy: string): Promise<ClaseDeHoy[]> {
+  if (espacios.length === 0) return [];
+  const { data, error } = await supabase
+    .from('sessions')
+    .select('tenant_id, start_time, duration_min, grupo:groups(name)')
+    .in('tenant_id', espacios)
+    .eq('date', hoy)
+    .eq('status', 'scheduled')
+    .order('start_time', { nullsFirst: true });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as unknown as ClaseDeHoy[];
+}
+
 // ---------------------------------------------------------------------------
 // RENOMBRAR EL ESPACIO
 //

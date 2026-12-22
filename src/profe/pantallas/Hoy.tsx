@@ -21,24 +21,11 @@ import {
   fecha, plata, hoyISO, sumarDias,
 } from '../datos';
 import type { Espacio, ClaseDelEspacio } from '../datos';
+import { laDeAhora } from '../../comun/fechas';
 import {
   Marco, Portada, Aviso, Vacio, Cargando, Seccion, Dato, Celebracion, Destacada, Lista, Fila,
   useCarga, DondeEstoy,
 } from '../../comun/ui';
-
-// La que toca ahora: la primera de hoy que todavía no terminó. Un profe con tres
-// clases abre la app antes de la tercera, y destacarle la primera sería mostrarle
-// algo que ya pasó. Sin duración cargada se cuenta una hora. Si terminaron todas
-// queda la última, que es a la que le puede faltar la asistencia.
-function laDeAhora(clases: ClaseDelEspacio[]): ClaseDelEspacio | null {
-  const f = new Date();
-  const ahora = f.getHours() * 60 + f.getMinutes();
-  return clases.find((c) => {
-    if (!c.start_time) return true;
-    const [h, m] = c.start_time.split(':').map(Number);
-    return h * 60 + m + (c.duration_min ?? 60) > ahora;
-  }) ?? clases[clases.length - 1] ?? null;
-}
 
 const lugarYHora = (c: ClaseDelEspacio) =>
   [c.start_time?.slice(0, 5), c.venue].filter(Boolean).join(' · ');
@@ -117,9 +104,10 @@ export default function Hoy({
             <div className="mt-2">
               <Destacada
                 etiqueta={destacada.date === hoy ? 'Tu clase de hoy' : 'Tu próxima clase'}
-                acotacion={fecha(destacada.date)}
+                iso={destacada.date}
                 titulo={destacada.grupo?.name ?? 'Clase'}
-                detalle={lugarYHora(destacada) || undefined}
+                hora={destacada.start_time?.slice(0, 5)}
+                detalle={destacada.venue}
                 accion={destacada.date === hoy
                   ? { texto: 'Tomar asistencia', alTocar: () => alTomarAsistencia(destacada) }
                   : undefined}

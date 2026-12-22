@@ -42,6 +42,24 @@ export function hoyISO(): string {
   return `${f.getFullYear()}-${mm}-${dd}`;
 }
 
+// La clase que toca ahora: la primera de hoy que todavía no terminó. Alguien con
+// tres clases abre la app antes de la tercera, y mostrarle la primera sería
+// mostrarle algo que ya pasó. Sin duración cargada se cuenta una hora. Si
+// terminaron todas queda la última, que es a la que le puede faltar la asistencia.
+//
+// Recibe las clases de HOY, ya en orden.
+export function laDeAhora<T extends { start_time: string | null; duration_min: number | null }>(
+  clases: T[],
+): T | null {
+  const f = new Date();
+  const ahora = f.getHours() * 60 + f.getMinutes();
+  return clases.find((c) => {
+    if (!c.start_time) return true;
+    const [h, m] = c.start_time.split(':').map(Number);
+    return h * 60 + m + (c.duration_min ?? 60) > ahora;
+  }) ?? clases[clases.length - 1] ?? null;
+}
+
 export function fechasSemanales(desde: string, cuantas: number): string[] {
   return Array.from({ length: cuantas }, (_, i) => sumarDias(desde, i * 7));
 }

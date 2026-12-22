@@ -28,18 +28,22 @@ const menosMovimiento = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 const claseFlecha =
-  'flex h-11 w-11 items-center justify-center rounded-full bg-acento-suave text-acento '
+  'flex h-11 w-11 items-center justify-center rounded-full text-acento '
   + 'transition hover:bg-acento hover:text-sobre-acento active:scale-95';
 
 export function Recorrido({
   nombre,
   puntos,
   espejado = false,
+  sobreCeleste = false,
 }: {
   nombre: string;
   puntos: Punto[];
   espejado?: boolean;
+  // En la franja celeste lo activo va en blanco: del mismo celeste no se vería.
+  sobreCeleste?: boolean;
 }) {
+  const activoFondo = sobreCeleste ? 'bg-panel' : 'bg-acento-suave';
   const caja = useRef<HTMLDivElement>(null);
   const pista = useRef<HTMLDivElement>(null);
   // Adónde va un movimiento pedido desde un botón. Mientras dura, las
@@ -124,7 +128,7 @@ export function Recorrido({
               aria-current={i === activo ? 'true' : undefined}
               className={
                 'w-full rounded-2xl px-6 py-4 text-left transition duration-200 '
-                + (i === activo ? 'bg-acento-suave' : 'hover:bg-linea/40')
+                + (i === activo ? activoFondo : sobreCeleste ? 'hover:bg-panel/50' : 'hover:bg-linea/40')
               }
             >
               <span
@@ -170,7 +174,7 @@ export function Recorrido({
         </div>
 
         <div className="flex items-center justify-center gap-4">
-          <button type="button" onClick={() => elegir(activo - 1)} aria-label="Pantalla anterior" className={claseFlecha}>
+          <button type="button" onClick={() => elegir(activo - 1)} aria-label="Pantalla anterior" className={claseFlecha + ' ' + activoFondo}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true" className="h-5 w-5">
               <path d="M15 6l-6 6 6 6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -181,12 +185,12 @@ export function Recorrido({
                 key={p.titulo}
                 className={
                   'h-2 rounded-full transition-all duration-300 '
-                  + (i === activo ? 'w-6 bg-acento' : 'w-2 bg-linea')
+                  + (i === activo ? 'w-6 bg-acento' : sobreCeleste ? 'w-2 bg-acento/25' : 'w-2 bg-linea')
                 }
               />
             ))}
           </span>
-          <button type="button" onClick={() => elegir(activo + 1)} aria-label="Pantalla siguiente" className={claseFlecha}>
+          <button type="button" onClick={() => elegir(activo + 1)} aria-label="Pantalla siguiente" className={claseFlecha + ' ' + activoFondo}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true" className="h-5 w-5">
               <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -195,7 +199,7 @@ export function Recorrido({
             type="button"
             onClick={() => setAndando((v) => !v)}
             aria-label={andando ? 'Pausar' : 'Pasar solo'}
-            className={claseFlecha}
+            className={claseFlecha + ' ' + activoFondo}
           >
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-4 w-4">
               {andando

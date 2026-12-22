@@ -193,7 +193,7 @@ function Seccion({
         </div>
       </Aparece>
       <Aparece>
-        <Recorrido nombre={para} puntos={puntos} espejado={espejado} />
+        <Recorrido nombre={para} puntos={puntos} espejado={espejado} sobreCeleste={espejado} />
       </Aparece>
       <div className="mt-12 flex justify-center lg:mt-14">
         <Boton onClick={() => ir(adonde)}>{accion}</Boton>
@@ -297,7 +297,7 @@ export default function Inicio() {
     // PETRÓLEO ARRIBA Y PETRÓLEO ABAJO
     //
     // La página abre y cierra con el color de la marca ocupando todo el ancho,
-    // y en el medio alterna papel y blanco. El encabezado era papel sobre
+    // y en el medio alterna blanco y celeste. El encabezado era papel sobre
     // papel, con unas manchas difuminadas: quedaba tan callado que parecía que
     // la página todavía no había cargado.
     //
@@ -385,14 +385,14 @@ export default function Inicio() {
         />
       </section>
 
-      <Corte forma="empieza" desde="var(--color-fondo)" hasta="var(--color-panel)" />
+      <Corte forma="empieza" desde="var(--color-fondo)" hasta="var(--color-acento-suave)" />
 
       {/* ----------------------------------------------------- 3. ALUMNOS
 
           Mismo formato y mismo tamaño que la de profes. Que una fuera más
           grande diría que el otro es el invitado. Va espejada para que se note
           que empezó otra cosa. */}
-      <section className="bg-panel">
+      <section className="bg-acento-suave">
         <Seccion
           id="alumnos"
           para="Para alumnos"
@@ -405,7 +405,7 @@ export default function Inicio() {
         />
       </section>
 
-      <Corte forma="termina" desde="var(--color-panel)" hasta="var(--color-fondo)" />
+      <Corte forma="termina" desde="var(--color-acento-suave)" hasta="var(--color-fondo)" />
 
       {/* -------------------------------------------------- 4. CÓMO ARRANCA
 

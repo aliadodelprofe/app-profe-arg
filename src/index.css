@@ -31,10 +31,15 @@
      ==================================================================== */
 
   /* Superficies */
-  --color-fondo:  #f6f1e8;   /* papel cálido: el fondo de la app */
-  --color-panel:  #fffcf7;   /* tarjetas y barra: la superficie elevada */
-  --color-campo:  #fffcf7;   /* adentro de un input */
-  --color-linea:  #e2d9c9;   /* separadores: la línea ENTRE dos cosas */
+  /* El fondo era el papel (#f6f1e8) y desde el 22/12/2026 es el blanco cálido de
+     la misma paleta, que hasta ahí era el de las tarjetas. Al lado del petróleo
+     el papel se veía amarillento. Las tarjetas pasaron a blanco puro y se
+     despegan por la sombra; la línea se aclaró en la misma medida. El papel
+     sigue existiendo, pero sólo como lo claro que va arriba del petróleo. */
+  --color-fondo:  #fffcf7;   /* blanco cálido: el fondo de la app */
+  --color-panel:  #ffffff;   /* tarjetas y barra: la superficie elevada */
+  --color-campo:  #ffffff;   /* adentro de un input */
+  --color-linea:  #e9e2d5;   /* separadores: la línea ENTRE dos cosas */
 
   /* El contorno de una superficie es otra cosa que un separador, y conviene
      que tengan nombres distintos.
