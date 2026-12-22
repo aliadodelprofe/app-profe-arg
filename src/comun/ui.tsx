@@ -465,6 +465,14 @@ export function EnEspera({
   );
 }
 
+// El petróleo de la marca, igual en claro y en oscuro, para una franja entera.
+// Se pasa como `style` y cambia el acento de todo lo que haya adentro. Ver
+// Recibidor.tsx, que es donde se explica por qué.
+export const enPetroleo = {
+  '--color-acento': '#23627d',
+  '--color-sobre-acento': '#f6f1e8',
+};
+
 // ----------------------------------------------------------------------------
 // LAS ESQUINAS DEL TILDE
 //
@@ -477,7 +485,7 @@ export function EnEspera({
 // Y ES LA FORMA, NO EL LOGO. Adentro de una escuela manda la escuela (ver el
 // pie de marca): el mosaico de letras se queda en la portada y en la puerta.
 // ----------------------------------------------------------------------------
-const esquinasTilde = 'rounded-tl-lg rounded-br-lg rounded-tr-[2.25rem] rounded-bl-[2.25rem]';
+export const esquinasTilde = 'rounded-tl-lg rounded-br-lg rounded-tr-[2.25rem] rounded-bl-[2.25rem]';
 
 // ----------------------------------------------------------------------------
 // LO DESTACADO
@@ -1535,10 +1543,15 @@ export function Navegacion<T extends string>({
   pestanas,
   activa,
   alElegir,
+  sobrePetroleo = false,
 }: {
   pestanas: Pestana<T>[];
   activa: T;
   alElegir: (id: T) => void;
+  // Para la pantalla que abre con la franja petróleo: en la computadora el menú
+  // se apoya encima, sin fondo propio, y el mosaico le pasa por atrás. Blanco
+  // arriba del petróleo eran dos encabezados.
+  sobrePetroleo?: boolean;
 }) {
   // LA PASTILLA SE FUE.
   //
@@ -1590,9 +1603,10 @@ export function Navegacion<T extends string>({
         aria-current={activo ? 'page' : undefined}
         className={
           'relative flex items-center gap-2 px-3 py-3 text-sm transition-colors duration-150 '
-          + (activo
-            ? 'font-semibold text-tinta'
-            : 'font-medium text-tenue hover:text-tinta')
+          + (activo ? 'font-semibold ' : 'font-medium ')
+          + (sobrePetroleo
+            ? (activo ? 'text-sobre-acento' : 'text-sobre-acento/75 hover:text-sobre-acento')
+            : (activo ? 'text-tinta' : 'text-tenue hover:text-tinta'))
         }
       >
         {p.icono}
@@ -1600,7 +1614,8 @@ export function Navegacion<T extends string>({
         <span
           aria-hidden="true"
           className={
-            'absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-acento transition-opacity duration-150 '
+            'absolute inset-x-2 bottom-0 h-0.5 rounded-full transition-opacity duration-150 '
+            + (sobrePetroleo ? 'bg-sobre-acento ' : 'bg-acento ')
             + (activo ? 'opacity-100' : 'opacity-0')
           }
         />
@@ -1621,12 +1636,18 @@ export function Navegacion<T extends string>({
           máximo y mismo margen lateral) para que el menú y el título queden
           sobre la misma línea vertical. */}
       <nav
-        className="sticky top-0 z-40 hidden border-b border-linea bg-panel/85 backdrop-blur-xl sm:block"
+        style={sobrePetroleo ? (enPetroleo as React.CSSProperties) : undefined}
+        className={
+          'top-0 z-40 hidden sm:block '
+          + (sobrePetroleo
+            ? 'absolute inset-x-0'
+            : 'sticky border-b border-linea bg-panel/85 backdrop-blur-xl')
+        }
         aria-label="Secciones"
       >
         <div className="mx-auto flex max-w-2xl items-center gap-1 px-5">
           <span className="mr-5 py-3">
-            <Marca tam="chico" margen="ninguno" />
+            <Marca tam="chico" margen="ninguno" negativa={sobrePetroleo} />
           </span>
           {pestanas.map((p) => boton(p, false))}
         </div>
@@ -1820,7 +1841,7 @@ export function Avatar({
   // scale-150 encima del normal: la foto se agrandaba pero el aro de 1px
   // también, y el círculo quedaba con un borde grueso que ninguno de los
   // otros tiene.
-  tam?: 'nav' | 'chico' | 'normal' | 'grande';
+  tam?: 'nav' | 'chico' | 'normal' | 'medio' | 'grande';
 }) {
   const h = tonoDe(nombre);
   // Si la dirección de la foto no carga, se cae a las iniciales. Se reinicia
@@ -1832,6 +1853,7 @@ export function Avatar({
     tam === 'nav' ? 'h-5 w-5 sm:h-4 sm:w-4'
       : tam === 'chico' ? 'h-8 w-8'
         : tam === 'grande' ? 'h-20 w-20'
+          : tam === 'medio' ? 'h-12 w-12 sm:h-14 sm:w-14'
           : 'h-10 w-10';
 
   // Con foto, la foto. Las iniciales son el plan B, no el plan.
@@ -1871,6 +1893,7 @@ export function Avatar({
           tam === 'normal' ? ' text-sm'
             : tam === 'chico' ? ' text-xs'
               : tam === 'grande' ? ' text-2xl'
+                : tam === 'medio' ? ' text-base'
                 : ' text-[8px]'
         )
       }

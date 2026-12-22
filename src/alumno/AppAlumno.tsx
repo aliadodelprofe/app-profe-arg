@@ -14,7 +14,8 @@ import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { invitacionesPendientes, misFichas, resumenDeMisEscuelas, sincronizarMiCorreo } from './datos';
 import type { MiFicha, Invitacion, ResumenEscuela } from './datos';
-import { Marco, Encabezado, Vacio, Cargando, Aviso } from '../comun/ui';
+import { Marco, Vacio, Cargando, Aviso } from '../comun/ui';
+import { Recibidor } from '../comun/Recibidor';
 import Entrar from './pantallas/Entrar';
 import MiEscuela from './pantallas/MiEscuela';
 import MisEscuelas from './pantallas/MisEscuelas';
@@ -83,10 +84,14 @@ function Adentro({ sesion }: { sesion: Session }) {
 
   const correo = sesion.user.email ?? '';
 
+  // Las tres pantallas en las que todavía no se entró a ninguna escuela.
+  const recibidor = (titulo: string) => (
+    <Recibidor titulo={titulo} correo={correo} derecha={<Salir sobrePetroleo />} />
+  );
+
   if (error) {
     return (
-      <Marco sinPie>
-        <Encabezado titulo="Mis clases" bajada={correo} derecha={<Salir />} />
+      <Marco sinPie portada={recibidor('Tus clases.')}>
         <Aviso>{error}</Aviso>
       </Marco>
     );
@@ -98,8 +103,14 @@ function Adentro({ sesion }: { sesion: Session }) {
   // hacer, y son una decisión, no un aviso.
   if (invitaciones.length > 0) {
     return (
-      <Marco>
-        <Encabezado titulo="Mis clases" bajada={correo} derecha={<Salir />} />
+      <Marco
+        sinPie
+        portada={recibidor(
+          invitaciones.length === 1
+            ? 'Tenés una invitación.'
+            : `Tenés ${invitaciones.length} invitaciones.`,
+        )}
+      >
         <Invitaciones invitaciones={invitaciones} alResponder={alResponder} />
         {fichas.length === 0 && (
           <Vacio>Cuando aceptes, acá abajo vas a ver tus clases y tu cuenta.</Vacio>
@@ -111,13 +122,11 @@ function Adentro({ sesion }: { sesion: Session }) {
   // Nadie lo anotó todavía, o lo anotaron con otro correo. La diferencia entre
   // esas dos cosas es invisible desde acá, así que la pantalla dice las dos.
   //
-  // Acá el pie de marca vale doble: es un alumno recién llegado, sin nada que
-  // mirar todavía, en la única pantalla de la app donde no hay ninguna escuela
-  // compitiendo por la atención.
+  // Es un alumno recién llegado, sin nada que mirar todavía, y no hay ninguna
+  // escuela compitiendo por la atención: la marca va arriba, en la franja.
   if (fichas.length === 0) {
     return (
-      <Marco>
-        <Encabezado titulo="Todavía no tenés clases" bajada={correo} derecha={<Salir />} />
+      <Marco sinPie portada={recibidor('Todavía no tenés clases.')}>
         <Vacio>
           Ningún profesor te anotó todavía con este correo. Pedile que te anote
           usando <span className="text-tinta">{correo}</span> — si te anotó con

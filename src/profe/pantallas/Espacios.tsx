@@ -13,9 +13,10 @@ import type { FormEvent } from 'react';
 import { crearEspacio, soyAlumnoDeAlguien } from '../datos';
 import type { Espacio } from '../datos';
 import {
-  Marco, Encabezado, Aviso, Vacio, Cargando, useCarga,
-  Campo, Texto, Boton, BotonSecundario, Lista, Fila, Marca,
+  Marco, Aviso, Vacio, Cargando, useCarga,
+  Campo, Texto, Boton, BotonSecundario,
 } from '../../comun/ui';
+import { Recibidor, Entrada } from '../../comun/Recibidor';
 import Salir from './Salir';
 
 export default function Espacios({
@@ -41,13 +42,17 @@ export default function Espacios({
 
   if (vacio) {
     return (
-      <Marco sinPie>
-        {/* La primera pantalla de un profesor nuevo, y la que menos marca
-            tenía: decía "App del profesor" y nada más. Si hay un momento para
-            que sepa con qué se metió, es éste. */}
-        <Marca margen="ajustado" />
-        <Encabezado titulo="App del profesor" bajada={email} derecha={<Salir />} />
-
+      <Marco
+        sinPie
+        portada={
+          <Recibidor
+            titulo="Hola, profe."
+            bajada={alumno.datos === false ? 'Empecemos por crear tu espacio.' : undefined}
+            correo={email}
+            derecha={<Salir sobrePetroleo />}
+          />
+        }
+      >
         {alumno.error && <Aviso>{alumno.error}</Aviso>}
         {alumno.datos === null && !alumno.error && <Cargando />}
 
@@ -74,7 +79,7 @@ export default function Espacios({
               Todavía no tenés un espacio. Un espacio es tu proyecto: adentro van
               tus grupos, tus alumnos y tus cobros. No es la sala donde das clase.
             </Vacio>
-            <div className="mt-4">
+            <div className="flex justify-center">
               <Boton onClick={() => setCreando(true)}>Crear mi espacio</Boton>
             </div>
           </>
@@ -91,24 +96,26 @@ export default function Espacios({
   }
 
   return (
-    <Marco sinPie>
-      {/* Igual que "Mis escuelas" del alumno: esta pantalla está por encima de
-          cualquier escuela, así que la marca es nuestra. Ver `Marca`. */}
-      <Marca margen="ajustado" />
-      <Encabezado titulo="Mis espacios" bajada={email} derecha={<Salir />} />
-
-      <Lista>
+    <Marco
+      sinPie
+      portada={
+        <Recibidor
+          titulo="Tus espacios." bajada="Elegí con cuál arrancás."
+          correo={email} derecha={<Salir sobrePetroleo />}
+        />
+      }
+    >
+      <div className="anim-escalera flex flex-col gap-3">
         {espacios.map((e) => (
-          <Fila
+          <Entrada
             key={e.id}
-            avatar={e.name}
+            nombre={e.name}
             foto={e.avatar_url}
-            titulo={e.name}
-            detalle={`${e.disciplinas.length > 0 ? `${e.disciplinas.length} ${e.disciplinas.length === 1 ? 'actividad' : 'actividades'}` : 'sin actividades'} · plan ${e.plan}`}
+            detalle={`${e.disciplinas.length > 0 ? `${e.disciplinas.length} ${e.disciplinas.length === 1 ? 'actividad' : 'actividades'}` : 'sin actividades'} · plan ${e.plan === 'trial' ? 'de prueba' : e.plan}`}
             alTocar={() => alElegir(e)}
           />
         ))}
-      </Lista>
+      </div>
 
       <div className="mt-4" />
 

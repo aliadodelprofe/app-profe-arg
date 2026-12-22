@@ -20,9 +20,9 @@ import { fecha, hoyISO, plata } from '../formato';
 import type { MiFicha, ResumenEscuela } from '../datos';
 import type { Pestana } from '../../comun/ui';
 import {
-  Marco, Aviso, Vacio, Titulo, Lista, Fila, Esqueleto, Avatar,
-  Navegacion, IconoEscuela, Marca,
+  Marco, Aviso, Vacio, Esqueleto, Avatar, Navegacion, IconoEscuela,
 } from '../../comun/ui';
+import { Recibidor, Entrada } from '../../comun/Recibidor';
 import Perfil from './Perfil';
 
 export default function MisEscuelas({
@@ -58,16 +58,21 @@ export default function MisEscuelas({
 
   return (
     <>
-      <Navegacion<Tab> activa={tab} alElegir={setTab} pestanas={pestanas} />
+      <Navegacion<Tab> activa={tab} alElegir={setTab} pestanas={pestanas} sobrePetroleo />
 
-      <Marco sinPie conBarra>
-        {/* Acá no hay ninguna escuela de por medio: esta pantalla es de Tadán,
-            y es la única que el alumno ve por encima de sus profes. Ver la
-            regla completa en `Marca`, en comun/ui.tsx. */}
-        <Marca margen="ajustado" />
-        <Titulo>{tab === 'escuelas' ? 'Mis escuelas' : 'Mi perfil'}</Titulo>
-        <p className="mb-4 text-sm text-tenue">{correo}</p>
-
+      {/* Acá no hay ninguna escuela de por medio: esta pantalla es de Tadán, y
+          es la única que el alumno ve por encima de sus profes. */}
+      <Marco
+        sinPie conBarra
+        portada={
+          <Recibidor
+            conMenu
+            titulo={tab === 'escuelas' ? `Hola, ${yo.full_name.trim().split(/\s+/)[0]}.` : 'Tu perfil.'}
+            bajada={tab === 'escuelas' ? 'Elegí a qué escuela entrar.' : undefined}
+            correo={correo}
+          />
+        }
+      >
         {tab === 'perfil' && <Perfil ficha={yo} alGuardar={alCambiarPerfil} />}
 
         {tab === 'escuelas' && (
@@ -87,7 +92,7 @@ export default function MisEscuelas({
             )}
 
             {resumenes && resumenes.length > 0 && (
-              <Lista>
+              <div className="anim-escalera flex flex-col gap-3">
                 {resumenes.map((r) => {
                   // HOY NO ES UNA FECHA MÁS.
                   //
@@ -101,11 +106,10 @@ export default function MisEscuelas({
                   const hora = r.proxima?.start_time?.slice(0, 5);
                   const grupo = r.proxima?.grupo?.name;
                   return (
-                  <Fila
+                  <Entrada
                     key={r.ficha.id}
-                    avatar={r.ficha.escuela?.name ?? 'Escuela'}
+                    nombre={r.ficha.escuela?.name ?? 'Escuela'}
                     foto={r.ficha.escuela?.avatar_url}
-                    titulo={r.ficha.escuela?.name ?? 'Escuela'}
                     destacada={esHoy}
                     detalle={
                       !r.proxima
@@ -138,7 +142,7 @@ export default function MisEscuelas({
                   />
                   );
                 })}
-              </Lista>
+              </div>
             )}
           </>
         )}
