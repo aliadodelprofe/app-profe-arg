@@ -157,15 +157,9 @@ export default function MiProgreso({
         </p>
       )}
 
-      {estilos.length > 0 && (
-        <>
-          <Rotulo>Lo que llevás hecho</Rotulo>
-          <PanelDeDisciplinas filas={estilos} />
-        </>
-      )}
-
-      {/* Al final: esta pantalla es de lo que hizo, y la plata es lo segundo. Sin
-          cuota, o si no le conviene, no hay nada que decir. */}
+      {/* Antes de las disciplinas, para que se vea sin bajar tanto: es una razón
+          para seguir con la cuota. Sin cuota, o si no le conviene, no hay nada que
+          decir. */}
       {ahorro.anual > 0 && (
         <>
           <Rotulo>Lo que ahorrás con la cuota</Rotulo>
@@ -181,6 +175,13 @@ export default function MiProgreso({
           <p className="mt-3 text-sm leading-snug text-tenue">
             Comparado con pagar clase por clase, viniendo a todas.
           </p>
+        </>
+      )}
+
+      {estilos.length > 0 && (
+        <>
+          <Rotulo>Lo que llevás hecho</Rotulo>
+          <PanelDeDisciplinas filas={estilos} />
         </>
       )}
     </>

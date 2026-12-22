@@ -151,7 +151,7 @@ publica.
 | `0044_el_reggaeton_es_urbano.sql` | Mueve el reggaetón de "Baile social" a "Baile urbano" y su `orden` de 60 a 105, para que quede en la banda de su grupo | Aplicada |
 | `0045_el_resumen_del_profe.sql` | Las vistas `tenant_month_summary` y `tenant_group_attendance`, de donde sale el Resumen | Aplicada |
 | `0046_la_fecha_de_la_clase_entera.sql` | El cargo por clase lleva la fecha con el año: "Clase 29/09/2026" | Confirmar |
-| `0047_en_que_semana_vienen_mas.sql` | La vista `tenant_week_attendance`: el presentismo por semana del mes (1-7, 8-14, 15-21, 22-fin). No toca datos | **Falta correrla** |
+| `0047_en_que_semana_vienen_mas.sql` | La vista `tenant_week_attendance`: el presentismo por semana del mes (1-7, 8-14, 15-21, 22-fin). No toca datos | Aplicada |
 
 **Nada se aplicó todavía en `aliado-prod`.**
 
