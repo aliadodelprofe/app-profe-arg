@@ -20,15 +20,95 @@ export function Panel({ children }: { children: ReactNode }) {
   return <div className={claseTarjeta + ' anim-aparecer p-5'}>{children}</div>;
 }
 
-// Una lista de renglones adentro de un panel. El título es opcional.
-export function PanelDeLista({ titulo, children }: { titulo?: string; children: ReactNode }) {
+// El título de una parte de la pantalla. Sin la línea que lleva `Seccion`: abajo
+// viene un panel, que ya tiene su borde, y las dos cosas juntas se pisaban.
+export function Rotulo({
+  children,
+  acotacion,
+  primero = false,
+}: {
+  children: ReactNode;
+  acotacion?: ReactNode;
+  primero?: boolean;
+}) {
   return (
-    <section className="mt-6">
-      {titulo && (
-        <h2 className="mb-3 text-lg font-bold tracking-[-0.02em] text-tinta">{titulo}</h2>
-      )}
+    <div className={'mb-3 flex items-baseline justify-between gap-3' + (primero ? '' : ' mt-9')}>
+      <h2 className="text-lg font-bold tracking-[-0.02em] text-tinta">{children}</h2>
+      {acotacion && <span className="plata shrink-0 text-sm font-medium text-tenue">{acotacion}</span>}
+    </div>
+  );
+}
+
+// Una lista de renglones adentro de un panel, con su título.
+export function PanelDeLista({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <section>
+      <Rotulo>{titulo}</Rotulo>
       <Lista enPanel>{children}</Lista>
     </section>
+  );
+}
+
+// ----------------------------------------------------------------------------
+// LA PLATA DE HOY
+//
+// Un total y de quién es. Antes era sólo el número: "Quién te debe" y abajo
+// "$36.000 · 2 alumnos", que contesta cuánto y no quién. Los primeros tres
+// nombres alcanzan casi siempre, y si no, la tarjeta entera lleva a Cobros.
+// ----------------------------------------------------------------------------
+const TRES = 3;
+
+export function TarjetaPlata({
+  valor,
+  al,
+  tono,
+  gente,
+  alTocar,
+}: {
+  valor: string;
+  al: string;
+  tono: 'alerta' | 'espera';
+  gente: { id: string; nombre: string; foto?: string | null; valor: string }[];
+  alTocar: () => void;
+}) {
+  const color = tono === 'alerta' ? 'text-alerta' : 'text-espera';
+  const resto = gente.length - TRES;
+  return (
+    <button
+      type="button"
+      onClick={alTocar}
+      className={
+        claseTarjeta + ' group block w-full overflow-hidden text-left transition duration-200 '
+        + 'hover:-translate-y-0.5 hover:shadow-flota active:translate-y-0 active:scale-[0.99]'
+      }
+    >
+      <span className="flex items-center justify-between gap-4 px-5 pb-4 pt-5">
+        <span className="min-w-0">
+          <span className={'plata block text-4xl font-bold leading-none tracking-[-0.035em] ' + color}>{valor}</span>
+          <span className="mt-2 block text-[0.9375rem] leading-snug text-tenue">{al}</span>
+        </span>
+        <svg
+          viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"
+          className="h-5 w-5 shrink-0 text-acento transition-transform duration-200 group-hover:translate-x-1"
+        >
+          <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+      <span className="block border-t border-linea px-5 py-2">
+        {gente.slice(0, TRES).map((p) => (
+          <span key={p.id} className="flex items-center gap-3 py-2">
+            <Avatar nombre={p.nombre} foto={p.foto} tam="chico" />
+            <span className="min-w-0 flex-1 truncate font-medium text-tinta">{p.nombre}</span>
+            <span className="plata shrink-0 text-[0.9375rem] font-semibold text-tinta">{p.valor}</span>
+          </span>
+        ))}
+        {resto > 0 && (
+          <span className="block py-2 text-sm font-semibold text-acento">
+            y {resto} más
+          </span>
+        )}
+      </span>
+    </button>
   );
 }
 
@@ -38,8 +118,9 @@ export function PanelDeLista({ titulo, children }: { titulo?: string; children: 
 // La hojita dice cuándo es, que es como un profe nombra a sus grupos: "el de los
 // martes". Es la misma de la clase de hoy, así que se reconoce sin aprender nada.
 //
-// Y abajo cuánta gente tiene. Antes la tarjeta mostraba el cupo y no cuántos
-// había, que es la mitad del dato: "cupo 12" no dice si entra alguien más.
+// Y abajo cuánta gente tiene, contra el cupo. Cada número lleva su palabra: decía
+// "6 de 15" y no se entendía de qué. Cuando se llena lo dice, porque es el dato
+// que se viene a buscar, y es una buena noticia.
 // ----------------------------------------------------------------------------
 export function TarjetaGrupo({
   nombre,
@@ -64,15 +145,17 @@ export function TarjetaGrupo({
   apagada?: boolean;
   alTocar: () => void;
 }) {
+  const lleno = alumnos !== null && cupo ? alumnos >= cupo : false;
   return (
     <button
       type="button"
       onClick={alTocar}
       className={
-        claseTarjeta + ' group flex w-full items-center gap-4 p-4 text-left transition duration-200 '
+        claseTarjeta + ' group block w-full p-4 text-left transition duration-200 '
         + 'hover:-translate-y-0.5 hover:shadow-flota active:translate-y-0 active:scale-[0.99] sm:p-5'
       }
     >
+      <span className="flex items-center gap-4">
       <Hojita arriba={dias ?? 'fechas'} apagada={apagada}>
         {dias === null ? (
           <span className="text-sm">sueltas</span>
@@ -99,22 +182,6 @@ export function TarjetaGrupo({
           <span className="mt-0.5 line-clamp-2 text-sm leading-snug text-tenue">{detalle}</span>
         )}
         {nota && <span className="mt-0.5 block text-sm leading-snug text-tenue">{nota}</span>}
-
-        {alumnos !== null && (
-          <span className="mt-2.5 flex items-center gap-3">
-            {cupo ? (
-              <span className="h-1.5 max-w-40 flex-1 overflow-hidden rounded-full bg-linea" aria-hidden="true">
-                <span
-                  className={'block h-full rounded-full ' + (apagada ? 'bg-tenue/40' : 'bg-acento')}
-                  style={{ width: `${Math.min((alumnos / cupo) * 100, 100)}%` }}
-                />
-              </span>
-            ) : null}
-            <span className="plata shrink-0 text-sm font-semibold text-tinta">
-              {cupo ? `${alumnos} de ${cupo}` : `${alumnos} ${alumnos === 1 ? 'alumno' : 'alumnos'}`}
-            </span>
-          </span>
-        )}
       </span>
 
       <svg
@@ -123,6 +190,39 @@ export function TarjetaGrupo({
       >
         <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
+      </span>
+
+      {/* A todo el ancho y no al lado de la hojita: ahí, en el celular, cada texto
+          se partía en dos renglones. */}
+      {alumnos !== null && (
+        <span className="mt-4 block">
+          <span className="flex min-h-6 items-center justify-between gap-3 text-sm">
+            <span className="plata font-semibold text-tinta">
+              {alumnos} {alumnos === 1 ? 'alumno' : 'alumnos'}
+            </span>
+            {cupo ? (
+              lleno ? (
+                <span className="flex items-center gap-1 rounded-full bg-acento-suave py-0.5 pl-2 pr-2.5 text-xs font-semibold text-acento">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true" className="h-3 w-3">
+                    <path d="M5 12.5l4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  Cupo completo
+                </span>
+              ) : (
+                <span className="plata text-tenue">cupo máximo {cupo}</span>
+              )
+            ) : null}
+          </span>
+          {cupo ? (
+            <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-linea" aria-hidden="true">
+              <span
+                className={'block h-full rounded-full ' + (apagada ? 'bg-tenue/40' : 'bg-acento')}
+                style={{ width: `${Math.min((alumnos / cupo) * 100, 100)}%` }}
+              />
+            </span>
+          ) : null}
+        </span>
+      )}
     </button>
   );
 }

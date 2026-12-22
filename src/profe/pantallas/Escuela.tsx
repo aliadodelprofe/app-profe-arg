@@ -19,12 +19,13 @@ import {
 } from '../datos';
 import type { Espacio, ActividadDelEspacio, Catalogo, Disciplina } from '../datos';
 import {
-  Marco, Aviso, Seccion, Campo, Texto, Boton, BotonSecundario,
+  Marco, Aviso, Campo, Texto, Boton, BotonSecundario,
   Esqueleto, useCarga, Avatar, Hoja, SelectorDeTema, claseOpcion, claseAccionTenue,
 } from '../../comun/ui';
 import ComoMePagan from './ComoMePagan';
 import Recorte from '../../comun/Recorte';
 import Salir from './Salir';
+import { Panel, Rotulo } from '../../comun/Tarjetas';
 import PortadaDelEspacio from './PortadaDelEspacio';
 
 export default function Escuela({
@@ -54,7 +55,9 @@ export default function Escuela({
         <PortadaDelEspacio titulo="Mi escuela" espacio={espacio} alCambiarEspacio={alCambiarEspacio} />
       }
     >
-      <Datos espacio={espacio} alRenombrar={alRenombrar} />
+      <Panel>
+        <Datos espacio={espacio} alRenombrar={alRenombrar} />
+      </Panel>
 
       {medios.error && <Aviso>{medios.error}</Aviso>}
       {!medios.datos && !medios.error && <Esqueleto />}
@@ -67,42 +70,46 @@ export default function Escuela({
         />
       )}
 
-      <Seccion>Preferencias</Seccion>
-      <SelectorDeTema />
+      <Rotulo>Preferencias</Rotulo>
+      <Panel>
+        <SelectorDeTema />
+      </Panel>
 
-      <Seccion>Tu cuenta</Seccion>
-      <p className="mb-3 text-sm text-tenue">
-        Entraste como <span className="text-tinta">{email}</span>.
-      </p>
-
-      {alumno.datos === true ? (
-        <p className="mb-3 text-sm text-tenue">
-          También tomás clases en otro lado. Es la misma cuenta de los dos lados.
+      <Rotulo>Tu cuenta</Rotulo>
+      <Panel>
+        <p className="mb-3 text-[0.9375rem] leading-relaxed text-tenue">
+          Entraste como <span className="text-tinta">{email}</span>.
         </p>
-      ) : alumno.datos === false ? (
-        <p className="mb-3 text-sm text-tenue">
-          ¿Vos también tomás clases con otro profe? Pedile que te anote con{' '}
-          <span className="text-tinta">{email}</span> y vas a ver tus clases desde esta
-          misma cuenta, sin otro correo.
-        </p>
-      ) : null}
 
-      <div className="flex flex-wrap items-center gap-2">
-        {alumno.datos === true && (
-          <BotonSecundario
-            type="button"
-            onClick={() => { window.location.href = '/alumno'; }}
-          >
-            Ir a mi app de alumno
-          </BotonSecundario>
-        )}
-        {alCambiarEspacio && (
-          <BotonSecundario type="button" onClick={alCambiarEspacio}>
-            Cambiar de espacio
-          </BotonSecundario>
-        )}
-        <Salir />
-      </div>
+        {alumno.datos === true ? (
+          <p className="mb-3 text-[0.9375rem] leading-relaxed text-tenue">
+            También tomás clases en otro lado. Es la misma cuenta de los dos lados.
+          </p>
+        ) : alumno.datos === false ? (
+          <p className="mb-3 text-[0.9375rem] leading-relaxed text-tenue">
+            ¿Vos también tomás clases con otro profe? Pedile que te anote con{' '}
+            <span className="text-tinta">{email}</span> y vas a ver tus clases desde esta
+            misma cuenta, sin otro correo.
+          </p>
+        ) : null}
+
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {alumno.datos === true && (
+            <BotonSecundario
+              type="button"
+              onClick={() => { window.location.href = '/alumno'; }}
+            >
+              Ir a mi app de alumno
+            </BotonSecundario>
+          )}
+          {alCambiarEspacio && (
+            <BotonSecundario type="button" onClick={alCambiarEspacio}>
+              Cambiar de espacio
+            </BotonSecundario>
+          )}
+          <Salir />
+        </div>
+      </Panel>
     </Marco>
   );
 }
@@ -170,7 +177,7 @@ function Datos({
   }
 
   return (
-    <form onSubmit={guardar} className="flex flex-col gap-4">
+    <form onSubmit={guardar} className="flex flex-col gap-6">
       <Logo espacio={espacio} alCambiar={alRenombrar} />
 
       <Campo

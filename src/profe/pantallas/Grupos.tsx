@@ -6,7 +6,7 @@ import type { Espacio, Formato, Grupo } from '../datos';
 import {
   Marco, Aviso, Vacio, useCarga, Boton, Hoja, Esqueleto, DIA_CORTO,
 } from '../../comun/ui';
-import { TarjetaGrupo } from '../../comun/Tarjetas';
+import { Rotulo, TarjetaGrupo } from '../../comun/Tarjetas';
 import FormularioGrupo from './FormularioGrupo';
 import PortadaDelEspacio from './PortadaDelEspacio';
 
@@ -102,10 +102,10 @@ export default function Grupos({
       )}
 
       {secciones.map((s, i) => (
-        <section key={s.titulo} className={i > 0 ? 'mt-9' : undefined}>
+        <section key={s.titulo}>
           {/* Con un solo tipo de grupo el título no separa nada. */}
           {secciones.length > 1 && (
-            <h2 className="mb-3 text-lg font-bold tracking-[-0.02em] text-tinta">{s.titulo}</h2>
+            <Rotulo primero={i === 0}>{s.titulo}</Rotulo>
           )}
           <div className="anim-escalera flex flex-col gap-3">
             {[...s.grupos]

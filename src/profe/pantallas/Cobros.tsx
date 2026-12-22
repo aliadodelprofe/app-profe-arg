@@ -36,14 +36,18 @@ import QuienDebe from './Deudas';
 import Cobrado from './Cobrado';
 
 
-type Cual = 'confirmar' | 'deben' | 'cobrado';
+export type SolapaDeCobros = 'confirmar' | 'deben' | 'cobrado';
+type Cual = SolapaDeCobros;
 
 export default function Cobros({
   espacio,
+  solapa,
   alVerEscuela,
   alCambiarEspacio,
 }: {
   espacio: Espacio;
+  // En cuál abrir, si se viene de un lugar que ya eligió.
+  solapa?: SolapaDeCobros;
   alVerEscuela: () => void;
   alCambiarEspacio?: () => void;
 }) {
@@ -55,7 +59,7 @@ export default function Cobros({
 
   // null = todavía no elegiste; manda la sugerencia. Así la solapa se acomoda
   // sola cuando llegan los datos, pero deja de moverse apenas tocás una.
-  const [elegida, setElegida] = useState<Cual | null>(null);
+  const [elegida, setElegida] = useState<Cual | null>(solapa ?? null);
 
   const porConfirmar = pagos.datos?.length ?? 0;
   const deudores = deudas.datos?.filter((f) => f.saldo > 0).length ?? 0;

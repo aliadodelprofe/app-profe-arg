@@ -22,9 +22,11 @@ import {
 } from '../datos';
 import type { Espacio, ClaseDelEspacio } from '../datos';
 import {
-  Marco, Aviso, Vacio, Cargando, Seccion, Dato, Celebracion, Destacada, AgendaDeHoy, Lista, Fila,
+  Marco, Aviso, Vacio, Cargando, Celebracion, Destacada, AgendaDeHoy, Lista, Fila,
   useCarga,
 } from '../../comun/ui';
+import { Rotulo, TarjetaPlata } from '../../comun/Tarjetas';
+import type { SolapaDeCobros } from './Cobros';
 import PortadaDelEspacio from './PortadaDelEspacio';
 
 export default function Hoy({
@@ -34,7 +36,9 @@ export default function Hoy({
   alCambiarEspacio,
 }: {
   espacio: Espacio;
-  alVerCobros: () => void;
+  // Con la solapa: el que toca "Quién te debe" quiere ver eso, y no lo que haya
+  // para confirmar.
+  alVerCobros: (solapa: SolapaDeCobros) => void;
   alTomarAsistencia: (clase: ClaseDelEspacio) => void;
   alCambiarEspacio?: () => void;
 }) {
@@ -118,8 +122,8 @@ export default function Hoy({
 
           {deHoy.length === 0 && despues.length > 0 && (
             <>
-              <Seccion primera>Después</Seccion>
-              <Lista>
+              <Rotulo>Después</Rotulo>
+              <Lista enPanel>
                 {despues.map((c) => (
                   <Fila
                     key={c.id}
@@ -134,15 +138,20 @@ export default function Hoy({
           {/* ------------------------------------------------ lo que espera decisión */}
           {porConfirmar.length > 0 && (
             <>
-              <Seccion>Te están esperando</Seccion>
-              <Dato
+              <Rotulo>Te están esperando</Rotulo>
+              <TarjetaPlata
                 valor={plata(totalPorConfirmar)}
-                al={`${porConfirmar.length} ${porConfirmar.length === 1 ? 'transferencia declarada' : 'transferencias declaradas'}`}
+                al={porConfirmar.length === 1
+                  ? 'en una transferencia para confirmar'
+                  : `en ${porConfirmar.length} transferencias para confirmar`}
                 // Ambar, no verde. Esta plata NO entro todavia: el alumno
                 // aviso y falta que el profe la confirme. En verde se leia
                 // igual que lo cobrado, que es justo lo que no es.
                 tono="espera"
-                alTocar={alVerCobros}
+                gente={porConfirmar.map((p) => ({
+                  id: p.id, nombre: p.alumno, foto: p.foto, valor: plata(p.amount),
+                }))}
+                alTocar={() => alVerCobros('confirmar')}
               />
             </>
           )}
@@ -150,19 +159,27 @@ export default function Hoy({
           {/* ------------------------------------------------------------ la deuda */}
           {deudores.length > 0 && (
             <>
-              <Seccion>Quién te debe</Seccion>
-              <Dato
+              <Rotulo>Quién te debe</Rotulo>
+              <TarjetaPlata
                 valor={plata(totalDeuda)}
-                al={`${deudores.length} ${deudores.length === 1 ? 'alumno' : 'alumnos'}`}
+                al={deudores.length === 1 ? 'te debe un alumno' : `te deben ${deudores.length} alumnos`}
                 tono="alerta"
-                alTocar={alVerCobros}
+                // Los que más deben primero: es el orden en que se reclama, y el
+                // mismo que tiene la lista de Cobros.
+                gente={[...deudores].sort((a, b) => b.saldo - a.saldo).map((f) => ({
+                  id: f.alumno.id,
+                  nombre: f.alumno.full_name,
+                  foto: f.alumno.avatar_url,
+                  valor: plata(f.saldo),
+                }))}
+                alTocar={() => alVerCobros('deben')}
               />
             </>
           )}
 
           {porConfirmar.length === 0 && deudores.length === 0 && (
             <>
-              <Seccion>La plata</Seccion>
+              <Rotulo>La plata</Rotulo>
               <Celebracion titulo="Al día">
                 Nadie te debe y no hay nada esperando que confirmes.
               </Celebracion>

@@ -28,6 +28,7 @@ import DetalleGrupo from './pantallas/DetalleGrupo';
 import Asistencia from './pantallas/Asistencia';
 import Hoy from './pantallas/Hoy';
 import Cobros from './pantallas/Cobros';
+import type { SolapaDeCobros } from './pantallas/Cobros';
 import Resumen from './pantallas/Resumen';
 import Escuela from './pantallas/Escuela';
 
@@ -69,7 +70,8 @@ type Tab = 'hoy' | 'grupos' | 'cobros' | 'resumen' | 'escuela';
 
 type Vista =
   | { pantalla: 'espacios' }
-  | { pantalla: 'tab'; espacio: Espacio; tab: Tab }
+  // `solapa` es sólo de Cobros: en cuál abrir cuando se llega desde Hoy.
+  | { pantalla: 'tab'; espacio: Espacio; tab: Tab; solapa?: SolapaDeCobros }
   | { pantalla: 'grupo'; espacio: Espacio; grupo: Grupo }
   // Asistencia se abre desde dos lados —desde Hoy y desde el grupo— así que
   // lleva anotado de dónde vino. Antes volvía siempre al grupo, de modo que
@@ -138,7 +140,8 @@ function Adentro({ sesion }: { sesion: Session }) {
           <Hoy
             espacio={espacio}
             alCambiarEspacio={volverAEspacios}
-            alVerCobros={() => irA('cobros')}
+            alVerCobros={(solapa) =>
+              setVista({ pantalla: 'tab', espacio, tab: 'cobros', solapa })}
             alTomarAsistencia={(clase) => {
               // La clase trae su grupo entero adentro (ver ClaseDelEspacio en
               // datos.ts). Acá antes se armaba uno falso con id y nombre, y el
@@ -164,6 +167,7 @@ function Adentro({ sesion }: { sesion: Session }) {
         {tab === 'cobros' && (
           <Cobros
             espacio={espacio}
+            solapa={vista.solapa}
             alVerEscuela={() => irA('escuela')}
             alCambiarEspacio={volverAEspacios}
           />

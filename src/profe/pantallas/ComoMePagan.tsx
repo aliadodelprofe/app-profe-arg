@@ -14,8 +14,9 @@ import type { FormEvent } from 'react';
 import { crearMedioDePago, editarMedioDePago, archivarMedioDePago } from '../datos';
 import type { Espacio, MedioDePago } from '../datos';
 import {
-  Aviso, Seccion, Lista, Fila, Hoja, Boton, BotonSecundario, Campo, Texto, Area,
+  Aviso, Lista, Fila, Hoja, Boton, BotonSecundario, Campo, Texto, Area,
 } from '../../comun/ui';
+import { Rotulo } from '../../comun/Tarjetas';
 
 export default function ComoMePagan({
   espacio,
@@ -32,24 +33,24 @@ export default function ComoMePagan({
 
   return (
     <>
-      <Seccion>Cómo te transfieren</Seccion>
+      <Rotulo>Cómo te transfieren</Rotulo>
 
       {destacado ? (
-        <div className="rounded-xl border border-acento/25 bg-acento-suave px-4 py-3">
-          <p className="text-sm text-tinta">
-            Tus alumnos no saben adónde transferirte.
+        <div className="rounded-2xl bg-acento-suave p-5">
+          <p className="font-bold leading-snug text-tinta">
+            Tus alumnos no saben adónde transferirte
           </p>
-          <p className="mt-1 text-sm text-tenue">
+          <p className="mt-1 text-[0.9375rem] leading-snug text-tenue">
             Cargá tu alias o CBU una vez y les va a aparecer en su app, justo arriba del
             botón con el que te avisan que pagaron.
           </p>
-          <div className="mt-3">
+          <div className="mt-4 grid">
             <Boton onClick={() => setHoja('nuevo')}>Cargar mis datos</Boton>
           </div>
         </div>
       ) : (
         <>
-          <Lista>
+          <Lista enPanel>
             {medios.map((m) => (
               <Fila
                 key={m.id}

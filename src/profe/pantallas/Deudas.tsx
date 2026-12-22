@@ -12,9 +12,9 @@ import { useState } from 'react';
 import { plata, fecha } from '../datos';
 import type { FilaDeuda, CargoVencido } from '../datos';
 import {
-  Aviso, Vacio, Seccion, Dato, Lista, Fila, Esqueleto, EnEspera, Hoja, Medidor,
+  Aviso, Vacio, Dato, Lista, Fila, Esqueleto, EnEspera, Hoja, Medidor,
 } from '../../comun/ui';
-import { Panel, PanelDeLista } from '../../comun/Tarjetas';
+import { Panel, PanelDeLista, Rotulo } from '../../comun/Tarjetas';
 
 // EL VENCIMIENTO SE DICE UNA SOLA VEZ.
 //
@@ -156,8 +156,8 @@ export default function QuienDebe({
           para que no le reclames a alguien que está adelantado. */}
       {conCredito.length > 0 && (
         <>
-          <Seccion acotacion={plata(totalCredito)}>Pagaron por adelantado</Seccion>
-          <p className="mb-3 text-sm text-tenue">
+          <Rotulo acotacion={plata(totalCredito)}>Pagaron por adelantado</Rotulo>
+          <p className="-mt-1.5 mb-3 text-sm text-tenue">
             Se descuenta solo de lo que les vaya venciendo.
           </p>
           <Lista enPanel>

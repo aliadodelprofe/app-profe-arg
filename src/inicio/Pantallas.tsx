@@ -27,7 +27,8 @@ import {
   EnEspera, Etiqueta, Fila, Indicador, Lista, Medidor, Segmentos,
 } from '../comun/ui';
 import {
-  claseComprobante, IconoComprobante, Panel, PanelDeLista, TarjetaGrupo, TarjetaPago,
+  claseComprobante, IconoComprobante, Panel, PanelDeLista, Rotulo, TarjetaGrupo, TarjetaPago,
+  TarjetaPlata,
 } from '../comun/Tarjetas';
 import {
   fecha, hoyISO, mesDe, mesEnPalabras, NOMBRE_MES, plata, sumarDias,
@@ -91,12 +92,6 @@ function Telefono({
   );
 }
 
-const Corte = ({ children }: { children: ReactNode }) => (
-  <p className="mb-1 mt-5 border-t border-linea pt-5 text-lg font-bold tracking-[-0.02em] text-tinta">
-    {children}
-  </p>
-);
-
 // ---------------------------------------------------------------- del profe
 export function PantallaHoy() {
   return (
@@ -106,10 +101,14 @@ export function PantallaHoy() {
         titulo="Yoga principiantes" hora="19:00" detalle="Sala Norte"
         accion={{ texto: 'Tomar asistencia', alTocar: nada }}
       />
-      <Corte>Te están esperando</Corte>
-      <Dato valor={plata(24000)} al="2 transferencias declaradas" tono="espera" alTocar={nada} />
-      <Corte>Quién te debe</Corte>
-      <Dato valor={plata(36000)} al="2 alumnos" tono="alerta" alTocar={nada} />
+      <Rotulo>Quién te debe</Rotulo>
+      <TarjetaPlata
+        valor={plata(36000)} al="te deben 2 alumnos" tono="alerta" alTocar={nada}
+        gente={[
+          { id: 'l', nombre: 'Lucía Moreno', valor: plata(24000) },
+          { id: 'n', nombre: 'Nicolás Paz', valor: plata(12000) },
+        ]}
+      />
     </Telefono>
   );
 }
@@ -247,16 +246,15 @@ export function PantallaResumen() {
   const anterior = NOMBRE_MES[Number(serie[4].clave.slice(5)) - 1];
   return (
     <Telefono escuela={DEL_PROFE} titulo="Resumen">
-      <Dato valor={plata(264000)} al={`entraron en ${este}`}>
-        <p className="mt-2 text-sm text-tenue">
-          {plata(24000)} más que en {anterior} (+10%).
-        </p>
-      </Dato>
-      <Barritas datos={serie} elegida={serie[5].clave} />
-      <div className="mt-4">
-        <Medidor titulo={`De lo que vencía en ${este}`} derecha="88%" porcentaje={88} />
-      </div>
-      <div className="mt-2 grid grid-cols-2 gap-2.5">
+      <Panel>
+        <Dato valor={plata(264000)} al={`entraron en ${este}`}>
+          <p className="mt-2 text-sm text-tenue">
+            {plata(24000)} más que en {anterior} (+10%).
+          </p>
+        </Dato>
+        <Barritas datos={serie} elegida={serie[5].clave} />
+      </Panel>
+      <div className="mt-3 grid grid-cols-2 gap-2.5">
         <Indicador valor={18} al="clases dictadas" />
         <Indicador valor="81%" al="de presentismo" />
         <Indicador valor={24} al="alumnos activos" />

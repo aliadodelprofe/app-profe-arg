@@ -32,9 +32,10 @@ import {
   plata, mesDe, mesEnPalabras, hoyISO, NOMBRE_MES,
 } from '../datos';
 import {
-  Marco, Seccion, Dato, Indicador, Medidor, Selector, Barritas,
-  Aviso, Esqueleto, Vacio, useCarga,
+  Marco, Dato, Indicador, Medidor, Selector, Barritas,
+  Aviso, Esqueleto, useCarga,
 } from '../../comun/ui';
+import { Panel, Rotulo } from '../../comun/Tarjetas';
 import PortadaDelEspacio from './PortadaDelEspacio';
 
 // 'todos' es un período como cualquier otro para el resto de la pantalla.
@@ -171,88 +172,88 @@ export default function Resumen({
               leer el año doce veces para encontrar el único lugar donde
               cambia. Agrupados, el año se dice una vez y es el título del
               grupo, que es justo lo que es. */}
-          <Selector
-            value={mes}
-            onChange={(e) => setMes(e.target.value)}
-            className="mb-3 text-sm"
-          >
-            <option value={TODOS}>Todos los períodos</option>
-            {anios.length > 1
-              ? anios.map((a) => (
-                  <optgroup key={a} label={a}>
-                    {meses.filter((m) => m.startsWith(a)).map((m) => (
-                      <option key={m} value={m}>
-                        {NOMBRE_MES[Number(m.slice(5, 7)) - 1]}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))
-              : meses.map((m) => (
-                  <option key={m} value={m}>{mesEnPalabras(m)}</option>
-                ))}
-          </Selector>
+          <Panel>
+            <Selector
+              value={mes}
+              onChange={(e) => setMes(e.target.value)}
+              className="mb-4 text-sm"
+            >
+              <option value={TODOS}>Todos los períodos</option>
+              {anios.length > 1
+                ? anios.map((a) => (
+                    <optgroup key={a} label={a}>
+                      {meses.filter((m) => m.startsWith(a)).map((m) => (
+                        <option key={m} value={m}>
+                          {NOMBRE_MES[Number(m.slice(5, 7)) - 1]}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))
+                : meses.map((m) => (
+                    <option key={m} value={m}>{mesEnPalabras(m)}</option>
+                  ))}
+            </Selector>
 
-          {/* ---------------------------------------------------- la plata */}
-          <Dato valor={plata(cobrado)} al={`entraron en ${enPalabras}`}>
-            {hayConQueComparar && (
-              <p className="mt-2 text-sm text-tenue">
-                {diferencia === 0
-                  ? `Igual que en ${mesEnPalabras(anterior!)}.`
-                  : `${plata(Math.abs(diferencia))} ${diferencia > 0 ? 'más' : 'menos'} que en `
-                    + `${mesEnPalabras(anterior!)} (${signo}${magnitud}).`}
-              </p>
-            )}
-          </Dato>
+            {/* ---------------------------------------------------- la plata */}
+            <Dato valor={plata(cobrado)} al={`entraron en ${enPalabras}`}>
+              {hayConQueComparar && (
+                <p className="mt-2 text-sm text-tenue">
+                  {diferencia === 0
+                    ? `Igual que en ${mesEnPalabras(anterior!)}.`
+                    : `${plata(Math.abs(diferencia))} ${diferencia > 0 ? 'más' : 'menos'} que en `
+                      + `${mesEnPalabras(anterior!)} (${signo}${magnitud}).`}
+                </p>
+              )}
+            </Dato>
 
-          <Barritas
-            datos={serie.map((x) => ({
-              clave: x.mes,
-              valor: x.total,
-              etiqueta: x.mes.slice(5),
-              titulo: `${mesEnPalabras(x.mes)}: ${plata(x.total)}`,
-            }))}
-            elegida={todos ? undefined : mes}
-            alElegir={setMes}
-          />
+            <Barritas
+              datos={serie.map((x) => ({
+                clave: x.mes,
+                valor: x.total,
+                etiqueta: x.mes.slice(5),
+                titulo: `${mesEnPalabras(x.mes)}: ${plata(x.total)}`,
+              }))}
+              elegida={todos ? undefined : mes}
+              alElegir={setMes}
+            />
+          </Panel>
 
           {/* ------------------------------------------------ tasa de cobro */}
-          <Seccion acotacion={vencio > 0 ? plata(vencio) : undefined}>
-            Tasa de cobro
-          </Seccion>
-          {tasa === null ? (
-            <Vacio>
-              {todos
-                ? 'Todavía no venció ningún cargo.'
-                : `En ${enPalabras} no venció ningún cargo.`}
-            </Vacio>
-          ) : (
-            <>
-              <Medidor
-                titulo={todos ? 'De todo lo que venció' : `De lo que vencía en ${enPalabras}`}
-                derecha={`${tasa}%`}
-                porcentaje={tasa}
-              />
-              <p className="mt-1 text-sm text-tenue">
-                Está cubierto {plata(cubierto)} de {plata(vencio)}.
-                {vencio > cubierto && ` Faltan ${plata(vencio - cubierto)}.`}
+          <Rotulo>Cuánto cobraste de lo que vencía</Rotulo>
+          <Panel>
+            {tasa === null ? (
+              <p className="text-tenue">
+                {todos
+                  ? 'Todavía no venció ningún cargo.'
+                  : `En ${enPalabras} no venció ningún cargo.`}
               </p>
-              {/* SON DOS NÚMEROS DISTINTOS Y LA PANTALLA TIENE QUE DECIRLO.
-                  Arriba está la plata que ENTRÓ en el mes, sin importar de
-                  cuándo era la deuda: un alumno que paga en diciembre lo que
-                  debía de octubre suma arriba. Acá está cuánto de lo que
-                  VENCÍA en el mes quedó cubierto, lo haya pagado cuando lo
-                  haya pagado. Mirados juntos sin esta aclaración parecen una
-                  contradicción, y son dos preguntas distintas. */}
-              <p className="mt-2 text-sm text-tenue">
-                No es el número de arriba: allá está lo que entró
-                {todos ? '' : ` en ${enPalabras}`}, sea de la deuda que sea.
-                Acá, cuánto de lo que vencía {todos ? '' : 'ese mes '}ya se pagó.
-              </p>
-            </>
-          )}
+            ) : (
+              <>
+                <p className="plata text-4xl font-bold leading-none tracking-[-0.035em] text-tinta">{tasa}%</p>
+                <div className="mt-2">
+                  <Medidor
+                    titulo={`${plata(cubierto)} de ${plata(vencio)}`}
+                    derecha={vencio > cubierto ? `faltan ${plata(vencio - cubierto)}` : 'todo cobrado'}
+                    porcentaje={tasa}
+                  />
+                </div>
+                {/* SON DOS NÚMEROS DISTINTOS Y LA PANTALLA TIENE QUE DECIRLO.
+                    Arriba está la plata que ENTRÓ en el mes, sin importar de
+                    cuándo era la deuda: un alumno que paga en diciembre lo que
+                    debía de octubre suma arriba. Acá está cuánto de lo que
+                    VENCÍA en el mes quedó cubierto, lo haya pagado cuando lo
+                    haya pagado. Mirados juntos sin esta aclaración parecen una
+                    contradicción, y son dos preguntas distintas. */}
+                <p className="mt-2 text-sm leading-snug text-tenue">
+                  No es lo mismo que lo que entró: eso puede ser de deudas de otros
+                  meses. Esto es sólo lo que vencía{todos ? '' : ` en ${enPalabras}`}.
+                </p>
+              </>
+            )}
+          </Panel>
 
           {/* --------------------------------------------------- las clases */}
-          <Seccion>Clases y gente</Seccion>
+          <Rotulo>Clases y gente</Rotulo>
           <div className="grid grid-cols-2 gap-3">
             <Indicador
               valor={clasesDictadas}
@@ -282,31 +283,37 @@ export default function Resumen({
           )}
 
           {/* ------------------------------------- presentismo grupo a grupo */}
-          <Seccion>Presentismo por grupo</Seccion>
-          {gruposDelPeriodo.length === 0 ? (
-            <Vacio>
-              {todos
-                ? 'Todavía no marcaste asistencia en ninguna clase.'
-                : `Todavía no marcaste asistencia en ${enPalabras}.`}
-            </Vacio>
-          ) : (
-            <>
-              {/* De peor a mejor. El promedio del espacio esconde al grupo que
-                  se está vaciando, que es justo el que hay que mirar. */}
-              {gruposDelPeriodo.map((g) => (
-                <Medidor
-                  key={g.id}
-                  titulo={g.nombre}
-                  derecha={`${g.porcentaje}% · ${g.presentes}/${g.computadas}`}
-                  porcentaje={g.porcentaje}
-                />
-              ))}
-              <p className="mt-3 text-sm text-tenue">
-                Cuenta sólo las clases donde marcaste asistencia. Los justificados
-                no suman ni restan.
+          <Rotulo>Presentismo por grupo</Rotulo>
+          <Panel>
+            {gruposDelPeriodo.length === 0 ? (
+              <p className="text-tenue">
+                {todos
+                  ? 'Todavía no marcaste asistencia en ninguna clase.'
+                  : `Todavía no marcaste asistencia en ${enPalabras}.`}
               </p>
-            </>
-          )}
+            ) : (
+              <>
+                {/* De peor a mejor. El promedio del espacio esconde al grupo que
+                    se está vaciando, que es justo el que hay que mirar. */}
+                {gruposDelPeriodo.map((g) => (
+                  <div key={g.id} className="border-b border-linea py-2 first:pt-0 last:border-0">
+                    <Medidor titulo={g.nombre} derecha={`${g.porcentaje}%`} porcentaje={g.porcentaje} />
+                    {/* Con las palabras. "13/16" al lado del porcentaje no decía de
+                        qué, y sin la cantidad un 100% de una sola clase parece
+                        mejor que un 90% de veinte. */}
+                    <p className="plata -mt-1 pb-1 text-xs text-tenue">
+                      {g.presentes} {g.presentes === 1 ? 'presente' : 'presentes'} de {g.computadas}{' '}
+                      {g.computadas === 1 ? 'asistencia tomada' : 'asistencias tomadas'}
+                    </p>
+                  </div>
+                ))}
+                <p className="mt-3 text-sm text-tenue">
+                  Cuenta sólo las clases donde marcaste asistencia. Los justificados
+                  no suman ni restan.
+                </p>
+              </>
+            )}
+          </Panel>
         </>
       )}
     </Marco>

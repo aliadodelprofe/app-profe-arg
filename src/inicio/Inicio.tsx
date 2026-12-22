@@ -102,7 +102,7 @@ function Aparece({ children, demora = 0 }: { children: ReactNode; demora?: numbe
 const PROFE: Punto[] = [
   {
     titulo: 'Tu día, apenas abrís',
-    texto: 'La clase de hoy, con la asistencia a un toque, y quién te avisó que pagó.',
+    texto: 'La clase de hoy, con la asistencia a un toque, y quién te debe.',
     pantalla: <PantallaHoy />,
   },
   {
