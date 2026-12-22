@@ -32,10 +32,10 @@ import {
   plata, mesDe, mesEnPalabras, hoyISO, NOMBRE_MES,
 } from '../datos';
 import {
-  Marco, Dato, Indicador, Medidor, Selector, Barritas,
+  Marco, Dato, Indicador, Medidor, Barritas,
   Aviso, Esqueleto, useCarga,
 } from '../../comun/ui';
-import { Panel, Rotulo } from '../../comun/Tarjetas';
+import { ElegirPeriodo, Panel, Rotulo } from '../../comun/Tarjetas';
 import PortadaDelEspacio from './PortadaDelEspacio';
 
 // 'todos' es un período como cualquier otro para el resto de la pantalla.
@@ -172,28 +172,24 @@ export default function Resumen({
               leer el año doce veces para encontrar el único lugar donde
               cambia. Agrupados, el año se dice una vez y es el título del
               grupo, que es justo lo que es. */}
-          <Panel>
-            <Selector
-              value={mes}
-              onChange={(e) => setMes(e.target.value)}
-              className="mb-4 text-sm"
-            >
-              <option value={TODOS}>Todos los períodos</option>
-              {anios.length > 1
-                ? anios.map((a) => (
-                    <optgroup key={a} label={a}>
-                      {meses.filter((m) => m.startsWith(a)).map((m) => (
-                        <option key={m} value={m}>
-                          {NOMBRE_MES[Number(m.slice(5, 7)) - 1]}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))
-                : meses.map((m) => (
-                    <option key={m} value={m}>{mesEnPalabras(m)}</option>
-                  ))}
-            </Selector>
+          <ElegirPeriodo valor={mes} alElegir={setMes}>
+            <option value={TODOS}>Todos los períodos</option>
+            {anios.length > 1
+              ? anios.map((a) => (
+                  <optgroup key={a} label={a}>
+                    {meses.filter((m) => m.startsWith(a)).map((m) => (
+                      <option key={m} value={m}>
+                        {NOMBRE_MES[Number(m.slice(5, 7)) - 1]}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))
+              : meses.map((m) => (
+                  <option key={m} value={m}>{mesEnPalabras(m)}</option>
+                ))}
+          </ElegirPeriodo>
 
+          <Panel>
             {/* ---------------------------------------------------- la plata */}
             <Dato valor={plata(cobrado)} al={`entraron en ${enPalabras}`}>
               {hayConQueComparar && (

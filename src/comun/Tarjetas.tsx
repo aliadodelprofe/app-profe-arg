@@ -11,7 +11,7 @@
 // portada de entrada, y lo que se muestra ahí es exactamente lo de adentro.
 // ============================================================================
 import type { ReactNode } from 'react';
-import { Avatar, Hojita, Lista } from './ui';
+import { Avatar, Hojita, Lista, Selector } from './ui';
 
 const claseTarjeta = 'rounded-2xl bg-panel shadow-apoyo';
 
@@ -36,6 +36,106 @@ export function Rotulo({
       <h2 className="text-lg font-bold tracking-[-0.02em] text-tinta">{children}</h2>
       {acotacion && <span className="plata shrink-0 text-sm font-medium text-tenue">{acotacion}</span>}
     </div>
+  );
+}
+
+// ----------------------------------------------------------------------------
+// QUÉ PERÍODO SE ESTÁ MIRANDO
+//
+// Suelto y arriba de todo, nunca adentro de un panel. Estaba en el de los
+// ingresos, y ahí parecía que cambiaba sólo ese número cuando cambia la pantalla
+// entera. Lo que manda sobre todo va afuera de todo.
+//
+// Y queda pegado arriba al bajar: en el presentismo por grupo, que está tres
+// paneles más abajo, seguía haciendo falta saber de qué mes se hablaba. En
+// computadora se corre para no quedar tapado por la barra de secciones.
+// ----------------------------------------------------------------------------
+export function ElegirPeriodo({
+  valor,
+  alElegir,
+  children,
+}: {
+  valor: string;
+  alElegir: (v: string) => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="sticky top-0 z-20 -mx-5 mb-2 bg-fondo/90 px-5 py-2 backdrop-blur-md sm:top-14">
+      <label className="flex items-center gap-3">
+        <span className="shrink-0 text-sm font-semibold text-tinta">Período</span>
+        <Selector
+          value={valor}
+          onChange={(e) => alElegir(e.target.value)}
+          className="min-w-0 flex-1 font-semibold"
+        >
+          {children}
+        </Selector>
+      </label>
+    </div>
+  );
+}
+
+// ----------------------------------------------------------------------------
+// CUÁNTO VA Y CUÁNTO FALTA
+//
+// La barra de los alumnos contra el cupo y la de la asistencia contra la clase.
+// Cada número lleva su palabra: decía "6 de 15" y no se entendía de qué. Cuando
+// se completa lo dice, porque es el dato que se viene a buscar.
+//
+// Son `span` porque a veces va adentro de una tarjeta que se toca entera.
+// ----------------------------------------------------------------------------
+export function Avance({
+  va,
+  falta,
+  listo,
+  parte,
+  apagado = false,
+}: {
+  va: string;
+  falta?: string;            // lo de la derecha mientras no se completa
+  listo?: string | null;     // lo que dice cuando se completó
+  parte?: number | null;     // de 0 a 1; sin esto no hay barra
+  apagado?: boolean;
+}) {
+  return (
+    <span className="block">
+      <span className="flex min-h-6 items-center justify-between gap-3 text-sm">
+        <span className="plata font-semibold text-tinta">{va}</span>
+        {listo ? (
+          <span className="flex items-center gap-1 rounded-full bg-acento-suave py-0.5 pl-2 pr-2.5 text-xs font-semibold text-acento">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true" className="h-3 w-3">
+              <path d="M5 12.5l4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            {listo}
+          </span>
+        ) : falta ? (
+          <span className="plata text-tenue">{falta}</span>
+        ) : null}
+      </span>
+      {parte !== undefined && parte !== null && (
+        <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-linea" aria-hidden="true">
+          <span
+            className={
+              'block h-full rounded-full transition-[width] duration-300 '
+              + (apagado ? 'bg-tenue/40' : 'bg-acento')
+            }
+            style={{ width: `${Math.min(parte * 100, 100)}%` }}
+          />
+        </span>
+      )}
+    </span>
+  );
+}
+
+function Cupo({ alumnos, cupo, apagado }: { alumnos: number; cupo?: number | null; apagado?: boolean }) {
+  return (
+    <Avance
+      va={`${alumnos} ${alumnos === 1 ? 'alumno' : 'alumnos'}`}
+      falta={cupo ? `cupo máximo ${cupo}` : undefined}
+      listo={cupo && alumnos >= cupo ? 'Cupo completo' : null}
+      parte={cupo ? alumnos / cupo : null}
+      apagado={apagado}
+    />
   );
 }
 
@@ -118,10 +218,22 @@ export function TarjetaPlata({
 // La hojita dice cuándo es, que es como un profe nombra a sus grupos: "el de los
 // martes". Es la misma de la clase de hoy, así que se reconoce sin aprender nada.
 //
-// Y abajo cuánta gente tiene, contra el cupo. Cada número lleva su palabra: decía
-// "6 de 15" y no se entendía de qué. Cuando se llena lo dice, porque es el dato
-// que se viene a buscar, y es una buena noticia.
+// Y abajo cuánta gente tiene, contra el cupo.
 // ----------------------------------------------------------------------------
+function HojitaDeGrupo({ dias, hora, apagada }: { dias: string | null; hora: string | null; apagada?: boolean }) {
+  return (
+    <Hojita arriba={dias ?? 'fechas'} apagada={apagada}>
+      {dias === null ? (
+        <span className="text-sm">sueltas</span>
+      ) : hora ? (
+        <span className="text-[1.375rem] tracking-[-0.04em]">{hora}</span>
+      ) : (
+        <span className="text-xs font-semibold leading-tight">varios horarios</span>
+      )}
+    </Hojita>
+  );
+}
+
 export function TarjetaGrupo({
   nombre,
   dias,
@@ -145,7 +257,6 @@ export function TarjetaGrupo({
   apagada?: boolean;
   alTocar: () => void;
 }) {
-  const lleno = alumnos !== null && cupo ? alumnos >= cupo : false;
   return (
     <button
       type="button"
@@ -156,74 +267,139 @@ export function TarjetaGrupo({
       }
     >
       <span className="flex items-center gap-4">
-      <Hojita arriba={dias ?? 'fechas'} apagada={apagada}>
-        {dias === null ? (
-          <span className="text-sm">sueltas</span>
-        ) : hora ? (
-          <span className="text-[1.375rem] tracking-[-0.04em]">{hora}</span>
-        ) : (
-          <span className="text-xs font-semibold leading-tight">varios horarios</span>
-        )}
-      </Hojita>
+        <HojitaDeGrupo dias={dias} hora={hora} apagada={apagada} />
 
-      <span className="min-w-0 flex-1">
-        <span
-          className={
-            'line-clamp-2 text-lg font-bold leading-tight tracking-[-0.02em] '
-            + (apagada ? 'text-tenue' : 'text-tinta')
-          }
-        >
-          {nombre}
+        <span className="min-w-0 flex-1">
+          <span
+            className={
+              'line-clamp-2 text-lg font-bold leading-tight tracking-[-0.02em] '
+              + (apagada ? 'text-tenue' : 'text-tinta')
+            }
+          >
+            {nombre}
+          </span>
+          {horario && (
+            <span className="plata mt-1 block text-sm font-medium leading-snug text-tinta">{horario}</span>
+          )}
+          {detalle && (
+            <span className="mt-0.5 line-clamp-2 text-sm leading-snug text-tenue">{detalle}</span>
+          )}
+          {nota && <span className="mt-0.5 block text-sm leading-snug text-tenue">{nota}</span>}
         </span>
-        {horario && (
-          <span className="plata mt-1 block text-sm font-medium leading-snug text-tinta">{horario}</span>
-        )}
-        {detalle && (
-          <span className="mt-0.5 line-clamp-2 text-sm leading-snug text-tenue">{detalle}</span>
-        )}
-        {nota && <span className="mt-0.5 block text-sm leading-snug text-tenue">{nota}</span>}
-      </span>
 
-      <svg
-        viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"
-        className="h-5 w-5 shrink-0 text-acento transition-transform duration-200 group-hover:translate-x-1"
-      >
-        <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+        <svg
+          viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"
+          className="h-5 w-5 shrink-0 text-acento transition-transform duration-200 group-hover:translate-x-1"
+        >
+          <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
       </span>
 
       {/* A todo el ancho y no al lado de la hojita: ahí, en el celular, cada texto
           se partía en dos renglones. */}
       {alumnos !== null && (
         <span className="mt-4 block">
-          <span className="flex min-h-6 items-center justify-between gap-3 text-sm">
-            <span className="plata font-semibold text-tinta">
-              {alumnos} {alumnos === 1 ? 'alumno' : 'alumnos'}
-            </span>
-            {cupo ? (
-              lleno ? (
-                <span className="flex items-center gap-1 rounded-full bg-acento-suave py-0.5 pl-2 pr-2.5 text-xs font-semibold text-acento">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true" className="h-3 w-3">
-                    <path d="M5 12.5l4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  Cupo completo
-                </span>
-              ) : (
-                <span className="plata text-tenue">cupo máximo {cupo}</span>
-              )
-            ) : null}
-          </span>
-          {cupo ? (
-            <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-linea" aria-hidden="true">
-              <span
-                className={'block h-full rounded-full ' + (apagada ? 'bg-tenue/40' : 'bg-acento')}
-                style={{ width: `${Math.min((alumnos / cupo) * 100, 100)}%` }}
-              />
-            </span>
-          ) : null}
+          <Cupo alumnos={alumnos} cupo={cupo} apagado={apagada} />
         </span>
       )}
     </button>
+  );
+}
+
+// El mismo grupo, ya adentro: la tarjeta que se tocó queda arriba, sin el nombre
+// —que pasó a ser el título— y con lo que en la lista no entraba. Antes eran seis
+// etiquetas grises sueltas, todas del mismo peso.
+export function FichaGrupo({
+  dias,
+  hora,
+  titulo,
+  renglones,
+  alumnos,
+  cupo,
+}: {
+  dias: string | null;
+  hora: string | null;
+  titulo: string;
+  renglones: (string | null | undefined | false)[];
+  alumnos: number | null;
+  cupo?: number | null;
+}) {
+  return (
+    <Panel>
+      <div className="flex items-center gap-4">
+        <HojitaDeGrupo dias={dias} hora={hora} />
+        <div className="min-w-0 flex-1">
+          <p className="text-lg font-bold leading-tight tracking-[-0.02em] text-tinta">{titulo}</p>
+          {renglones.filter(Boolean).map((r) => (
+            <p key={String(r)} className="plata mt-0.5 text-sm leading-snug text-tenue">{r}</p>
+          ))}
+        </div>
+      </div>
+      {alumnos !== null && (
+        <div className="mt-4">
+          <Cupo alumnos={alumnos} cupo={cupo} />
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+// ----------------------------------------------------------------------------
+// TOMARLE ASISTENCIA A UNO
+//
+// Se usa parado en la sala, con el celular en una mano: los tres botones se
+// reparten el ancho y tienen el alto de un pulgar. La cara va porque se está
+// mirando a la gente y no a una planilla, y la deuda porque es el momento en que
+// se la puede preguntar.
+// ----------------------------------------------------------------------------
+export function FilaAsistencia<E extends string>({
+  nombre,
+  foto,
+  debe,
+  aviso,
+  opciones,
+  elegida,
+  alElegir,
+}: {
+  nombre: string;
+  foto?: string | null;
+  debe: string | null;       // el monto escrito, o null si está al día
+  aviso?: string | null;
+  opciones: { id: E; texto: string }[];
+  elegida?: E;
+  alElegir: (e: E) => void;
+}) {
+  return (
+    <li className="px-5 py-4">
+      <div className="flex items-center gap-3">
+        <Avatar nombre={nombre} foto={foto} />
+        <p className="line-clamp-2 min-w-0 flex-1 font-medium leading-snug text-tinta">{nombre}</p>
+        <div className="shrink-0 text-right">
+          {debe
+            ? <p className="plata text-sm font-semibold text-alerta">debe {debe}</p>
+            : <p className="text-sm text-tenue">al día</p>}
+          {aviso && <p className="plata text-xs text-tenue">{aviso}</p>}
+        </div>
+      </div>
+      <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label={`Asistencia de ${nombre}`}>
+        {opciones.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            aria-pressed={o.id === elegida}
+            onClick={() => alElegir(o.id)}
+            className={
+              'min-h-11 rounded-xl border px-1 text-sm font-medium transition active:scale-[0.97] '
+              + (o.id === elegida
+                ? 'border-acento bg-acento text-sobre-acento shadow-apoyo'
+                : 'border-linea bg-panel text-tenue hover:border-acento/40 hover:text-tinta')
+            }
+          >
+            {o.texto}
+          </button>
+        ))}
+      </div>
+    </li>
   );
 }
 

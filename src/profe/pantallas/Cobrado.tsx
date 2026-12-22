@@ -13,8 +13,8 @@
 import { useState } from 'react';
 import type { Cobro } from '../datos';
 import { fecha, plata, mesDe, mesEnPalabras, hoyISO } from '../datos';
-import { Vacio, Dato, Fila, Selector } from '../../comun/ui';
-import { Panel, PanelDeLista } from '../../comun/Tarjetas';
+import { Vacio, Dato, Fila } from '../../comun/ui';
+import { ElegirPeriodo, Panel, PanelDeLista } from '../../comun/Tarjetas';
 
 export default function Cobrado({ cobros }: { cobros: Cobro[] }) {
   const [mes, setMes] = useState(mesDe(hoyISO()));
@@ -40,14 +40,15 @@ export default function Cobrado({ cobros }: { cobros: Cobro[] }) {
 
   return (
     <>
+      {/* Afuera del panel: el mes también cambia la lista de quiénes pagaron. */}
+      {meses.length > 1 && (
+        <ElegirPeriodo valor={mes} alElegir={setMes}>
+          {meses.map((m) => (
+            <option key={m} value={m}>{mesEnPalabras(m)}</option>
+          ))}
+        </ElegirPeriodo>
+      )}
       <Panel>
-        {meses.length > 1 && (
-          <Selector value={mes} onChange={(e) => setMes(e.target.value)} className="mb-3 text-sm">
-            {meses.map((m) => (
-              <option key={m} value={m}>{mesEnPalabras(m)}</option>
-            ))}
-          </Selector>
-        )}
         <Dato
           valor={plata(total)}
           al={`entraron en ${mesEnPalabras(mes)}` +

@@ -13,7 +13,7 @@
 import { useEffect, useState } from 'react';
 import {
   traerInscripciones, traerAsistencias, marcarAsistencia, traerDeudas, guardarRecap,
-  nombreAsistencia, fecha, plata, porAlumno,
+  nombreAsistencia, fecha, plata, porAlumno, diaSemana,
 } from '../datos';
 import type {
   Espacio, Grupo, Clase, Inscripcion, FilaDeuda, AlumnoDelGrupo,
@@ -21,9 +21,11 @@ import type {
 } from '../datos';
 
 type Cuenta = { saldo: number; pendiente: number };
-import { Marco, Encabezado, Aviso, Vacio, Cargando, Campo, Area, Boton, Avatar } from '../../comun/ui';
+import { Marco, Portada, Aviso, Vacio, Cargando, Area, Boton, Lista } from '../../comun/ui';
+import { Avance, FilaAsistencia, Panel, Rotulo } from '../../comun/Tarjetas';
 
-const ESTADOS: EstadoAsistencia[] = ['present', 'absent', 'excused'];
+const OPCIONES = (['present', 'absent', 'excused'] as EstadoAsistencia[])
+  .map((id) => ({ id, texto: nombreAsistencia[id] }));
 
 export default function Asistencia({
   espacio,
@@ -97,14 +99,22 @@ export default function Asistencia({
 
   const marcados = inscriptos?.filter((i) => i.alumno && marcas[i.alumno.id]).length ?? 0;
 
-  return (
-    <Marco>
-      <Encabezado
-        titulo="Asistencia"
-        bajada={`${clase.title ?? 'Clase'} · ${fecha(clase.date)} · ${grupo.name}`}
-        volver={{ texto: grupo.name, alTocar: alVolver }}
-      />
+  const faltan = (inscriptos?.length ?? 0) - marcados;
 
+  return (
+    <Marco
+      portada={
+        <Portada
+          titulo="Asistencia"
+          bajada={[
+            `${diaSemana(clase.date)} ${fecha(clase.date).slice(0, 5)}`,
+            clase.start_time?.slice(0, 5),
+            clase.title,
+          ].filter(Boolean).join(' · ')}
+          volver={{ texto: grupo.name, alTocar: alVolver }}
+        />
+      }
+    >
       {error && <div className="mb-4"><Aviso>{error}</Aviso></div>}
       {!inscriptos && !error && <Cargando>Buscando…</Cargando>}
       {inscriptos?.length === 0 && (
@@ -112,63 +122,34 @@ export default function Asistencia({
       )}
 
       {inscriptos && inscriptos.length > 0 && (
-        <p className="mb-3 text-sm text-tenue">
-          {marcados} de {inscriptos.length} marcados
-        </p>
+        <>
+          <div className="mb-4">
+            <Avance
+              va={`${marcados} ${marcados === 1 ? 'marcado' : 'marcados'}`}
+              falta={faltan === 1 ? 'falta 1' : `faltan ${faltan}`}
+              listo={faltan === 0 ? 'Asistencia completa' : null}
+              parte={marcados / inscriptos.length}
+            />
+          </div>
+          <Lista enPanel>
+            {inscriptos.map(({ alumno }) => {
+              const cuenta = cuentas[alumno.id];
+              return (
+                <FilaAsistencia
+                  key={alumno.id}
+                  nombre={alumno.full_name}
+                  foto={alumno.avatar_url}
+                  debe={(cuenta?.saldo ?? 0) > 0 ? plata(cuenta.saldo) : null}
+                  aviso={cuenta?.pendiente > 0 ? `declaró ${plata(cuenta.pendiente)}` : null}
+                  opciones={OPCIONES}
+                  elegida={marcas[alumno.id]}
+                  alElegir={(e) => marcar(alumno.id, e)}
+                />
+              );
+            })}
+          </Lista>
+        </>
       )}
-
-      <ul className="-mx-5 divide-y divide-linea sm:-mx-2">
-        {inscriptos?.map((i) => {
-          const alumno = i.alumno;
-          const actual = marcas[alumno.id];
-          const cuenta = cuentas[alumno.id];
-          const debe = (cuenta?.saldo ?? 0) > 0;
-          return (
-            <li key={alumno.id} className="px-5 py-4 sm:px-2">
-                <div className="mb-2 flex items-start justify-between gap-3">
-                  {/* La cara y no solo el nombre: tomando asistencia estás
-                      mirando a la sala, no leyendo una planilla. Reconocer es
-                      más rápido que leer. */}
-                  <div className="flex min-w-0 items-center gap-3">
-                    <Avatar nombre={alumno.full_name} foto={alumno.avatar_url} />
-                    <p className="truncate text-tinta">{alumno.full_name}</p>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    {debe ? (
-                      <p className="text-alerta">debe {plata(cuenta.saldo)}</p>
-                    ) : (
-                      <p className="text-sm text-tenue">al día</p>
-                    )}
-                    {cuenta?.pendiente > 0 && (
-                      <p className="text-xs text-acento">
-                        declaró {plata(cuenta.pendiente)}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  {ESTADOS.map((e) => {
-                    const elegido = actual === e;
-                    return (
-                      <button
-                        key={e}
-                        onClick={() => marcar(alumno.id, e)}
-                        className={
-                          'rounded-lg border px-3 py-1.5 text-sm ' +
-                          (elegido
-                            ? 'border-acento bg-acento text-sobre-acento'
-                            : 'border-linea text-tenue hover:border-acento/40')
-                        }
-                      >
-                        {nombreAsistencia[e]}
-                      </button>
-                    );
-                  })}
-                </div>
-            </li>
-          );
-        })}
-      </ul>
 
       <Recap clase={clase} />
     </Marco>
@@ -203,26 +184,31 @@ function Recap({ clase }: { clase: Clase }) {
   }
 
   return (
-    <div className="mt-8">
-      <Campo
-        etiqueta="Qué se vio en esta clase"
-        ayuda="Es lo que tus alumnos van a leer después. Para muchos es el motivo por el que abren la app."
-      >
+    <>
+      <Rotulo>Qué se vio en esta clase</Rotulo>
+      <Panel>
         <Area
+          aria-label="Qué se vio en esta clase"
           value={texto}
-          placeholder="Figuras vistas: paseo, sombrero, doble giro"
+          placeholder="Los temas, los ejercicios, lo que queda para practicar"
           onChange={(e) => { setTexto(e.target.value); setGuardado(false); }}
         />
-      </Campo>
+        <p className="mt-2 text-sm leading-snug text-tenue">
+          Es lo que tus alumnos van a leer después. Para muchos es el motivo por el
+          que abren la app.
+        </p>
 
-      {error && <div className="mt-2"><Aviso>{error}</Aviso></div>}
+        {error && <div className="mt-3"><Aviso>{error}</Aviso></div>}
 
-      <div className="mt-2 flex items-center gap-3">
-        <Boton type="button" onClick={guardar} disabled={guardando}>
-          {guardando ? 'Guardando…' : 'Guardar recap'}
-        </Boton>
-        {guardado && <span className="text-sm text-acento">Guardado</span>}
-      </div>
-    </div>
+        {/* La grilla es para que ocupe todo el ancho: `Boton` no recibe clases. */}
+        <div className="mt-4 grid">
+          <Boton type="button" onClick={guardar} disabled={guardando}>
+            <span aria-live="polite">
+              {guardando ? 'Guardando…' : guardado ? 'Guardado' : 'Guardar recap'}
+            </span>
+          </Boton>
+        </div>
+      </Panel>
+    </>
   );
 }

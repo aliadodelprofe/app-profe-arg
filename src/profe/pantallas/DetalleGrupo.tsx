@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   traerInscripciones, traerClases, traerAlumnos, crearAlumno, inscribir, crearClase,
@@ -11,12 +11,14 @@ import {
   mesEnPalabras, inicioDelMes, precioDe, precioDelGrupo, asegurarCargos,
   inscribirConArranqueDiferido, mesSiguiente,
   nombreFormato, nombreCobro, fecha, plata,
-  periodoDe, porAlumno, porMes, mesDeCorte,
+  periodoDe, porAlumno, porMes, mesDeCorte, NOMBRE_MES,
 } from '../datos';
 import FormularioGrupo from './FormularioGrupo';
 import Invitacion from './Invitacion';
 import type { Invitado } from './Invitacion';
+import { cuando } from '../cuando';
 import { duracionEnPalabras } from '../../comun/fechas';
+import { FichaGrupo, Rotulo } from '../../comun/Tarjetas';
 import type {
   Espacio, Grupo, Clase, Alumno, ModoCobro, Inscripcion, ResultadoCobro, DatosFicha,
   AlumnoDelGrupo,
@@ -24,7 +26,7 @@ import type {
 import {
   Marco, Aviso, Vacio, Cargando, useCarga, Campo, Texto, Selector, Area, Opciones,
   Boton, BotonSecundario, BarraAccion,
-  Titulo, Etiqueta, Segmentos, Lista, Fila, Hoja, Esqueleto, ChipFecha, CorteDeMes,
+  Avatar, claseAccionTenue, Destacada, Portada, Segmentos, Lista, Fila, Hoja, Esqueleto, ChipFecha,
 } from '../../comun/ui';
 
 export default function DetalleGrupo({
@@ -101,6 +103,8 @@ export default function DetalleGrupo({
   // Una fila por persona, no por inscripción: ver porAlumno() en datos.ts.
   const gente = porAlumno(inscripciones.datos ?? [], hoyISO());
   const activos = gente.filter((g) => g.activo);
+  const seFueron = gente.filter((g) => !g.activo);
+  const { dias, hora, aparte } = cuando(grupo);
 
   // Las cuatro novedades son lo mismo: lo que la app hizo sola al abrir el
   // grupo. Antes eran cuatro cajas apiladas que empujaban el contenido real
@@ -115,52 +119,41 @@ export default function DetalleGrupo({
   ].filter(Boolean) as string[];
 
   return (
-    <Marco conAccion>
-      {/* ----------------------------------------------------- la cabecera */}
-      <button
-        onClick={alVolver}
-        className="-ml-1 mb-3 flex items-center gap-1 rounded-lg px-1 py-1 text-sm text-tenue transition hover:text-acento"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
-          <path d="M15 6l-6 6 6 6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        Mis grupos
-      </button>
-
-      <div className="mb-5 flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <Titulo>{grupo.name}</Titulo>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            {/* De qué es, primero: un profe que da bachata y salsa quiere
-                saber en qué grupo está parado antes que nada. */}
-            {grupo.disciplina && (
-              <Etiqueta tono="acento">{grupo.disciplina.name}</Etiqueta>
-            )}
-            <Etiqueta>{nombreFormato[grupo.format]}</Etiqueta>
-            {periodoDe(grupo, hoyISO()) && <Etiqueta>{periodoDe(grupo, hoyISO())}</Etiqueta>}
-            {horarioDe(grupo) && <Etiqueta>{horarioDe(grupo)}</Etiqueta>}
-            {grupo.level && <Etiqueta>{grupo.level}</Etiqueta>}
-            {grupo.venue && <Etiqueta>{grupo.venue}</Etiqueta>}
-          </div>
-        </div>
-        <BotonSecundario onClick={() => setHoja('editar')}>Editar</BotonSecundario>
+    <Marco
+      conAccion
+      portada={
+        <Portada
+          titulo={grupo.name}
+          volver={{ texto: 'Mis grupos', alTocar: alVolver }}
+          derecha={<BotonSecundario onClick={() => setHoja('editar')}>Editar</BotonSecundario>}
+        />
+      }
+    >
+      {/* De qué es, primero: un profe que da bachata y salsa quiere saber en qué
+          grupo está parado antes que nada. */}
+      <div className="mb-5">
+        <FichaGrupo
+          dias={dias}
+          hora={hora}
+          titulo={[grupo.disciplina?.name, grupo.level].filter(Boolean).join(' · ')
+            || nombreFormato[grupo.format]}
+          renglones={[
+            (grupo.disciplina || grupo.level) && nombreFormato[grupo.format],
+            aparte,
+            grupo.online ? 'online' : grupo.venue,
+            periodoDe(grupo, hoyISO()),
+          ]}
+          alumnos={inscripciones.datos ? activos.length : null}
+          cupo={grupo.capacity}
+        />
       </div>
 
       {errorGen && <div className="mb-4"><Aviso>{errorGen}</Aviso></div>}
 
       {novedades.length > 0 && (
-        <div className="anim-aparecer mb-4 rounded-xl border border-acento/25 bg-acento-suave px-4 py-3 text-sm text-acento">
+        <div className="anim-aparecer mb-5 flex flex-col gap-2 rounded-2xl bg-acento-suave p-5 text-sm leading-snug text-tinta">
           {novedades.map((n) => <p key={n}>{n}</p>)}
         </div>
-      )}
-
-      {cuantasEsteMes >= 5 && (
-        <p className="mb-4 border-l-2 border-linea pl-3.5 text-sm leading-relaxed text-tenue">
-          Este mes tenés <span className="text-tinta">{cuantasEsteMes} clases</span>, no
-          cuatro. A los que pagan por mes no les cobrás de más: la cuota es fija y ya está
-          pensada sobre el promedio real del año, que es 4,33 clases por mes. A los que pagan
-          por clase sí les va a aparecer un cargo más.
-        </p>
       )}
 
       {/* ------------------------------------------------------- las solapas */}
@@ -191,19 +184,27 @@ export default function DetalleGrupo({
             </Vacio>
           )}
 
-          {gente.length > 0 && (
-            <Lista>
-              {gente.map((g) => (
-                <FilaAlumno
-                  key={g.alumno.id}
-                  espacio={espacio}
-                  grupo={grupo}
-                  persona={g}
-                  alCambiar={inscripciones.recargar}
-                />
-              ))}
-            </Lista>
-          )}
+          {/* Los que se fueron van aparte y al final: mezclados, había que leer
+              renglón por renglón para saber quién viene. */}
+          {[
+            { titulo: null, personas: activos },
+            { titulo: 'Ya no cursan', personas: seFueron },
+          ].filter((t) => t.personas.length > 0).map((t) => (
+            <div key={t.titulo ?? 'cursan'}>
+              {t.titulo && <Rotulo acotacion={t.personas.length}>{t.titulo}</Rotulo>}
+              <Lista enPanel>
+                {t.personas.map((g) => (
+                  <FilaAlumno
+                    key={g.alumno.id}
+                    espacio={espacio}
+                    grupo={grupo}
+                    persona={g}
+                    alCambiar={inscripciones.recargar}
+                  />
+                ))}
+              </Lista>
+            </div>
+          ))}
         </>
       )}
 
@@ -224,11 +225,23 @@ export default function DetalleGrupo({
               que se agenda a dedo es lo único que evita cargar ocho clases de
               a una. El mismo botón puede ser redundante o imprescindible
               según de qué grupo cuelgue. */}
-          <p className="mb-4 text-sm text-tenue">
+          <p className="mb-4 text-sm leading-snug text-tenue">
             {horarioDe(grupo)
-              ? `Este grupo se mantiene solo: las clases de los ${horarioDe(grupo)} se van creando hasta fin del mes que viene. Este botón es para agregar algo fuera de ese horario, como un recupero.`
+              ? 'Las clases se crean solas hasta fin del mes que viene. Agregá sólo las que estén fuera del horario, como un recupero.'
               : 'Este grupo no tiene día fijo: las clases las vas cargando vos a medida que las acordás.'}
           </p>
+
+          {/* Acá y no arriba de las dos solapas: es algo sobre las clases, y en
+              Alumnos empujaba la lista entera fuera de la pantalla. El "más de
+              cuatro" es por cada día de la semana: un grupo de martes y jueves
+              tiene ocho todos los meses y no hay nada que avisar. Y sin día fijo
+              no hay un "de más". */}
+          {grupo.horarios.length > 0 && cuantasEsteMes > 4 * grupo.horarios.length && (
+            <p className="mb-4 rounded-2xl bg-acento-suave px-5 py-4 text-sm leading-snug text-tinta">
+              Este mes tenés <span className="font-semibold">{cuantasEsteMes} clases</span>. La
+              cuota mensual no cambia; al que paga por clase le va a aparecer un cargo más.
+            </p>
+          )}
 
           {clases.error && <Aviso>{clases.error}</Aviso>}
           {!clases.datos && !clases.error && <Esqueleto />}
@@ -325,28 +338,22 @@ export default function DetalleGrupo({
           scroll: la acción principal de la pantalla dejaba de existir justo
           cuando terminabas de leer lo que te hacía falta para decidirla. Y
           cambian según la solapa, porque no es la misma pantalla: en Alumnos
-          lo que hacés es anotar a alguien, en Clases es agregar una fecha. */}
-      {vista === 'alumnos' ? (
-        <BarraAccion
-          dato={activos.length === 0
-            ? 'Nadie anotado'
-            : `${activos.length} ${activos.length === 1 ? 'alumno' : 'alumnos'}`}
-          bajoDato={grupo.capacity ? `de ${grupo.capacity} de cupo` : null}
-        >
-          <Boton onClick={() => setHoja('anotar')}>Anotar alumno</Boton>
-        </BarraAccion>
-      ) : (
-        <BarraAccion
-          dato={horarioDe(grupo) ?? 'Sin día fijo'}
-          bajoDato={horarioDe(grupo) ? 'se crean solas' : 'las cargás vos'}
-        >
-          {!horarioDe(grupo) && (
-            <BotonSecundario onClick={() => setHoja('fechas')}>Varias fechas</BotonSecundario>
-          )}
-          <Boton onClick={() => setHoja('clase')}>Agregar clase</Boton>
-        </BarraAccion>
-      )}
+          lo que hacés es anotar a alguien, en Clases es agregar una fecha.
 
+          Sin número al costado: decía "6 alumnos, de 15 de cupo", que es lo que
+          ya dice la ficha de arriba. */}
+      <BarraAccion>
+        {vista === 'alumnos' ? (
+          <Boton onClick={() => setHoja('anotar')}>Anotar alumno</Boton>
+        ) : (
+          <>
+            {!horarioDe(grupo) && (
+              <BotonSecundario onClick={() => setHoja('fechas')}>Varias fechas</BotonSecundario>
+            )}
+            <Boton onClick={() => setHoja('clase')}>Agregar clase</Boton>
+          </>
+        )}
+      </BarraAccion>
     </Marco>
   );
 }
@@ -744,63 +751,94 @@ function ListaDeClases({
   type Cual = 'proximas' | 'pasadas';
   const [cual, setCual] = useState<Cual>('proximas');
   const [cuantasPasadas, setCuantasPasadas] = useState(10);
+  const [abierta, setAbierta] = useState<Clase | null>(null);
 
   const hoy = hoyISO();
   // `clases` viene de la más nueva a la más vieja. Lo que viene se da vuelta:
   // la próxima tiene que ser la primera.
-  const proximas = clases.filter((c) => c.date >= hoy).slice().reverse();
+  const queVienen = clases.filter((c) => c.date >= hoy).slice().reverse();
+  // La de hoy va aparte, arriba y con su botón: es la única que tiene algo para
+  // hacer ahora.
+  const deHoy = queVienen.filter((c) => c.date === hoy && c.status !== 'cancelled');
+  const proximas = queVienen.filter((c) => !deHoy.includes(c));
   const pasadas = clases.filter((c) => c.date < hoy);
   const visibles = cual === 'proximas' ? proximas : pasadas.slice(0, cuantasPasadas);
 
-  // Agrupadas por mes. Doce renglones corridos son una pared; con el mes
-  // arriba de cada tramo, la lista se recorre saltando. Van todas en UNA sola
-  // lista y no una por mes: así el corte se pega arriba mientras scrolleás y
-  // la pantalla siempre dice en qué mes estás parado.
+  // Agrupadas por mes, un panel cada uno. Doce renglones corridos son una pared;
+  // con el mes arriba de cada tramo, la lista se recorre saltando.
   const tramos = porMes(visibles, (c) => c.date);
 
   return (
     <>
-      <Segmentos<Cual>
-        valor={cual}
-        alElegir={setCual}
-        opciones={[
-          { id: 'proximas', texto: 'Próximas', cuantos: proximas.length },
-          { id: 'pasadas', texto: 'Ya dadas', cuantos: pasadas.length },
-        ]}
-      />
+      {/* Pastillas y no otra tira de solapas: ya hay una arriba, y dos iguales
+          pegadas no decían cuál manda a cuál. */}
+      <div className="mb-4">
+        <Opciones<Cual>
+          valor={cual}
+          alElegir={setCual}
+          opciones={[
+            { valor: 'proximas', texto: 'Próximas' },
+            { valor: 'pasadas', texto: 'Ya dadas' },
+          ]}
+        />
+      </div>
 
-      {visibles.length === 0 && (
+      {cual === 'proximas' && deHoy.map((c) => (
+        <div key={c.id} className="mb-3">
+          <Destacada
+            etiqueta="Tu clase de hoy"
+            iso={c.date}
+            titulo={c.title ?? grupo.name}
+            hora={c.start_time?.slice(0, 5) ?? null}
+            detalle={lugarDe(c, grupo).venue}
+            accion={{ texto: 'Tomar asistencia', alTocar: () => alTomarAsistencia(c) }}
+          />
+          <div className="mt-1 flex justify-center">
+            <button type="button" className={claseAccionTenue} onClick={() => setAbierta(c)}>
+              Editar o cancelar esta clase
+            </button>
+          </div>
+        </div>
+      ))}
+
+      {visibles.length === 0 && (cual === 'pasadas' || deHoy.length === 0) && (
         <Vacio>
           {cual === 'proximas'
-            ? 'No hay clases por venir. Cargá una, o generá varias de una.'
+            ? 'No hay clases por venir.'
             : 'Todavía no se dio ninguna clase.'}
         </Vacio>
       )}
 
-      {tramos.length > 0 && (
-        <Lista>
-          {tramos.map((tramo) => (
-            <Fragment key={tramo.mes}>
-              {/* Solo si hay más de un mes a la vista: un encabezado "octubre"
-                  arriba de una lista que es toda de octubre no separa nada. */}
-              {tramos.length > 1 && (
-                <CorteDeMes cuantas={tramo.items.length}>
-                  {mesDeCorte(tramo.mes, hoy)}
-                </CorteDeMes>
-              )}
-              {tramo.items.map((c) => (
-                <FilaClase
-                  key={c.id}
-                  clase={c}
-                  grupo={grupo}
-                  pasada={cual === 'pasadas'}
-                  alTomarAsistencia={() => alTomarAsistencia(c)}
-                  alCambiar={alCambiar}
-                />
-              ))}
-            </Fragment>
-          ))}
-        </Lista>
+      {tramos.map((tramo, i) => (
+        <section key={tramo.mes}>
+          <Rotulo
+            primero={i === 0}
+            acotacion={`${tramo.items.length} ${tramo.items.length === 1 ? 'clase' : 'clases'}`}
+          >
+            <span className="inline-block first-letter:uppercase">{mesDeCorte(tramo.mes, hoy)}</span>
+          </Rotulo>
+          <Lista enPanel>
+            {tramo.items.map((c) => (
+              <FilaClase
+                key={c.id}
+                clase={c}
+                grupo={grupo}
+                pasada={cual === 'pasadas'}
+                alTocar={() => setAbierta(c)}
+              />
+            ))}
+          </Lista>
+        </section>
+      ))}
+
+      {abierta && (
+        <HojaDeClase
+          clase={abierta}
+          grupo={grupo}
+          alCerrar={() => setAbierta(null)}
+          alTomarAsistencia={() => alTomarAsistencia(abierta)}
+          alCambiar={() => { setAbierta(null); alCambiar(); }}
+        />
       )}
 
       {cual === 'pasadas' && pasadas.length > cuantasPasadas && (
@@ -814,16 +852,51 @@ function ListaDeClases({
   );
 }
 
+// Un renglón y nada más: cada clase traía adentro sus dos botones, y ocho clases
+// eran dieciséis. Se toca y se abre, como los alumnos.
+//
+// Sin nombre propio —casi nunca lo tienen— manda la hora. Decía "Clase", ocho
+// veces seguidas.
 function FilaClase({
   clase,
   grupo,
-  pasada = false,
+  pasada,
+  alTocar,
+}: {
+  clase: Clase;
+  grupo: Grupo;
+  pasada: boolean;
+  alTocar: () => void;
+}) {
+  const cancelada = clase.status === 'cancelled';
+  const hora = clase.start_time ? clase.start_time.slice(0, 5) : null;
+  return (
+    <Fila
+      principal={<ChipFecha iso={clase.date} apagado={cancelada || pasada} />}
+      titulo={
+        <span className={cancelada ? 'line-through opacity-60' : 'plata'}>
+          {clase.title ?? (hora ? `${hora} h` : 'Clase')}
+        </span>
+      }
+      // En la que pasó, lo que se vio; en la que viene, dónde es.
+      detalle={pasada && clase.recap ? clase.recap : lugarDe(clase, grupo).venue}
+      valor={clase.title ? hora ?? undefined : undefined}
+      bajoValor={cancelada ? 'cancelada' : undefined}
+      alTocar={alTocar}
+    />
+  );
+}
+
+function HojaDeClase({
+  clase,
+  grupo,
+  alCerrar,
   alTomarAsistencia,
   alCambiar,
 }: {
   clase: Clase;
   grupo: Grupo;
-  pasada?: boolean;
+  alCerrar: () => void;
   alTomarAsistencia: () => void;
   alCambiar: () => void;
 }) {
@@ -833,11 +906,15 @@ function FilaClase({
 
   const cancelada = clase.status === 'cancelled';
   const lugar = lugarDe(clase, grupo);
-
   const hoy = hoyISO();
   const esHoy = clase.date === hoy;
+  const pasada = clase.date < hoy;
   // La ventana para completar una asistencia atrasada: una semana.
   const puedeAsistencia = clase.date <= hoy && clase.date >= sumarDias(hoy, -7);
+
+  const [, m, d] = clase.date.split('-').map(Number);
+  const dia = diaSemana(clase.date);
+  const cuandoEs = `${dia[0].toUpperCase()}${dia.slice(1)} ${d} de ${NOMBRE_MES[m - 1]}`;
 
   async function cambiarEstado() {
     setTrabajando(true);
@@ -851,90 +928,97 @@ function FilaClase({
     }
   }
 
-  const detalle = [
-    lugar.venue,
-    clase.recap ? clase.recap.slice(0, 60) + (clase.recap.length > 60 ? '…' : '') : null,
-  ].filter(Boolean).join(' · ') || null;
+  if (editando) {
+    return (
+      <Hoja titulo="Editar la clase" alCerrar={alCerrar}>
+        <FormularioEditarClase
+          clase={clase}
+          alCerrar={() => setEditando(false)}
+          alGuardar={alCambiar}
+        />
+      </Hoja>
+    );
+  }
 
   return (
-    <Fila
-      principal={<ChipFecha iso={clase.date} apagado={cancelada || pasada} />}
-      titulo={
-        <span className={cancelada ? 'line-through opacity-60' : undefined}>
-          {clase.title ?? 'Clase'}
-        </span>
-      }
-      detalle={detalle}
-      valor={clase.start_time ? clase.start_time.slice(0, 5) : undefined}
-      bajoValor={cancelada ? 'cancelada' : clase.recap ? 'con recap' : undefined}
-    >
-      {lugar.address && (
-        <a
-          href={linkMapa(lugar.address)} target="_blank" rel="noreferrer"
-          className="mb-2 block text-sm text-acento underline"
-        >
-          {lugar.address} · ver en el mapa
-        </a>
-      )}
-
-      {error && <div className="mb-2"><Aviso>{error}</Aviso></div>}
-
-      {editando && (
-        <Hoja titulo="Editar la clase" alCerrar={() => setEditando(false)}>
-          <FormularioEditarClase
-            clase={clase}
-            alCerrar={() => setEditando(false)}
-            alGuardar={() => { setEditando(false); alCambiar(); }}
-          />
-        </Hoja>
-      )}
-
-      {/* --------------------------------------------------------- los botones
-
-          Cada clase ofrece SOLO lo que tiene sentido en su momento. Antes las
-          tres opciones aparecían siempre, incluso para una clase de hace tres
-          meses, y eso no era generosidad: era pedirle al profesor que
-          descarte dos de cada tres botones cada vez que mira la lista.
-
-            Clase que viene  → editar y cancelar. Todavía se puede cambiar.
-            Clase de hoy     → además, tomar asistencia.
-            Clase pasada     → asistencia mientras sea reciente, y nada más.
-
-          Lo que NO se puede hacer con una clase pasada es editarla o
-          cancelarla. Cancelar una clase que ya se dio no es un cambio de
-          planes: es reescribir lo que pasó, con cargos y asistencias
-          colgando de eso. Lo que sí se puede corregir siempre es el recap,
-          que se escribe después por definición y vive en la pantalla de
-          asistencia.
-
-          La asistencia de una clase pasada se permite por una ventana de una
-          semana. El profesor la toma parado en la sala, pero si ese día se le
-          pasó, bloquearlo al día siguiente pierde el registro para siempre.
-          Pasada la semana se cierra: a esa altura ya nadie se acuerda quién
-          vino, y una asistencia inventada es peor que una vacía. */}
-      <div className="flex flex-wrap gap-2">
-        {!cancelada && puedeAsistencia && (
-          <Boton type="button" onClick={alTomarAsistencia}>
-            {esHoy ? 'Tomar asistencia' : 'Completar asistencia'}
-          </Boton>
+    <Hoja titulo={cuandoEs} alCerrar={alCerrar}>
+      <div className="pt-5">
+        <p className="text-xl font-bold leading-tight tracking-[-0.025em] text-tinta">
+          {clase.title ?? grupo.name}
+        </p>
+        <p className="plata mt-1 leading-snug text-tenue">
+          {[
+            clase.start_time?.slice(0, 5),
+            duracionEnPalabras(clase.duration_min),
+            lugar.venue,
+            cancelada && 'cancelada',
+          ].filter(Boolean).join(' · ')}
+        </p>
+        {lugar.address && (
+          <a
+            href={linkMapa(lugar.address)} target="_blank" rel="noreferrer"
+            className="mt-1 inline-block text-sm text-acento underline"
+          >
+            {lugar.address} · ver en el mapa
+          </a>
         )}
-        {!pasada && (
-          <>
-            <BotonSecundario type="button" onClick={() => setEditando(true)}>
-              Editar
-            </BotonSecundario>
-            <BotonSecundario type="button" onClick={cambiarEstado} disabled={trabajando}>
-              {cancelada ? 'Reactivar' : 'Cancelar clase'}
-            </BotonSecundario>
-          </>
+
+        {clase.recap && (
+          <div className="mt-5 rounded-2xl bg-fondo p-4">
+            <p className="text-sm font-semibold text-tinta">Qué se vio</p>
+            <p className="mt-1 whitespace-pre-line leading-relaxed text-tinta">{clase.recap}</p>
+          </div>
         )}
-        {pasada && !puedeAsistencia && !cancelada && (
-          <p className="text-sm text-tenue">
-            Ya pasó. Lo único que se puede corregir es el resumen, desde la asistencia.
-          </p>
-        )}
+
+        {error && <div className="mt-4"><Aviso>{error}</Aviso></div>}
+
+        {/* --------------------------------------------------------- los botones
+
+            Cada clase ofrece SOLO lo que tiene sentido en su momento. Antes las
+            tres opciones aparecían siempre, incluso para una clase de hace tres
+            meses, y eso no era generosidad: era pedirle al profesor que
+            descarte dos de cada tres botones cada vez que mira la lista.
+
+              Clase que viene  → editar y cancelar. Todavía se puede cambiar.
+              Clase de hoy     → además, tomar asistencia.
+              Clase pasada     → asistencia mientras sea reciente, y nada más.
+
+            Lo que NO se puede hacer con una clase pasada es editarla o
+            cancelarla. Cancelar una clase que ya se dio no es un cambio de
+            planes: es reescribir lo que pasó, con cargos y asistencias
+            colgando de eso. Lo que sí se puede corregir siempre es el recap,
+            que se escribe después por definición y vive en la pantalla de
+            asistencia.
+
+            La asistencia de una clase pasada se permite por una ventana de una
+            semana. El profesor la toma parado en la sala, pero si ese día se le
+            pasó, bloquearlo al día siguiente pierde el registro para siempre.
+            Pasada la semana se cierra: a esa altura ya nadie se acuerda quién
+            vino, y una asistencia inventada es peor que una vacía. */}
+        <div className="mt-6 grid gap-2">
+          {!cancelada && puedeAsistencia && (
+            <Boton type="button" onClick={alTomarAsistencia}>
+              {esHoy ? 'Tomar asistencia' : 'Completar asistencia'}
+            </Boton>
+          )}
+          {!pasada && (
+            <>
+              <BotonSecundario type="button" onClick={() => setEditando(true)}>
+                Editar
+              </BotonSecundario>
+              <BotonSecundario type="button" onClick={cambiarEstado} disabled={trabajando}>
+                {cancelada ? 'Reactivar' : 'Cancelar clase'}
+              </BotonSecundario>
+            </>
+          )}
+          {pasada && !puedeAsistencia && !cancelada && (
+            <p className="text-sm text-tenue">
+              Pasó hace más de una semana: la asistencia ya no se puede cambiar.
+            </p>
+          )}
+        </div>
       </div>
-    </Fila>
+    </Hoja>
   );
 }
 
@@ -1176,6 +1260,25 @@ function FormularioFechas({
 //   Quitar       — fue un error de carga. Solo si no tiene ningún cargo
 //                  colgando; de eso se encarga la propia función.
 // ----------------------------------------------------------------------------
+// Un renglón que se toca y dice qué va a pasar. Es para las acciones que se
+// confunden entre ellas, donde el nombre solo no alcanza.
+function Accion({
+  titulo,
+  detalle,
+  ...props
+}: { titulo: string; detalle: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className="block w-full px-4 py-3 text-left transition-colors hover:bg-acento-suave/40 active:bg-acento-suave disabled:pointer-events-none disabled:opacity-45"
+    >
+      <span className="block font-medium leading-snug text-tinta">{titulo}</span>
+      <span className="mt-0.5 block text-sm leading-snug text-tenue">{detalle}</span>
+    </button>
+  );
+}
+
 function FilaAlumno({
   espacio,
   grupo,
@@ -1235,10 +1338,10 @@ function FilaAlumno({
   // centímetros a la derecha, debajo del precio.
   const detalles = [
     !enLaEscuela && 'dejó la escuela',
-    enLaEscuela && !activa && (inscripcion.end_date ? `ya no cursa · hasta el ${fecha(inscripcion.end_date)}` : 'ya no cursa'),
+    enLaEscuela && !activa && (inscripcion.end_date ? `cursó hasta el ${fecha(inscripcion.end_date)}` : 'ya no cursa'),
     activa && !persona.alumno.email && 'sin correo: no va a poder entrar a la app',
     activa && persona.alumno.email && !persona.alumno.user_id && !persona.alumno.invite_rejected_at &&
-      `invitado a ${persona.alumno.email} · todavía no aceptó`,
+      'todavía no aceptó la invitación',
     // El segundo arreglo, dicho como lo que es: un cambio anunciado, no otro
     // alumno. Es lo que antes aparecía como una fila duplicada.
     activa && persona.futuro && persona.futuro.start_date &&
@@ -1273,14 +1376,19 @@ function FilaAlumno({
         <Hoja titulo={nombre} alCerrar={() => setAbierto(false)}>
           <div className="flex flex-col gap-4">
             {/* Lo que la fila no entra a decir, acá entra entero. */}
-            <div>
-              <p className="plata text-2xl font-bold text-tinta">
-                {plata(precioDe(grupo, inscripcion))}
-              </p>
-              <p className="text-sm text-tenue">
-                {nombreCobro[inscripcion.billing_mode]}
-                {!activa && ' · ya no cursa'}
-              </p>
+            <div className="flex items-center gap-4 pt-5">
+              <Avatar nombre={nombre} foto={persona.alumno.avatar_url} tam="medio" />
+              <div className="min-w-0">
+                <p className="plata text-2xl font-bold leading-tight tracking-[-0.03em] text-tinta">
+                  {plata(precioDe(grupo, inscripcion))}{' '}
+                  <span className="text-[0.9375rem] font-normal tracking-normal text-tenue">
+                    {nombreCobro[inscripcion.billing_mode]}
+                  </span>
+                </p>
+                <p className="mt-0.5 break-words text-sm leading-snug text-tenue">
+                  {!activa ? 'Ya no cursa este grupo' : persona.alumno.email ?? 'Sin correo'}
+                </p>
+              </div>
             </div>
 
             {activa && persona.alumno.invite_rejected_at && !persona.alumno.user_id && (
@@ -1293,7 +1401,7 @@ function FilaAlumno({
             {error && <Aviso>{error}</Aviso>}
 
             {cobrado && (
-              <p className="rounded-lg border border-acento/25 bg-acento-suave px-3 py-2 text-sm text-acento">
+              <p className="rounded-xl bg-acento-suave px-4 py-3 text-sm leading-snug text-tinta">
                 {cobrado}
               </p>
             )}
@@ -1336,9 +1444,11 @@ function FilaAlumno({
                 </div>
               </div>
             ) : (
-              /* Una debajo de la otra y a lo ancho: son cuatro cosas distintas
-                 y en fila se leen como una botonera donde ninguna se distingue.
-                 Acá cada una es un renglón que se lee. */
+              /* Dos clases de cosas. Arriba lo de todos los días, en botones.
+                 Abajo las tres formas de que alguien se vaya, en renglones con su
+                 explicación: "Dar de baja", "Quitar" y "Dejó la escuela" eran
+                 tres botones iguales y sin leer la documentación no había forma
+                 de saber cuál tocar. */
               <div className="flex flex-col gap-2">
                 {/* La invitación, mientras no la haya aceptado. Si dijo "no soy
                     yo" no se ofrece: el correo está mal, y volver a mandarla
@@ -1381,51 +1491,45 @@ function FilaAlumno({
                     Cobrar algo aparte
                   </BotonSecundario>
                 )}
-                {activa ? (
-                  <BotonSecundario
-                    type="button" disabled={trabajando} className="w-full"
-                    onClick={() => hacer(() => darDeBaja(persona.tramos, hoyISO()))}
-                  >
-                    Dar de baja
-                  </BotonSecundario>
-                ) : (
-                  <BotonSecundario
-                    type="button" disabled={trabajando} className="w-full"
-                    onClick={() => hacer(() => volverAAnotar(persona.tramos))}
-                  >
-                    Volver a anotar
-                  </BotonSecundario>
-                )}
-                <BotonSecundario
-                  type="button" className="w-full"
-                  onClick={() => setConfirmando(true)}
-                >
-                  Quitar del grupo
-                </BotonSecundario>
-
-                {/* SE FUE DE LA ESCUELA, NO DE ESTE GRUPO.
-
-                    Separado con una línea y al final porque es de otra
-                    categoría: las tres de arriba son cosas que le hacés a
-                    esta inscripción; esta se lleva puestas todas, incluidas
-                    las de los otros grupos. Mezclada entre las demás, un
-                    toque distraído da de baja a alguien de todos lados. */}
-                <div className="mt-2 border-t border-linea pt-4">
-                  {enLaEscuela ? (
-                    <BotonSecundario
-                      type="button" className="w-full"
-                      onClick={() => setConfirmandoEscuela(true)}
-                    >
-                      Dejó la escuela
-                    </BotonSecundario>
-                  ) : (
-                    <BotonSecundario
-                      type="button" disabled={trabajando} className="w-full"
-                      onClick={() => hacer(() => volverALaEscuela(persona.alumno.id))}
-                    >
-                      Volvió a la escuela
-                    </BotonSecundario>
-                  )}
+                <div className="mt-4">
+                  <p className="mb-2 text-sm font-semibold text-tinta">
+                    {activa ? 'Si deja de venir' : 'Si vuelve, o fue un error'}
+                  </p>
+                  <div className="divide-y divide-linea overflow-hidden rounded-2xl border border-linea">
+                    {activa ? (
+                      <Accion
+                        titulo="Dar de baja" disabled={trabajando}
+                        detalle="Deja este grupo. Lo que debe, lo sigue debiendo."
+                        onClick={() => hacer(() => darDeBaja(persona.tramos, hoyISO()))}
+                      />
+                    ) : (
+                      <Accion
+                        titulo="Volver a anotar" disabled={trabajando}
+                        detalle="Vuelve a este grupo, con la misma forma de pago."
+                        onClick={() => hacer(() => volverAAnotar(persona.tramos))}
+                      />
+                    )}
+                    <Accion
+                      titulo="Quitar del grupo"
+                      detalle="Sólo si lo anotaste por error: borra la inscripción."
+                      onClick={() => setConfirmando(true)}
+                    />
+                    {/* SE FUE DE LA ESCUELA, NO DE ESTE GRUPO. Última porque se
+                        lleva puestas todas, incluidas las de los otros grupos. */}
+                    {enLaEscuela ? (
+                      <Accion
+                        titulo="Dejó la escuela"
+                        detalle="Sale de todos los grupos, no sólo de este."
+                        onClick={() => setConfirmandoEscuela(true)}
+                      />
+                    ) : (
+                      <Accion
+                        titulo="Volvió a la escuela" disabled={trabajando}
+                        detalle="Lo podés volver a anotar en tus grupos."
+                        onClick={() => hacer(() => volverALaEscuela(persona.alumno.id))}
+                      />
+                    )}
+                  </div>
                 </div>
               </div>
             )}

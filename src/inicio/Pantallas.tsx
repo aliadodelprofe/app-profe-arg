@@ -23,12 +23,12 @@
 // ============================================================================
 import type { ReactNode } from 'react';
 import {
-  Avatar, Barritas, Boton, BotonSecundario, ChipFecha, CopiarDato, Dato, Destacada,
+  Barritas, Boton, BotonSecundario, ChipFecha, CopiarDato, Dato, Destacada,
   EnEspera, Etiqueta, Fila, Indicador, Lista, Medidor, Segmentos,
 } from '../comun/ui';
 import {
-  claseComprobante, IconoComprobante, Panel, PanelDeLista, Rotulo, TarjetaGrupo, TarjetaPago,
-  TarjetaPlata,
+  Avance, claseComprobante, FilaAsistencia, IconoComprobante, Panel, PanelDeLista, Rotulo,
+  TarjetaGrupo, TarjetaPago, TarjetaPlata,
 } from '../comun/Tarjetas';
 import {
   fecha, hoyISO, mesDe, mesEnPalabras, NOMBRE_MES, plata, sumarDias,
@@ -139,50 +139,29 @@ export function PantallaGrupos() {
 }
 
 export function PantallaAsistencia() {
-  const gente: [string, string, number][] = [
-    ['Lucía Moreno', 'Presente', 24000],
-    ['Martín Sosa', 'Ausente', 0],
-  ];
+  const opciones = ['Presente', 'Ausente', 'Justificado'].map((texto) => ({ id: texto, texto }));
   return (
     <Telefono escuela={DEL_PROFE} titulo="Asistencia">
-      <p className="mb-1 text-sm text-tenue">2 de 2 marcados</p>
-      <ul className="-mx-4 divide-y divide-linea">
-        {gente.map(([nombre, marca, debe]) => (
-          <li key={nombre} className="px-4 py-3.5">
-            <div className="mb-2.5 flex items-center justify-between gap-3">
-              <span className="flex min-w-0 items-center gap-3">
-                <Avatar nombre={nombre} />
-                <span className="truncate text-tinta">{nombre}</span>
-              </span>
-              <span className={debe ? 'shrink-0 text-sm text-alerta' : 'shrink-0 text-sm text-tenue'}>
-                {debe ? `debe ${plata(debe)}` : 'al día'}
-              </span>
-            </div>
-            <div className="flex gap-1.5">
-              {['Presente', 'Ausente', 'Justificado'].map((e) => (
-                <span
-                  key={e}
-                  className={
-                    'rounded-lg border px-2.5 py-1.5 text-sm '
-                    + (e === marca
-                      ? 'border-acento bg-acento text-sobre-acento'
-                      : 'border-linea text-tenue')
-                  }
-                >
-                  {e}
-                </span>
-              ))}
-            </div>
-          </li>
-        ))}
-      </ul>
-      <p className="mb-1 mt-4 text-sm text-tenue">Qué se vio en esta clase</p>
-      <p className="rounded-xl border border-linea bg-campo px-3.5 py-2.5 leading-snug text-tinta">
-        Saludo al sol completo y equilibrio en una pierna. Para casa: respirar en cuatro tiempos.
-      </p>
-      <div className="mt-3">
-        <Boton type="button">Guardar recap</Boton>
+      <div className="mb-3">
+        <Avance va="2 marcados" listo="Asistencia completa" parte={1} />
       </div>
+      <Lista enPanel>
+        <FilaAsistencia
+          nombre="Lucía Moreno" debe={plata(24000)} opciones={opciones} elegida="Presente" alElegir={nada}
+        />
+        <FilaAsistencia
+          nombre="Martín Sosa" debe={null} opciones={opciones} elegida="Ausente" alElegir={nada}
+        />
+      </Lista>
+      <Rotulo>Qué se vio en esta clase</Rotulo>
+      <Panel>
+        <p className="rounded-xl border border-linea bg-campo px-3.5 py-2.5 leading-snug text-tinta">
+          Saludo al sol completo y equilibrio en una pierna. Para casa: respirar en cuatro tiempos.
+        </p>
+        <div className="mt-3 grid">
+          <Boton type="button">Guardar recap</Boton>
+        </div>
+      </Panel>
     </Telefono>
   );
 }

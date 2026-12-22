@@ -168,9 +168,8 @@ export function Marco({
 // VA EN TODAS LAS PESTAÑAS, y no sólo en la primera. Al principio la llevaban
 // Hoy y la escuela del alumno, con la idea de que las demás se abren apurado y
 // un adorno ahí estorba. Pero es una franja baja, y el efecto real era otro: al
-// pasar de Hoy a Grupos el encabezado desaparecía y la pantalla saltaba. Lo que
-// no lleva portada es lo que está un nivel más adentro, donde arriba tiene que
-// ir cómo volver.
+// pasar de Hoy a Grupos el encabezado desaparecía y la pantalla saltaba. Un nivel
+// más adentro va la misma, con `volver` arriba del título.
 //
 // EL MOSAICO ES EL DE LA ENTRADA DADO VUELTA: allá letras claras sobre petróleo,
 // acá letras petróleo sobre el blanco de la franja. Antes había unas manchas de
@@ -183,10 +182,14 @@ export function Portada({
   derecha,
   principal,
   alTocar,
+  volver,
 }: {
   titulo: ReactNode;
   bajada?: ReactNode;
   derecha?: ReactNode;
+  // Un nivel más adentro —un grupo, una asistencia— la franja es la misma, con
+  // la salida arriba del título.
+  volver?: { texto: string; alTocar: () => void };
   // Lo que va a la izquierda del título: el logo de la escuela, en la app del
   // alumno. Y si el encabezado entero lleva a algún lado —tocar la escuela es
   // cambiar de escuela— el bloque se vuelve un botón.
@@ -200,7 +203,32 @@ export function Portada({
       </div>
 
       <div className="relative">
-        <div className="relative mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-5 pb-6 pt-6">
+        {volver && (
+          <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-5 pt-4">
+            <button
+              type="button"
+              onClick={volver.alTocar}
+              className="group -ml-2 inline-flex min-h-9 min-w-0 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-acento transition hover:bg-acento-suave"
+            >
+              <svg
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"
+                className="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:-translate-x-0.5"
+              >
+                <path d="M15 6l-6 6 6 6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span className="truncate">{volver.texto}</span>
+            </button>
+            {/* A esta altura y no al lado del título: el nombre de un grupo es
+                largo, y con el botón al costado se partía en tres renglones. */}
+            {derecha && <div className="shrink-0">{derecha}</div>}
+          </div>
+        )}
+        <div
+          className={
+            'relative mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-5 pb-6 '
+            + (volver ? 'pt-2' : 'pt-6')
+          }
+        >
           {/* CUANDO EL ENCABEZADO LLEVA A ALGÚN LADO, TIENE QUE DECIRLO.
 
               La bajada era gris chiquito —el mismo gris con el que la app
@@ -245,7 +273,7 @@ export function Portada({
             </div>
           )}
           {/* Si el nombre de la escuela es largo, se corta el nombre y no el botón. */}
-          {derecha && <div className="shrink-0">{derecha}</div>}
+          {derecha && !volver && <div className="shrink-0">{derecha}</div>}
         </div>
       </div>
     </div>
@@ -304,45 +332,6 @@ export function Corte({
           <path d="M1440,153 L1440,10 L240,118 C120,129 0,156 0,14 L0,153 Z" fill={hasta} />
         )}
       </svg>
-    </div>
-  );
-}
-
-export function Encabezado({
-  titulo,
-  bajada,
-  derecha,
-  volver,
-}: {
-  titulo: string;
-  bajada?: string;
-  derecha?: ReactNode;
-  volver?: { texto: string; alTocar: () => void };
-}) {
-  return (
-    <div className="mb-6">
-      {volver && (
-        <button
-          onClick={volver.alTocar}
-          className="group -ml-2 mb-3 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-medium text-tenue transition hover:bg-linea/50 hover:text-tinta"
-        >
-          <svg
-            viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
-            aria-hidden="true"
-            className="h-4 w-4 transition-transform duration-150 group-hover:-translate-x-0.5"
-          >
-            <path d="M15 6l-6 6 6 6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          {volver.texto}
-        </button>
-      )}
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <Titulo>{titulo}</Titulo>
-          {bajada && <p className="mt-1 text-sm text-tenue">{bajada}</p>}
-        </div>
-        {derecha}
-      </div>
     </div>
   );
 }
@@ -1883,13 +1872,22 @@ export function BarraAccion({
       }
     >
       <div className="mx-auto flex max-w-2xl items-center justify-between gap-4 px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:pb-3">
-        <div className="min-w-0">
-          {dato && (
-            <p className="plata truncate text-lg font-bold leading-tight text-tinta">{dato}</p>
-          )}
-          {bajoDato && <p className="truncate text-xs text-tenue">{bajoDato}</p>}
+        {(dato || bajoDato) && (
+          <div className="min-w-0">
+            {dato && (
+              <p className="plata truncate text-lg font-bold leading-tight text-tinta">{dato}</p>
+            )}
+            {bajoDato && <p className="truncate text-xs text-tenue">{bajoDato}</p>}
+          </div>
+        )}
+        {/* Sin un dato al lado, el botón ocupa todo el ancho. */}
+        <div
+          className={
+            dato || bajoDato ? 'flex shrink-0 gap-2' : 'grid flex-1 auto-cols-fr grid-flow-col gap-2'
+          }
+        >
+          {children}
         </div>
-        <div className="flex shrink-0 gap-2">{children}</div>
       </div>
     </div>
   );
@@ -2499,6 +2497,7 @@ export function Segmentos<T extends string>({
 // ----------------------------------------------------------------------------
 export const DIA_CORTO = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 
+// Es la hojita del calendario en chico, para un renglón.
 export function ChipFecha({ iso, apagado = false }: { iso: string; apagado?: boolean }) {
   const [a, m, d] = iso.split('-').map(Number);
   const dow = new Date(Date.UTC(a, m - 1, d)).getUTCDay();
@@ -2506,14 +2505,26 @@ export function ChipFecha({ iso, apagado = false }: { iso: string; apagado?: boo
     <span
       aria-hidden="true"
       className={
-        'flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl border ' +
-        (apagado
-          ? 'border-linea text-tenue'
-          : 'border-acento/25 bg-acento-suave text-acento')
+        'flex h-12 w-11 shrink-0 flex-col overflow-hidden rounded-lg text-center ring-1 ring-inset '
+        + (apagado ? 'bg-fondo ring-linea' : 'bg-panel shadow-apoyo ring-contorno')
       }
     >
-      <span className="text-[10px] uppercase leading-none opacity-70">{DIA_CORTO[dow]}</span>
-      <span className="text-base font-semibold leading-tight tabular-nums">{d}</span>
+      <span
+        className={
+          'py-0.5 text-[11px] font-semibold leading-tight '
+          + (apagado ? 'bg-linea/70 text-tenue' : 'bg-acento text-sobre-acento')
+        }
+      >
+        {DIA_CORTO[dow]}
+      </span>
+      <span
+        className={
+          'plata flex flex-1 items-center justify-center text-lg font-bold leading-none tracking-[-0.03em] '
+          + (apagado ? 'text-tenue' : 'text-tinta')
+        }
+      >
+        {d}
+      </span>
     </span>
   );
 }
