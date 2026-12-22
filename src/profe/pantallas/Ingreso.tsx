@@ -15,6 +15,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Aviso, Campo, Texto, Boton } from '../../comun/ui';
+import { errorDeCuenta } from '../../comun/erroresDeCuenta';
 import { Puerta, BotonGoogle, OConTuCorreo, PrimeraVez } from '../../comun/Puerta';
 
 export default function Ingreso() {
@@ -37,7 +38,7 @@ export default function Ingreso() {
       options: { redirectTo: `${window.location.origin}/profe` },
     });
     if (error) {
-      setError(error.message);
+      setError(errorDeCuenta(error));
       setTrabajando(false);
     }
   }
@@ -50,7 +51,7 @@ export default function Ingreso() {
 
     if (creando) {
       const { error } = await supabase.auth.signUp({ email, password: clave });
-      if (error) setError(error.message);
+      if (error) setError(errorDeCuenta(error));
       else {
         setAviso(
           'Te mandamos un correo para confirmar tu cuenta. Abrilo, confirmá, y volvé ' +
@@ -59,7 +60,7 @@ export default function Ingreso() {
       }
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password: clave });
-      if (error) setError(error.message);
+      if (error) setError(errorDeCuenta(error));
     }
     setTrabajando(false);
   }

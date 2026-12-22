@@ -8,6 +8,7 @@
 // de un profesor.
 // ============================================================================
 import { supabase } from '../lib/supabase';
+import { errorDeCuenta } from '../comun/erroresDeCuenta';
 import { idUnico } from '../comun/id';
 
 export type MiFicha = {
@@ -555,12 +556,12 @@ export async function subirMiFoto(archivo: Blob): Promise<string> {
 // ---------------------------------------------------------------------------
 export async function cambiarMiCorreo(correo: string): Promise<void> {
   const { error } = await supabase.auth.updateUser({ email: correo.trim() });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeCuenta(error));
 }
 
 export async function cambiarMiClave(clave: string): Promise<void> {
   const { error } = await supabase.auth.updateUser({ password: clave });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeCuenta(error));
 }
 
 // Devuelve cuántas fichas quedaron al día. Se llama al entrar: el alumno

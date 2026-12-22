@@ -21,6 +21,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Aviso, Campo, Texto, Boton } from '../../comun/ui';
+import { errorDeCuenta } from '../../comun/erroresDeCuenta';
 import { Puerta, BotonGoogle, OConTuCorreo, PrimeraVez } from '../../comun/Puerta';
 
 export default function Entrar() {
@@ -44,7 +45,7 @@ export default function Entrar() {
     });
     // Si salió bien, el navegador ya se fue a Google y esto no se ejecuta.
     if (error) {
-      setError(error.message);
+      setError(errorDeCuenta(error));
       setTrabajando(false);
     }
   }
@@ -57,7 +58,7 @@ export default function Entrar() {
 
     if (creando) {
       const { error } = await supabase.auth.signUp({ email, password: clave });
-      if (error) setError(error.message);
+      if (error) setError(errorDeCuenta(error));
       else {
         setAviso(
           'Te mandamos un correo para confirmar tu cuenta. Abrilo, confirmá, y volvé ' +
@@ -66,7 +67,7 @@ export default function Entrar() {
       }
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password: clave });
-      if (error) setError(error.message);
+      if (error) setError(errorDeCuenta(error));
     }
     setTrabajando(false);
   }
