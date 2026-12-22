@@ -153,7 +153,7 @@ publica.
 | `0046_la_fecha_de_la_clase_entera.sql` | El cargo por clase lleva la fecha con el año: "Clase 29/09/2026" | Aplicada |
 | `0047_en_que_semana_vienen_mas.sql` | La vista `tenant_week_attendance`: el presentismo por semana del mes (1-7, 8-14, 15-21, 22-fin). No toca datos | Aplicada |
 | `0048_cuanto_salia_la_clase_suelta.sql` | `charges.session_price`: cada cuota anota, al nacer, cuánto salía la clase suelta. De ahí sale lo que el alumno lleva ahorrado. Lo completa un trigger, el primero del proyecto. No entra en ningún saldo | Aplicada |
-| `0049_la_limpieza_de_fotos_se_enciende.sql` | Enciende el borrado de `archivos_sueltos` y le corrige dos cosas a la 0041: las siete noches ahora son seguidas de verdad, y un borrado que falla se vuelve a pedir. **Borra archivos** | **Falta correrla** |
+| `0049_la_limpieza_de_fotos_se_enciende.sql` | Enciende el borrado de `archivos_sueltos` y le corrige dos cosas a la 0041: las siete noches ahora son seguidas de verdad, y un borrado que falla se vuelve a pedir. **Borra archivos** | Aplicada |
 
 **Nada se aplicó todavía en `aliado-prod`.**
 

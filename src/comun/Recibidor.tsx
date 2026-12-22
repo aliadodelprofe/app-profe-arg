@@ -19,6 +19,7 @@ import { useLayoutEffect } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Avatar, Corte, enPetroleo, Marca } from './ui';
 import { Mosaico } from './Isotipo';
+import { fijarBarra } from './tema';
 
 export function Recibidor({
   titulo,
@@ -38,10 +39,8 @@ export function Recibidor({
 }) {
   // La barra del navegador del celular, del mismo color que la franja.
   useLayoutEffect(() => {
-    const barra = document.querySelector('meta[name="theme-color"]');
-    const antes = barra?.getAttribute('content') ?? null;
-    barra?.setAttribute('content', '#23627d');
-    return () => { if (antes !== null) barra?.setAttribute('content', antes); };
+    fijarBarra('#23627d');
+    return () => fijarBarra(null);
   }, []);
 
   return (

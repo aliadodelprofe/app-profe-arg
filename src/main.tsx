@@ -5,7 +5,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { Limite } from './comun/Limite';
 import './index.css';
 import { NOMBRE } from './comun/marca';
-import { aplicarTema, temaGuardado } from './comun/tema';
+import { aplicarTema, fijarBarra, temaGuardado } from './comun/tema';
 
 const root = createRoot(document.getElementById('root')!);
 
@@ -116,14 +116,14 @@ if (esComunidad) {
   // administración. En oscuro ese papel no existe. La primera impresión se da
   // una sola vez y se da en el modo de la casa.
   //
-  // Se pisa después de `aplicarTema` a propósito: lo que la persona haya
+  // Se aplica sin guardar, a propósito: lo que la persona haya
   // elegido sigue guardado y vuelve a valer apenas entra a /profe o /alumno.
   // Acá sólo se ignora para dibujar esta pantalla.
-  document.documentElement.dataset.tema = 'claro';
+  aplicarTema('claro');
 
   // La portada abre en petróleo: que la barra del navegador del celular siga
   // ese color y no quede una franja de papel arriba.
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#23627d');
+  fijarBarra('#23627d');
 
   import('./inicio/Inicio').then((m) => montar(m.default, true));
 }

@@ -21,18 +21,16 @@ import { useLayoutEffect } from 'react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Corte, Marca } from './ui';
 import { Mosaico } from './Isotipo';
-import { aplicarTema, temaGuardado } from './tema';
+import { aplicarTema, fijarBarra, temaGuardado } from './tema';
 
 function useClaraMientrasDure() {
   // Antes de pintar y no después: con un efecto común se vería un parpadeo.
   useLayoutEffect(() => {
-    const barra = document.querySelector('meta[name="theme-color"]');
-    const antes = barra?.getAttribute('content') ?? null;
     aplicarTema('claro');
-    barra?.setAttribute('content', '#23627d');
+    fijarBarra('#23627d');
     return () => {
+      fijarBarra(null);
       aplicarTema(temaGuardado());
-      if (antes !== null) barra?.setAttribute('content', antes);
     };
   }, []);
 }

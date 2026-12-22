@@ -1187,7 +1187,7 @@ export function Confirmacion({
 
   return (
     <div
-      className="anim-aparecer fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-5 backdrop-blur-md"
+      className="anim-aparecer fixed inset-0 z-50 flex items-center justify-center bg-velo p-5 backdrop-blur-md"
       onClick={() => { if (!trabajando) alCancelar(); }}
     >
       <div
@@ -2276,7 +2276,7 @@ export function Hoja({
 
   return (
     <div
-      className="anim-aparecer fixed inset-0 z-50 flex items-end justify-center bg-tinta/40 backdrop-blur-md sm:items-center sm:p-5"
+      className="anim-aparecer fixed inset-0 z-50 flex items-end justify-center bg-velo backdrop-blur-md sm:items-center sm:p-5"
       onClick={alCerrar}
     >
       <div
@@ -2378,7 +2378,7 @@ export function Segmentos<T extends string>({
             'flex-auto whitespace-nowrap rounded-xl px-2 py-2.5 text-sm font-semibold transition duration-150 sm:px-3 ' +
             'active:scale-[0.98] ' +
             (o.id === valor
-              ? 'bg-panel text-acento shadow-apoyo'
+              ? 'bg-elegido text-acento shadow-apoyo'
               : 'text-tenue hover:text-tinta')
           }
         >

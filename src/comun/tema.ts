@@ -24,7 +24,39 @@ export function temaGuardado(): Tema {
   return 'sistema';
 }
 
+// ----------------------------------------------------------------------------
+// LA BARRA DEL NAVEGADOR, en el celular. Sigue al encabezado de la app.
+//
+// Era siempre la clara, y en oscuro quedaba una franja casi blanca arriba de una
+// pantalla negra. Las pantallas que abren en petróleo la fijan mientras duran, y
+// manda eso aunque adentro se cambie de modo.
+// ----------------------------------------------------------------------------
+const BARRA = { claro: '#fffcf7', oscuro: '#1c2226' };
+let aplicado: Tema | null = null;
+let fija: string | null = null;
+
+const sistemaEnOscuro = () => window.matchMedia('(prefers-color-scheme: dark)');
+
+function pintarBarra(): void {
+  if (aplicado === null) return;
+  const oscuro = aplicado === 'oscuro' || (aplicado === 'sistema' && sistemaEnOscuro().matches);
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', fija ?? (oscuro ? BARRA.oscuro : BARRA.claro));
+}
+
+// Con un color queda fija; con null vuelve a seguir al modo.
+export function fijarBarra(color: string | null): void {
+  fija = color;
+  pintarBarra();
+}
+
 export function aplicarTema(tema: Tema): void {
+  // La primera vez, además, se queda mirando al sistema: hay teléfonos que pasan
+  // a oscuro solos a la noche, con la app abierta.
+  if (aplicado === null) sistemaEnOscuro().addEventListener('change', pintarBarra);
+  aplicado = tema;
+
   // 'sistema' no escribe el atributo: sin él mandan las reglas de
   // `prefers-color-scheme`, que es exactamente lo que "como el sistema"
   // quiere decir.
@@ -36,6 +68,8 @@ export function aplicarTema(tema: Tema): void {
   // un formulario nativo.
   document.documentElement.style.colorScheme =
     tema === 'sistema' ? 'light dark' : tema === 'oscuro' ? 'dark' : 'light';
+
+  pintarBarra();
 }
 
 export function guardarTema(tema: Tema): void {
