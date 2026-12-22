@@ -183,10 +183,7 @@ function Seccion({
     <div id={id} className="mx-auto w-full max-w-6xl scroll-mt-4 px-5 pb-20 pt-10 sm:pb-28">
       <Aparece>
         <div className="mb-10 max-w-3xl lg:mb-14">
-          <p className="flex items-center gap-2.5 text-lg font-bold text-acento">
-            <Tilde className="h-5 w-auto" />
-            {para}
-          </p>
+          <p className="text-lg font-bold text-acento">{para}</p>
           <h2 className="mt-2 text-balance text-[2.75rem] font-bold leading-[1] tracking-[-0.04em] text-tinta sm:text-6xl">
             {titulo}
           </h2>

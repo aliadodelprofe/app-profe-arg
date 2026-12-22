@@ -20,7 +20,8 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { supabase } from '../../lib/supabase';
-import { Marco, Aviso, Campo, Texto, Boton, Marca } from '../../comun/ui';
+import { Aviso, Campo, Texto, Boton } from '../../comun/ui';
+import { Puerta, BotonGoogle, OConTuCorreo, PrimeraVez } from '../../comun/Puerta';
 
 export default function Entrar() {
   const [creando, setCreando] = useState(false);
@@ -71,72 +72,62 @@ export default function Entrar() {
   }
 
   return (
-    <Marco sinPie>
-      <div className="mx-auto max-w-sm">
-        <Marca />
-        <h1 className="mb-1 text-2xl font-semibold text-tinta">
-          {creando ? 'Crear mi cuenta' : 'Entrar'}
-        </h1>
-        <p className="mb-6 text-sm text-tenue">Mis clases y mi cuenta</p>
+    <Puerta
+      saludo="Tus clases están acá."
+      bajada="Cuándo es la próxima, qué vieron y cómo viene tu cuenta."
+      titulo={creando ? 'Crear mi cuenta' : 'Entrar'}
+    >
+      <BotonGoogle onClick={conGoogle} trabajando={trabajando} />
+      <p className="mt-2.5 text-sm leading-snug text-tenue">
+        Entrá con la cuenta de Google que tenga el mismo correo que le diste a tu profe.
+      </p>
 
-        {/* El camino corto, arriba. Sin el logo de Google a propósito: es una
-            marca ajena y no la vamos a dibujar nosotros. */}
-        <button
-          type="button"
-          onClick={conGoogle}
-          disabled={trabajando}
-          className="flex min-h-12 w-full items-center justify-center rounded-xl border border-linea bg-panel font-medium text-tinta shadow-apoyo transition hover:border-acento/40 hover:shadow-flota active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45"
+      <OConTuCorreo />
+
+      <form onSubmit={enviar} className="flex flex-col gap-3">
+        <Campo
+          etiqueta="Correo"
+          ayuda={creando ? 'Usá el mismo correo que le diste a tu profe.' : undefined}
         >
-          {trabajando ? 'Un segundo…' : 'Entrar con Google'}
-        </button>
-        <p className="mt-2 text-xs text-tenue">
-          Entrá con la cuenta de Google que tenga el mismo correo que le diste a tu profe.
+          <Texto
+            type="email" required autoComplete="email" value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </Campo>
+
+        <Campo etiqueta="Contraseña" ayuda={creando ? 'Mínimo 6 caracteres.' : undefined}>
+          <Texto
+            type="password" required minLength={6} value={clave}
+            autoComplete={creando ? 'new-password' : 'current-password'}
+            onChange={(e) => setClave(e.target.value)}
+          />
+        </Campo>
+
+        <Boton type="submit" disabled={trabajando}>
+          {trabajando ? 'Un segundo…' : creando ? 'Crear cuenta' : 'Entrar'}
+        </Boton>
+      </form>
+
+      {error && <div className="mt-4"><Aviso>{error}</Aviso></div>}
+
+      {aviso && (
+        <p className="mt-4 rounded-xl border border-acento/25 bg-acento-suave px-3 py-2 text-sm text-acento">
+          {aviso}
         </p>
+      )}
 
-        <div className="my-5 flex items-center gap-3">
-          <div className="h-px flex-1 bg-linea" />
-          <span className="text-xs uppercase tracking-wide text-tenue">o con tu correo</span>
-          <div className="h-px flex-1 bg-linea" />
-        </div>
+      <PrimeraVez
+        creando={creando}
+        alCambiar={() => { setCreando(!creando); setError(null); setAviso(null); }}
+      />
 
-        <form onSubmit={enviar} className="flex flex-col gap-3">
-          <Campo
-            etiqueta="Correo"
-            ayuda={creando ? 'Usá el mismo correo que le diste a tu profe.' : undefined}
-          >
-            <Texto
-              type="email" required value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </Campo>
-
-          <Campo etiqueta="Contraseña" ayuda={creando ? 'Mínimo 6 caracteres.' : undefined}>
-            <Texto
-              type="password" required minLength={6} value={clave}
-              onChange={(e) => setClave(e.target.value)}
-            />
-          </Campo>
-
-          <Boton type="submit" disabled={trabajando}>
-            {trabajando ? 'Un segundo…' : creando ? 'Crear cuenta' : 'Entrar'}
-          </Boton>
-        </form>
-
-        {error && <div className="mt-4"><Aviso>{error}</Aviso></div>}
-
-        {aviso && (
-          <p className="mt-4 rounded-lg border border-acento/25 bg-acento-suave px-3 py-2 text-sm text-acento">
-            {aviso}
-          </p>
-        )}
-
-        <button
-          onClick={() => { setCreando(!creando); setError(null); setAviso(null); }}
-          className="mt-6 text-sm text-tenue underline hover:text-acento"
-        >
-          {creando ? 'Ya tengo cuenta, quiero entrar' : 'Es mi primera vez, quiero crear mi cuenta'}
-        </button>
-      </div>
-    </Marco>
+      {/* La puerta equivocada tiene salida. La del profe ya la tenía; al que
+          tocaba "Tomo clases" por error le quedaba el botón de atrás. */}
+      <p className="mt-6 border-t border-linea pt-5 text-sm leading-relaxed text-tenue">
+        ¿Das clases?{' '}
+        <a href="/profe" className="text-acento underline">Entrá por acá</a>. Es la misma
+        cuenta, no necesitás otro correo.
+      </p>
+    </Puerta>
   );
 }
