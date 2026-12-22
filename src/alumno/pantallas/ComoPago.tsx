@@ -16,7 +16,8 @@ import { useState } from 'react';
 import { cambiarFormaDePago } from '../datos';
 import type { MiArreglo } from '../datos';
 import { fecha, plata, hoyISO } from '../formato';
-import { Aviso, Boton, Confirmacion, Seccion, Lista, Fila, Hoja } from '../../comun/ui';
+import { Aviso, Boton, Confirmacion, Fila, Hoja } from '../../comun/ui';
+import { PanelDeLista } from '../../comun/Tarjetas';
 import { compararFormas, clasesPorAnioDe } from '../../comun/precios';
 
 const nombre = (m: string) => (m === 'per_session' ? 'por clase' : 'por mes');
@@ -55,8 +56,7 @@ export default function ComoPago({
 
   return (
     <>
-      <Seccion>Cómo pago</Seccion>
-      <Lista>
+      <PanelDeLista titulo="Cómo pagás">
         {[...porGrupo.values()].map((lista) => {
           const grupo = lista[0].grupo!;
           const { vigente, futuro } = tramos(lista, hoy);
@@ -84,7 +84,7 @@ export default function ComoPago({
             />
           );
         })}
-      </Lista>
+      </PanelDeLista>
 
       {abierto && (
         <Hoja titulo={abierto[0].grupo!.name} alCerrar={() => setAbierto(null)}>
@@ -165,56 +165,76 @@ function Arreglo({
     }
   }
 
+  // Qué dice cada precio de sí mismo: si es el de ahora, si es el que viene.
+  const cuando = (m: string) => {
+    if (futuro?.billing_mode === m && futuro.start_date && vigente?.billing_mode !== m) {
+      return `Desde el ${fecha(futuro.start_date)}`;
+    }
+    if (vigente?.billing_mode === m) {
+      return futuro && futuro.billing_mode !== m && vigente.end_date
+        ? `Hasta el ${fecha(vigente.end_date)}`
+        : 'Pagás así';
+    }
+    return null;
+  };
+
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        {vigente && (
-          <p className="text-tenue">
-            {futuro ? 'Este mes: ' : 'Pagás '}
-            <span className="text-acento">
-              {plata(precioDe(vigente.billing_mode))} {nombre(vigente.billing_mode)}
-            </span>
-            {vigente.end_date && futuro && ` hasta el ${fecha(vigente.end_date)}`}
-          </p>
-        )}
-
-        {futuro && futuro.start_date && (
-          <p className="text-tenue">
-            Desde el {fecha(futuro.start_date)}:{' '}
-            <span className="text-acento">
-              {plata(precioDe(futuro.billing_mode))} {nombre(futuro.billing_mode)}
-            </span>
-          </p>
-        )}
+      {/* LOS DOS PRECIOS, SIEMPRE, y uno al lado del otro. Es la información que
+          permite elegir, y en un párrafo había que armarse la cuenta de cabeza. El
+          que rige va en celeste, que es como la app señala lo tuyo. */}
+      <div className="grid grid-cols-2 gap-2">
+        {(['per_period', 'per_session'] as const)
+          .filter((m) => precioDe(m) !== null)
+          .map((m) => {
+            const esTuyo = cuando(m);
+            return (
+              <div
+                key={m}
+                className={
+                  'rounded-2xl p-4 '
+                  + (esTuyo ? 'bg-acento-suave' : 'ring-1 ring-linea ring-inset')
+                }
+              >
+                <p className={'text-sm font-semibold ' + (esTuyo ? 'text-acento' : 'text-tenue')}>
+                  {esTuyo ?? 'La otra forma'}
+                </p>
+                <p className="plata mt-2 text-2xl font-bold leading-none tracking-[-0.03em] text-tinta">
+                  {plata(precioDe(m))}
+                </p>
+                <p className="mt-1 text-sm text-tenue">{nombre(m)}</p>
+              </div>
+            );
+          })}
       </div>
 
-      {/* Los dos precios, siempre. Es la información que le permite elegir.
-          Se muestra cuánto sale CADA CLASE con la cuota: es el único número que
-          se puede comparar con el precio por clase sin tener que pensar. */}
+      {/* Cuánto sale CADA CLASE con la cuota: es el único número que se puede
+          comparar con el precio por clase sin tener que pensar. */}
       {comparacion?.conviene && modoQueViene === 'per_session' && (
-        <p className="border-l-2 border-linea pl-3.5 text-sm leading-relaxed text-tenue">
-          Con la cuota cada clase te sale{' '}
-          <span className="text-acento">{plata(comparacion.porClaseConCuota)}</span> en vez
-          de {plata(porClase)}. En el año son {plata(comparacion.anualConCuota)} en vez de{' '}
+        <p className="text-[0.9375rem] leading-relaxed text-tenue">
+          Con la cuota, cada clase te sale{' '}
+          <span className="font-semibold text-tinta">{plata(comparacion.porClaseConCuota)}</span> en
+          vez de {plata(porClase)}. En el año son {plata(comparacion.anualConCuota)} en vez de{' '}
           {plata(comparacion.anualSuelto)}:{' '}
-          <span className="text-acento">te ahorrás {plata(comparacion.ahorroAnual)}</span>.
+          <span className="font-semibold text-tinta">te ahorrás {plata(comparacion.ahorroAnual)}</span>.
         </p>
       )}
       {comparacion?.conviene && modoQueViene === 'per_period' && (
-        <p className="border-l-2 border-linea pl-3.5 text-sm leading-relaxed text-tenue">
-          Cada clase te sale {plata(comparacion.porClaseConCuota)}. Viniendo suelto serían{' '}
-          {plata(porClase)}.
+        <p className="text-[0.9375rem] leading-relaxed text-tenue">
+          Con la cuota, cada clase te sale{' '}
+          <span className="font-semibold text-tinta">{plata(comparacion.porClaseConCuota)}</span>.
+          Viniendo suelto serían {plata(porClase)}.
         </p>
       )}
 
       {error && <Aviso>{error}</Aviso>}
 
       {precioOtro !== null && (
-        <div>
+        <div className="grid">
           <Boton type="button" onClick={() => setPreguntando(true)} disabled={trabajando}>
             {trabajando ? 'Cambiando…' : `Pasarme a pagar ${nombre(otro)}`}
           </Boton>
-          <p className="mt-1 text-xs text-tenue">
+          <p className="mt-2 text-center text-sm leading-snug text-tenue">
             Empieza a regir el 1 del mes que viene. Lo de este mes no cambia.
           </p>
         </div>

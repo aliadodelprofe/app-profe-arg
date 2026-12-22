@@ -186,7 +186,7 @@ export default function QuienDebe({
           suma. */}
       {mirando && (
         <Hoja titulo={mirando.alumno.full_name} alCerrar={() => setMirando(null)}>
-          <div className="pt-4">
+          <div>
             <p className="plata text-3xl font-bold leading-none tracking-[-0.02em] text-alerta">
               {plata(mirando.saldo)}
             </p>

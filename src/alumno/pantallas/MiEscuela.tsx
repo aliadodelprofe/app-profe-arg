@@ -6,7 +6,7 @@
 // es importante para el profesor, no para el alumno — ponerlo primero sería
 // recibirlo con una factura.
 // ============================================================================
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   misClases, misCargos, miSaldo, misPagos, declararPago,
@@ -18,13 +18,14 @@ import type {
 } from '../datos';
 import type { Pestana } from '../../comun/ui';
 import { fecha, diaLocal, plata, hoyISO, linkMapaDe, mesDeCorte, porMes } from '../formato';
-import { agendaDelDia } from '../../comun/fechas';
+import { agendaDelDia, diaSemana, duracionEnPalabras, NOMBRE_MES } from '../../comun/fechas';
 import {
   Marco, Aviso, Vacio, Destacada, AgendaDeHoy, useCarga, Campo, Texto, Boton, BotonSecundario,
-  Titulo, Seccion, Navegacion, IconoClases, IconoCobros, IconoResumen, Hoja, Esqueleto, Avatar, Portada,
-  Lista, Fila, Segmentos, ChipFecha, Etiqueta, CorteDeMes, Dato, CopiarDato, BarraAccion,
+  Navegacion, IconoClases, IconoCobros, IconoResumen, Hoja, Esqueleto, Avatar, Portada,
+  Lista, Fila, Segmentos, ChipFecha, Etiqueta, Dato, CopiarDato, BarraAccion,
   Celebracion, Desplegable, EnEspera,
 } from '../../comun/ui';
+import { claseEnlace, Panel, PanelDeLista, PanelDeMes } from '../../comun/Tarjetas';
 import ComoPago from './ComoPago';
 import Perfil from './Perfil';
 import MiProgreso from './MiProgreso';
@@ -213,7 +214,7 @@ function FormularioAviso({
   return (
     <form
       onSubmit={enviar}
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-4"
     >
       {/* Los datos para transferir viven ACÁ y en ningún otro lado. Estuvieron
           un rato también como sección suelta en "Mi cuenta", y era ruido: un
@@ -226,7 +227,7 @@ function FormularioAviso({
           className="flex flex-col gap-2 rounded-2xl bg-fondo p-4"
         >
           <p className="text-sm text-tenue">
-            Transferile a <span className="text-tinta">{d.holder}</span>
+            Transferile a <span className="font-semibold text-tinta">{d.holder}</span>
             {d.bank ? ` · ${d.bank}` : ''}
           </p>
           {d.alias && <CopiarDato etiqueta="Alias" valor={d.alias} />}
@@ -254,7 +255,7 @@ function FormularioAviso({
       </Campo>
 
       {falta && (
-        <p className="border-l-2 border-linea pl-3.5 text-xs leading-relaxed text-tenue">
+        <p className="rounded-xl bg-acento-suave px-4 py-3 text-sm leading-snug text-tinta">
           Estás avisando menos de lo que debés. Está bien si es una seña o un pago
           parcial — se va a descontar de lo que debés y el resto queda pendiente.
         </p>
@@ -266,7 +267,7 @@ function FormularioAviso({
           label le reenvía un segundo clic al mismo input, que lo cierra en el
           acto. Parece que el botón no hace nada. */}
       <div className="flex flex-col gap-1">
-        <span className="text-sm text-tenue">Comprobante (opcional)</span>
+        <span className="text-sm font-medium text-tinta">Comprobante (opcional)</span>
         <input
           type="file"
           accept="image/*,application/pdf"
@@ -281,9 +282,9 @@ function FormularioAviso({
             setError(null);
             setArchivo(f);
           }}
-          className="w-full rounded-lg border border-linea bg-campo px-3 py-2 text-sm text-tinta file:mr-3 file:rounded file:border-0 file:bg-acento file:px-3 file:py-1 file:text-sobre-acento"
+          className="w-full rounded-xl border border-linea bg-campo p-2 text-sm text-tinta file:mr-3 file:min-h-9 file:rounded-full file:border-0 file:bg-acento-suave file:px-3.5 file:text-sm file:font-semibold file:text-acento"
         />
-        <span className="text-xs text-tenue/70">
+        <span className="text-xs leading-relaxed text-tenue">
           Una foto o el PDF del banco. Hasta {COMPROBANTE_MAX_MB} MB.
         </span>
         {archivo && (
@@ -300,11 +301,11 @@ function FormularioAviso({
 
       {error && <Aviso>{error}</Aviso>}
 
-      <p className="text-xs text-tenue">
-        Esto le avisa a tu profe. Tu cuenta se actualiza cuando él lo confirme.
+      <p className="text-sm leading-snug text-tenue">
+        Esto le avisa a tu profe. Tu cuenta se actualiza cuando lo confirme.
       </p>
 
-      <div className="flex gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
         <Boton type="submit" disabled={enviando}>
           {enviando ? (archivo ? 'Subiendo…' : 'Avisando…') : 'Avisar'}
         </Boton>
@@ -408,6 +409,10 @@ function MiCuenta({
   // La misma frontera que usa la vista en la base: sin fecha cuenta como
   // vencido, porque un cargo que nadie fechó se debe ahora.
   const vencidos = pendientes.filter((c) => !c.due_date || c.due_date <= hoy);
+  // Y de esos, los que ya se pasaron. El que vence hoy se debe, pero todavía no
+  // está atrasado: contarlo como "vencida" arriba contradecía su propia etiqueta,
+  // que dice "Vence hoy".
+  const atrasados = vencidos.filter((c) => c.due_date !== hoy);
   const porVenir = pendientes.filter((c) => c.due_date && c.due_date > hoy);
 
   return (
@@ -432,65 +437,67 @@ function MiCuenta({
             && ` Lo próximo que te va a vencer son ${plata(saldo.porVencer)}.`}
         </Celebracion>
       ) : (
-      <Dato
-        valor={
-          saldo === null
-            ? '…'
-            : saldo.debe > 0
-              ? plata(saldo.debe)
-              : saldo.aFavor > 0
-                ? plata(saldo.aFavor)
-                : 'Al día'
-        }
-        al={
-          saldo === null
-            ? ''
-            : saldo.debe > 0
-              ? 'es lo que debés hoy'
-              : saldo.aFavor > 0
-                ? 'tenés a favor: se va a descontar de lo que venga'
-                : 'no tenés nada vencido'
-        }
-        // EL NÚMERO GRANDE NO VA EN ROJO.
-        //
-        // A 2,75rem y en negrita ya domina la pantalla por tamaño: pintarlo
-        // además de rojo es decir dos veces lo mismo, y convierte la pantalla
-        // en una carta de cobranzas. Esta es la única pantalla donde el
-        // alumno entra con algo de miedo.
-        //
-        // El rojo baja a un renglón chico que dice qué venció y cuándo. Ahí
-        // la alarma es específica y se puede hacer algo con ella; arriba era
-        // sólo volumen.
-        //
-        // El saldo a favor sí se queda en verde: es una buena noticia y no
-        // compite con nada.
-        tono={saldo !== null && saldo.debe === 0 && saldo.aFavor > 0 ? 'ok' : 'normal'}
-      >
-        {saldo !== null && saldo.debe > 0 && vencidos.length > 0 && (
-          <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-alerta">
-            <svg
-              viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
-              aria-hidden="true" className="h-4 w-4 shrink-0"
-            >
-              <circle cx="12" cy="12" r="9" strokeWidth="2" />
-              <path d="M12 8v4M12 16h.01" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <span>
-              {vencidos.length === 1
-                ? vencidos[0].due_date
-                  ? `1 cuota vencida el ${fecha(vencidos[0].due_date)}`
-                  : '1 cuota vencida'
-                : `${vencidos.length} cuotas vencidas`}
-            </span>
-          </p>
-        )}
-        {saldo !== null && saldo.porVencer > 0 && (
-          <p className="mt-2 text-sm text-tenue">
-            Y {plata(saldo.porVencer)} por las clases que vienen, que todavía no
-            vencieron.
-          </p>
-        )}
-      </Dato>
+      <Panel>
+        <Dato
+          valor={
+            saldo === null
+              ? '…'
+              : saldo.debe > 0
+                ? plata(saldo.debe)
+                : saldo.aFavor > 0
+                  ? plata(saldo.aFavor)
+                  : 'Al día'
+          }
+          al={
+            saldo === null
+              ? ''
+              : saldo.debe > 0
+                ? 'es lo que debés hoy'
+                : saldo.aFavor > 0
+                  ? 'tenés a favor: se va a descontar de lo que venga'
+                  : 'no tenés nada vencido'
+          }
+          // EL NÚMERO GRANDE NO VA EN ROJO.
+          //
+          // A 2,75rem y en negrita ya domina la pantalla por tamaño: pintarlo
+          // además de rojo es decir dos veces lo mismo, y convierte la pantalla
+          // en una carta de cobranzas. Esta es la única pantalla donde el
+          // alumno entra con algo de miedo.
+          //
+          // El rojo baja a un renglón chico que dice qué venció y cuándo. Ahí
+          // la alarma es específica y se puede hacer algo con ella; arriba era
+          // sólo volumen.
+          //
+          // El saldo a favor sí se queda en verde: es una buena noticia y no
+          // compite con nada.
+          tono={saldo !== null && saldo.debe === 0 && saldo.aFavor > 0 ? 'ok' : 'normal'}
+        >
+          {saldo !== null && saldo.debe > 0 && atrasados.length > 0 && (
+            <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-alerta">
+              <svg
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+                aria-hidden="true" className="h-4 w-4 shrink-0"
+              >
+                <circle cx="12" cy="12" r="9" strokeWidth="2" />
+                <path d="M12 8v4M12 16h.01" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span>
+                {atrasados.length === 1
+                  ? atrasados[0].due_date
+                    ? `1 cuota vencida el ${fecha(atrasados[0].due_date)}`
+                    : '1 cuota vencida'
+                  : `${atrasados.length} cuotas vencidas`}
+              </span>
+            </p>
+          )}
+          {saldo !== null && saldo.porVencer > 0 && (
+            <p className="mt-2 text-sm text-tenue">
+              Y {plata(saldo.porVencer)} por las clases que vienen, que todavía no
+              vencieron.
+            </p>
+          )}
+        </Dato>
+      </Panel>
       )}
 
       {/* EL PAGO QUE MANDASTE, DONDE SE VE.
@@ -503,7 +510,7 @@ function MiCuenta({
           Va afuera del Dato y afuera del "Al día", porque vale en los dos
           casos: podés haber avisado un pago y no deber nada vencido. */}
       {declarados.length > 0 && (
-        <div className="mt-5">
+        <div className="mt-3">
           <EnEspera
             titulo={`Avisaste ${plata(totalDeclarado)}: tu profe lo está revisando`}
             // Con un solo aviso, el resumen ya lo dice todo y abrir una lista
@@ -557,7 +564,7 @@ function MiCuenta({
         bajoDato={saldo === null
           ? null
           : saldo.debe > 0
-            ? 'vencido'
+            ? 'debés hoy'
             : saldo.aFavor > 0
               ? 'a favor tuyo'
               : 'no debés nada'}
@@ -586,14 +593,9 @@ function MiCuenta({
           que todavía no pasaron, y están para que sepas cuánto te va a salir,
           no para que te preocupes. Mezclarlas era lo que inflaba el número. */}
       {vencidos.length > 0 && (
-        <>
-          <Seccion acotacion={`${vencidos.length} ${vencidos.length === 1 ? 'cargo' : 'cargos'}`}>
-            Qué te falta pagar
-          </Seccion>
-          <Lista>
-            {vencidos.map((c) => <FilaCargo key={c.id} cargo={c} horas={horaPorDia} />)}
-          </Lista>
-        </>
+        <PanelDeLista titulo="Qué te falta pagar">
+          {vencidos.map((c) => <FilaCargo key={c.id} cargo={c} horas={horaPorDia} />)}
+        </PanelDeLista>
       )}
 
       {/* Esta y la de abajo arrancan CERRADAS, y la de arriba no.
@@ -603,15 +605,17 @@ function MiCuenta({
           scrollear por encima de lo que no se estaba buscando, y la de "lo
           que pagaste" crece con cada pago: la pantalla empeoraría cuanto más
           usás la app. */}
+      {(porVenir.length > 0 || confirmados.length > 0) && <div className="mt-9" />}
       {porVenir.length > 0 && (
         <Desplegable
           titulo="Lo que viene"
-          resumen={`${porVenir.length} · ${plata(porVenir.reduce((s, c) => s + (c.amount - c.pagado), 0))}`}
+          // Cada número con su palabra: decía "3 · $42.000".
+          resumen={
+            `${plata(porVenir.reduce((s, c) => s + (c.amount - c.pagado), 0))} en `
+            + `${porVenir.length} ${porVenir.length === 1 ? 'vencimiento' : 'vencimientos'}`
+          }
         >
-          <p className="mb-3 text-sm text-tenue">
-            Todavía no vencieron. Los ves acá para saber cuánto te va a salir.
-          </p>
-          <Lista>
+          <Lista enPanel>
             {porVenir.map((c) => <FilaCargo key={c.id} cargo={c} horas={horaPorDia} />)}
           </Lista>
         </Desplegable>
@@ -621,21 +625,26 @@ function MiCuenta({
       {confirmados.length > 0 && (
         <Desplegable
           titulo="Lo que pagaste"
-          resumen={`${confirmados.length} · ${plata(confirmados.reduce((s, p) => s + p.amount, 0))}`}
+          resumen={
+            `${plata(confirmados.reduce((s, p) => s + p.amount, 0))} en `
+            + `${confirmados.length} ${confirmados.length === 1 ? 'pago' : 'pagos'}`
+          }
         >
-          <Lista>
+          <Lista enPanel>
             {confirmados.slice(0, cuantosPagos).map((p) => (
+              // Con el mes escrito. Iba el chip, que dice "mié 15" y no de qué
+              // mes, justo en la lista donde se busca "¿no había pagado marzo?".
               <Fila
                 key={p.id}
-                principal={<ChipFecha iso={p.cuando} />}
-                titulo={plata(p.amount)}
+                titulo={diaYMes(p.cuando, hoy)}
                 detalle={p.note}
+                valor={plata(p.amount)}
                 bajoValor="confirmado"
               />
             ))}
           </Lista>
           {confirmados.length > cuantosPagos && (
-            <div className="mt-3 flex justify-center">
+            <div className="flex justify-center border-t border-linea p-4">
               <BotonSecundario
                 type="button"
                 onClick={() => setCuantosPagos((n) => n + PAGOS_DE_A)}
@@ -801,18 +810,23 @@ function MisClases({
   const hoy = hoyISO();
   // La base las trae de la más nueva a la más vieja. Las que vienen hay que
   // darlas vuelta: lo primero que se busca es lo más cercano.
-  const proximas = (clases ?? []).filter((c) => c.date >= hoy).reverse();
+  const queVienen = (clases ?? []).filter((c) => c.date >= hoy).reverse();
   const vimos = (clases ?? []).filter((c) => c.date < hoy);
-  const lista = cual === 'proximas' ? proximas : vimos;
 
   // Las de verdad: una clase cancelada no es la próxima clase.
-  const enPie = proximas.filter((c) => c.status !== 'cancelled');
+  const enPie = queVienen.filter((c) => c.status !== 'cancelled');
   const deHoy = enPie.filter((c) => c.date === hoy);
   const proxima = enPie.find((c) => c.date > hoy) ?? null;
   // Con las de hoy terminadas, lo que importa es cuándo vuelve. Al revés que el
   // profe, el alumno no tiene nada pendiente con la clase que ya pasó.
   const quedaHoy = agendaDelDia(deHoy).some((x) => x.estado !== 'termino');
   const mostrarHoy = deHoy.length > 0 && (quedaHoy || !proxima);
+
+  // La lista sigue DESDE la destacada: la misma clase aparecía arriba grande y
+  // otra vez en el primer renglón.
+  const arriba = mostrarHoy ? deHoy : proxima ? [proxima] : [];
+  const proximas = queVienen.filter((c) => !arriba.includes(c));
+  const lista = cual === 'proximas' ? proximas : vimos;
 
   // De qué es, además del nombre del grupo: en una escuela que da bachata y
   // salsa, "Regulares martes" no dice a cuál vas.
@@ -856,52 +870,48 @@ function MisClases({
       />
 
       {lista.length === 0 && (
-        <Vacio>
-          {cual === 'proximas'
-            ? 'No hay clases cargadas para adelante.'
-            : 'Todavía no pasó ninguna clase.'}
-        </Vacio>
+        cual === 'proximas' && arriba.length > 0 ? (
+          <p className="py-4 text-center text-tenue">
+            Por ahora no hay más clases cargadas después de {arriba.length === 1 ? 'esa' : 'esas'}.
+          </p>
+        ) : (
+          <Vacio>
+            {cual === 'proximas'
+              ? 'No hay clases cargadas para adelante.'
+              : 'Todavía no pasó ninguna clase.'}
+          </Vacio>
+        )
       )}
 
-      {lista.length > 0 && (
-        <Lista>
-          {tramos.map((t) => (
-            <Fragment key={t.mes}>
-              {/* El corte aparece solo si hay más de un mes a la vista. Un
-                  encabezado "octubre" arriba de una lista que es toda de
-                  octubre no separa nada: es un renglón más. */}
-              {tramos.length > 1 && (
-                <CorteDeMes bajoBarra cuantas={t.items.length}>
-                  {mesDeCorte(t.mes, hoy)}
-                </CorteDeMes>
-              )}
-              {t.items.map((c) => {
-                const cancelada = c.status === 'cancelled';
-                return (
-                  <Fila
-                    key={c.id}
-                    principal={<ChipFecha iso={c.date} apagado={cancelada} />}
-                    titulo={
-                      <span className={cancelada ? 'line-through opacity-60' : undefined}>
-                        {cual === 'vimos' ? (c.title ?? c.grupo?.name ?? 'Clase') : (c.grupo?.name ?? 'Clase')}
-                      </span>
-                    }
-                    detalle={
-                      cancelada
-                        ? 'cancelada'
-                        : cual === 'vimos'
-                          ? (c.recap ?? 'sin resumen todavía')
-                          : lugarDe(c)
-                    }
-                    valor={c.start_time ? c.start_time.slice(0, 5) : undefined}
-                    alTocar={() => setAbierta(c)}
-                  />
-                );
-              })}
-            </Fragment>
-          ))}
-        </Lista>
-      )}
+      {tramos.map((t, i) => (
+        <PanelDeMes key={t.mes} mes={mesDeCorte(t.mes, hoy)} cuantas={t.items.length} primero={i === 0}>
+          {t.items.map((c) => {
+            const cancelada = c.status === 'cancelled';
+            return (
+              <Fila
+                key={c.id}
+                principal={<ChipFecha iso={c.date} apagado={cancelada || cual === 'vimos'} />}
+                titulo={
+                  <span className={cancelada ? 'line-through opacity-60' : undefined}>
+                    {cual === 'vimos' ? (c.title ?? c.grupo?.name ?? 'Clase') : (c.grupo?.name ?? 'Clase')}
+                  </span>
+                }
+                detalle={
+                  cancelada
+                    ? 'cancelada'
+                    : cual === 'vimos'
+                      ? (c.recap ?? 'sin resumen todavía')
+                      : lugarDe(c)
+                }
+                // En las que pasaron la hora ya no dice nada, y el resumen
+                // necesita el ancho.
+                valor={cual === 'proximas' && c.start_time ? c.start_time.slice(0, 5) : undefined}
+                alTocar={() => setAbierta(c)}
+              />
+            );
+          })}
+        </PanelDeMes>
+      ))}
 
       {lista.length > limite && (
         <div className="mt-3 flex justify-center">
@@ -912,12 +922,7 @@ function MisClases({
       )}
 
       {abierta && (
-        <Hoja titulo={abierta.grupo?.name ?? 'Clase'} alCerrar={() => setAbierta(null)}>
-          {abierta.grupo?.disciplina && (
-            <div className="mb-3">
-              <Etiqueta tono="acento">{abierta.grupo.disciplina.name}</Etiqueta>
-            </div>
-          )}
+        <Hoja titulo={diaLargo(abierta.date)} alCerrar={() => setAbierta(null)}>
           <DetalleClase clase={abierta} />
         </Hoja>
       )}
@@ -936,91 +941,80 @@ function direccionDe(c: MiClase): string | null {
   return c.address ?? c.grupo?.address ?? null;
 }
 
-// 'jueves 23 de octubre'. En la tarjeta de la próxima clase la fecha se lee,
-// no se compara: ahí el día de la semana vale más que el número.
-const DIA_LARGO = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-const MES_LARGO = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
-  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
-];
-
+// 'Jueves 23 de octubre'. En el detalle la fecha se lee, no se compara: ahí el
+// día de la semana vale más que el número.
 function diaLargo(iso: string): string {
+  const [, m, d] = iso.split('-').map(Number);
+  const dia = diaSemana(iso);
+  return `${dia[0].toUpperCase()}${dia.slice(1)} ${d} de ${NOMBRE_MES[m - 1]}`;
+}
+
+// '15 de marzo', y el año sólo si no es este.
+function diaYMes(iso: string, hoy: string): string {
   const [a, m, d] = iso.split('-').map(Number);
-  const dow = new Date(Date.UTC(a, m - 1, d)).getUTCDay();
-  return `${DIA_LARGO[dow]} ${d} de ${MES_LARGO[m - 1]}`;
+  return `${d} de ${NOMBRE_MES[m - 1]}` + (a === Number(hoy.slice(0, 4)) ? '' : ` de ${a}`);
 }
 
 // ----------------------------------------------------------------------------
-// El detalle de una clase. Lo que antes estaba desparramado en cada renglón de
-// la lista —el lugar, el mapa, el resumen— vive acá, donde hay lugar para
-// mostrarlo entero sin que la lista deje de ser una lista.
+// El detalle de una clase: el lugar, el mapa, lo que se vio. Es la misma hoja que
+// abre el profe del otro lado, con la fecha de título y el resumen en su recuadro.
 // ----------------------------------------------------------------------------
 function DetalleClase({ clase }: { clase: MiClase }) {
-  const venue = lugarDe(clase);
   const address = direccionDe(clase);
   const cancelada = clase.status === 'cancelled';
+  const online = clase.grupo?.online;
+  const yaFue = clase.date < hoyISO();
 
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="text-lg font-semibold tracking-tight text-tinta">
-            {diaLargo(clase.date)}
-          </p>
-          {cancelada && <Etiqueta>cancelada</Etiqueta>}
-        </div>
-        <p className="mt-0.5 text-sm text-tenue">
-          {fecha(clase.date)}
-          {clase.start_time ? ` · ${clase.start_time.slice(0, 5)}` : ''}
-        </p>
-      </div>
+    <div>
+      <p className="text-xl font-bold leading-tight tracking-[-0.025em] text-tinta">
+        {clase.title ?? clase.grupo?.name ?? 'Clase'}
+      </p>
+      <p className="plata mt-1 leading-snug text-tenue">
+        {[
+          clase.start_time?.slice(0, 5),
+          duracionEnPalabras(clase.duration_min),
+          clase.title ? clase.grupo?.name : clase.grupo?.disciplina?.name,
+          lugarDe(clase),
+        ].filter(Boolean).join(' · ')}
+      </p>
+      {cancelada && <div className="mt-2"><Etiqueta>Cancelada</Etiqueta></div>}
 
       {/* Online y presencial son dos cosas distintas y se muestran distinto:
           una abre un mapa, la otra abre una videollamada. Ofrecerle "cómo
           llegar" a alguien que cursa desde su casa es ruido; no ofrecerle
           nada cuando la clase es online es dejarlo afuera. */}
-      {clase.grupo?.online ? (
-        <div>
-          <p className="text-sm text-tenue">Dónde</p>
-          <p className="text-tinta">Esta clase es online.</p>
-          {clase.grupo.meeting_url ? (
-            <a
-              href={clase.grupo.meeting_url}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-1 inline-block text-sm text-acento underline"
-            >
-              entrar a la clase
-            </a>
-          ) : (
-            <p className="mt-1 text-sm text-tenue">
-              Tu profe todavía no cargó el enlace. Escribile antes de la clase.
-            </p>
-          )}
-        </div>
-      ) : (venue || address) ? (
-        <div>
-          <p className="text-sm text-tenue">Dónde</p>
-          {venue && <p className="text-tinta">{venue}</p>}
-          {address && (
-            <a
-              href={linkMapaDe(address)}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-1 inline-block text-sm text-acento underline"
-            >
-              cómo llegar
-            </a>
-          )}
-        </div>
-      ) : null}
+      {online ? (
+        clase.grupo?.meeting_url ? (
+          <a
+            href={clase.grupo.meeting_url} target="_blank" rel="noreferrer"
+            className={claseEnlace + ' mt-3'}
+          >
+            Entrar a la clase
+          </a>
+        ) : !cancelada && clase.date >= hoyISO() && (
+          <p className="mt-3 text-sm leading-snug text-tenue">
+            Tu profe todavía no cargó el enlace. Escribile antes de la clase.
+          </p>
+        )
+      ) : address && (
+        <a
+          href={linkMapaDe(address)} target="_blank" rel="noreferrer"
+          className={claseEnlace + ' mt-3'}
+        >
+          Cómo llegar · {address}
+        </a>
+      )}
 
-      <div>
-        <p className="text-sm text-tenue">Lo que vimos</p>
-        {clase.recap
-          ? <p className="whitespace-pre-wrap text-tinta">{clase.recap}</p>
-          : <p className="text-tenue/60">Todavía no hay resumen de esta clase.</p>}
-      </div>
+      {/* En una que todavía no fue no hay nada que haber visto. */}
+      {(clase.recap || (yaFue && !cancelada)) && (
+        <div className="mt-5 rounded-2xl bg-fondo p-4">
+          <p className="text-sm font-semibold text-tinta">Qué se vio</p>
+          <p className={'mt-1 whitespace-pre-line leading-relaxed ' + (clase.recap ? 'text-tinta' : 'text-tenue')}>
+            {clase.recap ?? 'Todavía no hay resumen de esta clase.'}
+          </p>
+        </div>
+      )}
     </div>
   );
 }

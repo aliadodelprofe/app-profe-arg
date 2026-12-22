@@ -828,31 +828,36 @@ export function Desplegable({
 }) {
   const [abierto, setAbierto] = useState(abiertoAlPrincipio);
   return (
-    <div>
+    <div className="mt-3 overflow-hidden rounded-2xl bg-panel shadow-apoyo">
       <button
         type="button"
         onClick={() => setAbierto((x) => !x)}
         aria-expanded={abierto}
-        className="group mb-4 mt-12 flex w-full items-baseline justify-between gap-3 border-t border-linea pt-10 text-left"
+        className="flex w-full items-center justify-between gap-4 p-5 text-left transition-colors hover:bg-acento-suave/40 active:bg-acento-suave"
       >
-        <span className="flex min-w-0 items-baseline gap-2">
-          <span className="text-xl font-bold tracking-[-0.02em] text-tinta">{titulo}</span>
-          <svg
-            viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
-            aria-hidden="true"
-            className={
-              'h-4 w-4 shrink-0 self-center text-tenue transition-transform duration-200 '
-              + (abierto ? 'rotate-180' : '')
-            }
-          >
-            <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+        <span className="min-w-0">
+          <span className="block text-lg font-bold leading-tight tracking-[-0.02em] text-tinta">{titulo}</span>
+          {resumen && (
+            <span className="plata mt-1 block text-sm leading-snug text-tenue">{resumen}</span>
+          )}
         </span>
-        {resumen && (
-          <span className="shrink-0 text-sm font-medium text-tenue">{resumen}</span>
-        )}
+        <svg
+          viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+          aria-hidden="true"
+          className={
+            'h-5 w-5 shrink-0 text-acento transition-transform duration-200 '
+            + (abierto ? 'rotate-180' : '')
+          }
+        >
+          <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
       </button>
-      {abierto && <div className="anim-aparecer">{children}</div>}
+      {/* La lista de adentro no trae su propia caja: ya está en esta. */}
+      {abierto && (
+        <div className="anim-aparecer border-t border-linea [&>ul]:rounded-none [&>ul]:shadow-none">
+          {children}
+        </div>
+      )}
     </div>
   );
 }
@@ -1320,49 +1325,7 @@ export function Titulo({ children }: { children: ReactNode }) {
   );
 }
 
-// Nivel 2 — los bloques adentro de una pantalla.
-//
-// Antes eran mayúsculas chiquitas en gris, que es la forma más común de
-// escribir un título que nadie lee. Ahora pesan de verdad y se separan del
-// bloque anterior, que es lo que hace que una pantalla larga se pueda recorrer
-// saltando en vez de leyendo.
-export function Seccion({
-  children,
-  acotacion,
-  primera = false,
-}: {
-  children: ReactNode;
-  acotacion?: ReactNode;
-  // La primera sección de una pantalla no lleva línea: arriba de ella está el
-  // encabezado, y no hay nada que cerrar. Se pide a mano y no con `first:`
-  // porque `first:` agarra solo si la sección es el primer hijo de su padre,
-  // y en estas pantallas casi nunca lo es —hay un encabezado, un aviso, un
-  // número antes—: era una regla que se aplicaba al azar según cómo estuviera
-  // armado el JSX. Son cuatro pantallas; escribirlo es más barato que un
-  // mecanismo que adivine.
-  primera?: boolean;
-}) {
-  // UNA SOLA FAMILIA DE LÍNEAS, Y ES ESTA.
-  //
-  // El corte entre secciones lo hace esta línea y nada más. Las listas no
-  // llevan marco propio: si lo llevaran, entre la última fila de una lista y
-  // el título siguiente habría dos rayas paralelas separadas por un hueco, que
-  // es exactamente lo que se ve mal — dos sistemas de división discutiendo
-  // sobre la misma frontera.
-  return (
-    <div
-      className={
-        'mb-4 flex items-baseline justify-between gap-3 '
-        + (primera ? 'mt-8' : 'mt-11 border-t border-linea pt-10')
-      }
-    >
-      <h2 className="text-xl font-bold tracking-[-0.02em] text-tinta">{children}</h2>
-      {acotacion && (
-        <span className="shrink-0 text-sm font-medium text-tenue">{acotacion}</span>
-      )}
-    </div>
-  );
-}
+// Nivel 2 — los bloques adentro de una pantalla: es `Rotulo`, en Tarjetas.tsx.
 
 // Nivel 3 — EL número. Cuánto te deben, cuánto entró, cuánto debés.
 //
@@ -2236,7 +2199,7 @@ export function CopiarDato({ etiqueta, valor }: { etiqueta: string; valor: strin
       <button
         type="button"
         onClick={copiar}
-        className="shrink-0 rounded-lg border border-linea px-3 py-1.5 text-sm text-tenue transition hover:border-acento/40 active:scale-[0.98]"
+        className="min-h-9 shrink-0 rounded-full bg-acento-suave px-3.5 text-sm font-semibold text-acento transition hover:brightness-[0.97] active:scale-[0.97]"
       >
         {copiado ? 'Copiado' : 'Copiar'}
       </button>
@@ -2273,54 +2236,6 @@ export function SelectorDeTema() {
         ]}
       />
     </div>
-  );
-}
-
-
-// ----------------------------------------------------------------------------
-// EL CORTE POR MES
-//
-// Una lista larga de clases son cuarenta renglones iguales donde el ojo no
-// tiene dónde apoyarse. La alternativa clásica es un selector de mes, pero un
-// filtro es un control que le cobra atención a todo el mundo en cada visita
-// para resolver un problema que aparece pocas veces. Un corte por mes no pide
-// nada: ubicás el mes de un vistazo mientras pasás el dedo, y aguanta dos años
-// de historia sin cambiar nada.
-//
-// Se pega arriba, así que mientras recorrés septiembre la pantalla sigue
-// diciendo septiembre. En las pantallas que tienen la barra de secciones
-// arriba —solo en computadora; en el celular la barra va abajo— hay que
-// correrlo para que la barra no lo tape.
-// ----------------------------------------------------------------------------
-export function CorteDeMes({
-  children,
-  cuantas,
-  bajoBarra = false,
-}: {
-  children: ReactNode;
-  cuantas?: number;
-  bajoBarra?: boolean;
-}) {
-  return (
-    <li
-      className={
-        // El fondo de la página, no el del panel: contra las filas, que son
-        // panel, el corte se lee como una franja y no como un renglón más.
-        // La primera versión era gris chiquito sobre el mismo color de las
-        // filas y, pegado arriba, directamente no se veía.
-        'sticky z-20 flex items-baseline justify-between gap-3 bg-fondo px-5 py-2 sm:px-4 sm:first:rounded-t-2xl ' +
-        (bajoBarra ? 'top-0 sm:top-14' : 'top-0')
-      }
-    >
-      <span className="text-sm font-semibold uppercase tracking-wide text-tinta">
-        {children}
-      </span>
-      {cuantas !== undefined && (
-        <span className="shrink-0 text-xs tabular-nums text-tenue">
-          {cuantas} {cuantas === 1 ? 'clase' : 'clases'}
-        </span>
-      )}
-    </li>
   );
 }
 
@@ -2393,7 +2308,7 @@ export function Hoja({
           </button>
         </div>
 
-        <div className="px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{children}</div>
+        <div className="px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5">{children}</div>
       </div>
     </div>
   );

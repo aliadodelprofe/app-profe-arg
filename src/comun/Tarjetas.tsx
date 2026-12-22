@@ -149,6 +149,29 @@ export function PanelDeLista({ titulo, children }: { titulo: string; children: R
   );
 }
 
+// Las clases de un mes. Doce renglones corridos son una pared; con el mes arriba
+// de cada tramo, la lista se recorre saltando.
+export function PanelDeMes({
+  mes,
+  cuantas,
+  primero = false,
+  children,
+}: {
+  mes: string;               // ya escrito: "octubre", "enero 2027"
+  cuantas: number;
+  primero?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <section>
+      <Rotulo primero={primero} acotacion={`${cuantas} ${cuantas === 1 ? 'clase' : 'clases'}`}>
+        <span className="inline-block first-letter:uppercase">{mes}</span>
+      </Rotulo>
+      <Lista enPanel>{children}</Lista>
+    </section>
+  );
+}
+
 // ----------------------------------------------------------------------------
 // LA PLATA DE HOY
 //
@@ -445,9 +468,9 @@ export function TarjetaPago({
   );
 }
 
-// El enlace al comprobante, con forma de botón: es lo que hay que mirar antes de
-// confirmar, y subrayado en chiquito se pasaba por alto.
-export const claseComprobante =
+// Un enlace con forma de botón: el comprobante que hay que mirar antes de
+// confirmar, el mapa, la videollamada. Subrayados en chiquito se pasaban por alto.
+export const claseEnlace =
   'inline-flex min-h-9 items-center gap-1.5 rounded-full bg-acento-suave px-3.5 text-sm font-semibold '
   + 'text-acento transition hover:brightness-[0.97] active:scale-[0.98]';
 

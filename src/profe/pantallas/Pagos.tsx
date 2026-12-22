@@ -20,7 +20,7 @@ import { useState } from 'react';
 import { confirmarPago, rechazarPago, fecha, diaLocal, plata } from '../datos';
 import type { PagoPorConfirmar, ResultadoConfirmacion } from '../datos';
 import { Aviso, Vacio, Dato, Esqueleto, Boton, BotonSecundario } from '../../comun/ui';
-import { claseComprobante, IconoComprobante, Panel, TarjetaPago } from '../../comun/Tarjetas';
+import { claseEnlace, IconoComprobante, Panel, TarjetaPago } from '../../comun/Tarjetas';
 
 // LAS DOS FECHAS DE UN AVISO, Y CUÁNDO VALE LA PENA MOSTRAR LAS DOS.
 //
@@ -129,7 +129,7 @@ export default function ParaConfirmar({
                 monto={plata(p.amount)}
                 nota={p.note}
                 comprobante={p.enlace ? (
-                  <a href={p.enlace} target="_blank" rel="noreferrer" className={claseComprobante}>
+                  <a href={p.enlace} target="_blank" rel="noreferrer" className={claseEnlace}>
                     <IconoComprobante /> Ver comprobante
                   </a>
                 ) : p.receipt_url

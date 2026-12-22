@@ -14,7 +14,8 @@
 import { useEffect, useState } from 'react';
 import { fotoDeGoogle, tambienDoyClases } from '../datos';
 import type { MiFicha } from '../datos';
-import { Seccion, BotonSecundario, useCarga, SelectorDeTema } from '../../comun/ui';
+import { BotonSecundario, useCarga, SelectorDeTema } from '../../comun/ui';
+import { Panel, Rotulo } from '../../comun/Tarjetas';
 import { supabase } from '../../lib/supabase';
 import MiPerfil from './MiPerfil';
 import MiAcceso from './MiAcceso';
@@ -44,37 +45,43 @@ export default function Perfil({
 
   return (
     <>
-      <MiPerfil ficha={ficha} fotoSugerida={fotoGoogle} alGuardar={alGuardar} />
+      <Panel>
+        <MiPerfil ficha={ficha} fotoSugerida={fotoGoogle} alGuardar={alGuardar} />
+      </Panel>
 
       {correo && <MiAcceso correo={correo} />}
 
-      <Seccion>Preferencias</Seccion>
-      <SelectorDeTema />
+      <Rotulo>Preferencias</Rotulo>
+      <Panel>
+        <SelectorDeTema />
+      </Panel>
 
-      <Seccion>Mi cuenta</Seccion>
-      {doyClases.datos === true ? (
-        <>
-          <p className="mb-3 text-sm text-tenue">
-            También das clases. Es la misma cuenta de los dos lados.
-          </p>
-          <div className="mb-4">
+      {/* "Tu cuenta" y no "Mi cuenta": así se llama la pestaña de la plata. */}
+      <Rotulo>Tu cuenta</Rotulo>
+      <Panel>
+        <p className="text-[0.9375rem] leading-relaxed text-tenue">
+          {doyClases.datos === true ? (
+            'También das clases. Es la misma cuenta de los dos lados.'
+          ) : (
+            <>
+              ¿Vos también das clases? Podés usar{' '}
+              <a href="/profe" className="font-medium text-acento underline">esta misma cuenta</a> para
+              llevar tus grupos y tus cobros. No hace falta otro correo.
+            </>
+          )}
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {doyClases.datos === true && (
             <BotonSecundario
               type="button"
               onClick={() => { window.location.href = '/profe'; }}
             >
               Ir a mi app de profesor
             </BotonSecundario>
-          </div>
-        </>
-      ) : (
-        <p className="mb-3 text-sm text-tenue">
-          ¿Vos también das clases? Podés usar{' '}
-          <a href="/profe" className="text-acento underline">esta misma cuenta</a> para
-          llevar tus grupos y tus cobros. No hace falta otro correo.
-        </p>
-      )}
-
-      <Salir />
+          )}
+          <Salir />
+        </div>
+      </Panel>
     </>
   );
 }

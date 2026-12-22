@@ -14,16 +14,41 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { cambiarMiCorreo, cambiarMiClave } from '../datos';
-import { Aviso, Seccion, Campo, Texto, Boton, BotonSecundario } from '../../comun/ui';
+import type { ReactNode } from 'react';
+import { Aviso, Campo, Texto, Boton, BotonSecundario } from '../../comun/ui';
+import { Panel, Rotulo } from '../../comun/Tarjetas';
 
 export default function MiAcceso({ correo }: { correo: string }) {
   return (
     <>
-      <Seccion>Cómo entro</Seccion>
-      <Correo actual={correo} />
-      <div className="mt-6" />
-      <Clave />
+      <Rotulo>Cómo entrás</Rotulo>
+      <Panel>
+        <Correo actual={correo} />
+        <div className="my-5 border-t border-linea" />
+        <Clave />
+      </Panel>
     </>
+  );
+}
+
+// El dato de un lado y "Cambiar" del otro: es algo que se hace una vez cada
+// mucho, y un botón entero debajo de cada uno pesaba más que el dato.
+function Renglon({ titulo, valor, alCambiar }: { titulo: string; valor: ReactNode; alCambiar?: () => void }) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <div className="min-w-0">
+        <p className="text-sm text-tenue">{titulo}</p>
+        <p className="mt-0.5 font-medium leading-snug text-tinta [overflow-wrap:anywhere]">{valor}</p>
+      </div>
+      {alCambiar && (
+        <button
+          type="button" onClick={alCambiar} aria-label={`Cambiar ${titulo.toLowerCase()}`}
+          className="min-h-9 shrink-0 rounded-full bg-acento-suave px-3.5 text-sm font-semibold text-acento transition hover:brightness-[0.97] active:scale-[0.97]"
+        >
+          Cambiar
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -60,23 +85,20 @@ function Correo({ actual }: { actual: string }) {
 
   return (
     <div>
-      <p className="text-sm text-tenue">Tu correo</p>
-      <p className="mb-2 text-tinta">{actual}</p>
-
-      {!abierto && (
-        <BotonSecundario type="button" onClick={() => { setAbierto(true); setAviso(null); }}>
-          Cambiar mi correo
-        </BotonSecundario>
-      )}
+      <Renglon
+        titulo="Tu correo"
+        valor={actual}
+        alCambiar={abierto ? undefined : () => { setAbierto(true); setAviso(null); }}
+      />
 
       {aviso && (
-        <p className="mt-2 rounded-lg border border-acento/25 bg-acento-suave px-3 py-2 text-sm text-acento">
+        <p className="mt-3 rounded-xl bg-acento-suave px-4 py-3 text-sm leading-snug text-tinta">
           {aviso}
         </p>
       )}
 
       {abierto && (
-        <form onSubmit={enviar} className="mt-2 flex flex-col gap-3">
+        <form onSubmit={enviar} className="mt-4 flex flex-col gap-3">
           <Campo
             etiqueta="Correo nuevo"
             ayuda="Te vamos a mandar un enlace ahí para confirmar que es tuyo."
@@ -131,20 +153,17 @@ function Clave() {
 
   return (
     <div>
-      <p className="text-sm text-tenue">Tu contraseña</p>
-
-      {!abierto && (
-        <div className="mt-1">
-          <BotonSecundario type="button" onClick={() => setAbierto(true)}>
-            Cambiar mi contraseña
-          </BotonSecundario>
-        </div>
-      )}
+      <Renglon
+        titulo="Tu contraseña"
+        // Sin puntitos: quien entra con Google puede no tener ninguna, y acá no se sabe.
+        valor="Para entrar con tu correo"
+        alCambiar={abierto ? undefined : () => setAbierto(true)}
+      />
 
       {listo && <p className="mt-2 text-sm text-acento">Listo, ya quedó cambiada.</p>}
 
       {abierto && (
-        <form onSubmit={enviar} className="mt-2 flex flex-col gap-3">
+        <form onSubmit={enviar} className="mt-4 flex flex-col gap-3">
           {/* Si entró con Google nunca tuvo una. Poner una no le saca Google:
               después puede entrar por cualquiera de los dos caminos. */}
           <Campo

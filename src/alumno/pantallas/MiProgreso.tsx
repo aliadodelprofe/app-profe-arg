@@ -23,8 +23,9 @@
 // ============================================================================
 import type { MiClase, MiAsistencia } from '../datos';
 import {
-  Seccion, Dato, Indicador, Medidor, Barritas, Vacio, Aviso, Esqueleto,
+  Dato, Indicador, Medidor, Barritas, Vacio, Aviso, Esqueleto,
 } from '../../comun/ui';
+import { Panel, Rotulo } from '../../comun/Tarjetas';
 import { mesDe, mesEnPalabras, fecha, hoyISO } from '../../comun/fechas';
 
 export default function MiProgreso({
@@ -82,28 +83,30 @@ export default function MiProgreso({
 
   return (
     <>
-      <Dato
-        valor={String(presentes.length)}
-        al={presentes.length === 1 ? 'clase tomada' : 'clases tomadas'}
-      >
-        {primera && (
-          <p className="mt-2 text-sm text-tenue">
-            La primera fue el {fecha(primera.date)}.
-          </p>
-        )}
-      </Dato>
+      <Panel>
+        <Dato
+          valor={String(presentes.length)}
+          al={presentes.length === 1 ? 'clase tomada' : 'clases tomadas'}
+        >
+          {primera && (
+            <p className="mt-2 text-sm text-tenue">
+              La primera fue el {fecha(primera.date)}.
+            </p>
+          )}
+        </Dato>
 
-      {/* Seis meses de regularidad: si viene parejo, si aflojó, si volvió. */}
-      <Barritas
-        datos={serie.map((x) => ({
-          clave: x.mes,
-          valor: x.cuantas,
-          etiqueta: x.mes.slice(5),
-          titulo: `${mesEnPalabras(x.mes)}: ${x.cuantas} ${x.cuantas === 1 ? 'clase' : 'clases'}`,
-        }))}
-      />
+        {/* Seis meses de regularidad: si viene parejo, si aflojó, si volvió. */}
+        <Barritas
+          datos={serie.map((x) => ({
+            clave: x.mes,
+            valor: x.cuantas,
+            etiqueta: x.mes.slice(5),
+            titulo: `${mesEnPalabras(x.mes)}: ${x.cuantas} ${x.cuantas === 1 ? 'clase' : 'clases'}`,
+          }))}
+        />
+      </Panel>
 
-      <Seccion>Cómo venís</Seccion>
+      <Rotulo>Cómo venís</Rotulo>
       <div className="grid grid-cols-2 gap-3">
         <Indicador
           valor={presentismo === null ? '—' : `${presentismo}%`}
@@ -125,15 +128,17 @@ export default function MiProgreso({
 
       {estilos.length > 0 && (
         <>
-          <Seccion>Qué venís haciendo</Seccion>
-          {estilos.map((e) => (
-            <Medidor
-              key={e.nombre}
-              titulo={e.nombre}
-              derecha={`${e.cuantas} ${e.cuantas === 1 ? 'clase' : 'clases'}`}
-              porcentaje={(e.cuantas / masGrande) * 100}
-            />
-          ))}
+          <Rotulo>Qué venís haciendo</Rotulo>
+          <Panel>
+            {estilos.map((e) => (
+              <Medidor
+                key={e.nombre}
+                titulo={e.nombre}
+                derecha={`${e.cuantas} ${e.cuantas === 1 ? 'clase' : 'clases'}`}
+                porcentaje={(e.cuantas / masGrande) * 100}
+              />
+            ))}
+          </Panel>
         </>
       )}
     </>

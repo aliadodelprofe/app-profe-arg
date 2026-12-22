@@ -27,11 +27,11 @@ import {
   EnEspera, Etiqueta, Fila, Indicador, Lista, Medidor, Segmentos,
 } from '../comun/ui';
 import {
-  Avance, claseComprobante, FilaAsistencia, IconoComprobante, Panel, PanelDeLista, Rotulo,
+  Avance, claseEnlace, FilaAsistencia, IconoComprobante, Panel, PanelDeLista, PanelDeMes, Rotulo,
   TarjetaGrupo, TarjetaPago, TarjetaPlata,
 } from '../comun/Tarjetas';
 import {
-  fecha, hoyISO, mesDe, mesEnPalabras, NOMBRE_MES, plata, sumarDias,
+  fecha, hoyISO, mesDe, mesDeCorte, mesEnPalabras, NOMBRE_MES, plata, porMes, sumarDias,
 } from '../comun/fechas';
 
 const DEL_PROFE = 'Yoga con Vale';
@@ -205,7 +205,7 @@ export function PantallaConfirmar() {
             nombre={nombre}
             detalle={`transfirió el ${fecha(dia(n))}`}
             monto={plata(12000)}
-            comprobante={<span className={claseComprobante}><IconoComprobante /> Ver comprobante</span>}
+            comprobante={<span className={claseEnlace}><IconoComprobante /> Ver comprobante</span>}
             acciones={
               <>
                 <Boton type="button">Confirmar {plata(12000)}</Boton>
@@ -250,7 +250,7 @@ function Solapas({ cual }: { cual: 'proximas' | 'vimos' }) {
       valor={cual}
       alElegir={nada}
       opciones={[
-        { id: 'proximas', texto: 'Próximas', cuantos: 6 },
+        { id: 'proximas', texto: 'Próximas', cuantos: 5 },
         { id: 'vimos', texto: 'Ya vimos', cuantos: 34 },
       ]}
     />
@@ -268,15 +268,17 @@ export function PantallaProxima() {
         />
       </div>
       <Solapas cual="proximas" />
-      <Lista>
-        {[2, 9, 16, 23].map((n) => (
-          <Fila
-            key={n}
-            principal={<ChipFecha iso={dia(n)} />}
-            titulo="Guitarra inicial" detalle="Estudio Sur" valor="18:30"
-          />
-        ))}
-      </Lista>
+      {porMes([9, 16, 23].map(dia), (f) => f).map((t, i) => (
+        <PanelDeMes key={t.mes} mes={mesDeCorte(t.mes, hoy)} cuantas={t.items.length} primero={i === 0}>
+          {t.items.map((f) => (
+            <Fila
+              key={f}
+              principal={<ChipFecha iso={f} />}
+              titulo="Guitarra inicial" detalle="Estudio Sur" valor="18:30" alTocar={nada}
+            />
+          ))}
+        </PanelDeMes>
+      ))}
     </Telefono>
   );
 }
@@ -291,15 +293,17 @@ export function PantallaVimos() {
   return (
     <Telefono escuela={DEL_ALUMNO}>
       <Solapas cual="vimos" />
-      <Lista>
-        {recaps.map(([n, titulo, recap]) => (
-          <Fila
-            key={n}
-            principal={<ChipFecha iso={dia(n)} />}
-            titulo={titulo} detalle={recap} alTocar={nada}
-          />
-        ))}
-      </Lista>
+      {porMes(recaps, ([n]) => dia(n)).map((t, i) => (
+        <PanelDeMes key={t.mes} mes={mesDeCorte(t.mes, hoy)} cuantas={t.items.length} primero={i === 0}>
+          {t.items.map(([n, titulo, recap]) => (
+            <Fila
+              key={n}
+              principal={<ChipFecha iso={dia(n)} apagado />}
+              titulo={titulo} detalle={recap} alTocar={nada}
+            />
+          ))}
+        </PanelDeMes>
+      ))}
     </Telefono>
   );
 }
@@ -308,29 +312,29 @@ export function PantallaCuenta() {
   const vencio = dia(-8);
   return (
     <Telefono escuela={DEL_ALUMNO}>
-      <Dato valor={plata(14000)} al="es lo que debés hoy">
-        <p className="mt-2 text-sm font-medium text-alerta">
-          1 cuota vencida el {fecha(vencio)}
-        </p>
-        <p className="mt-2 text-sm text-tenue">
-          Y {plata(14000)} por las clases que vienen, que todavía no vencieron.
-        </p>
-      </Dato>
-      <div className="mt-4">
+      <Panel>
+        <Dato valor={plata(14000)} al="es lo que debés hoy">
+          <p className="mt-2 text-sm font-medium text-alerta">
+            1 cuota vencida el {fecha(vencio)}
+          </p>
+          <p className="mt-2 text-sm text-tenue">
+            Y {plata(14000)} por las clases que vienen, que todavía no vencieron.
+          </p>
+        </Dato>
+      </Panel>
+      <div className="mt-3">
         <EnEspera titulo={`Avisaste ${plata(14000)}: tu profe lo está revisando`}>
           Cuando lo confirme, se descuenta de lo que debés.
         </EnEspera>
       </div>
-      <div className="mt-3">
-        <Lista>
-          <Fila
-            titulo={`Cuota ${mesEnPalabras(mesDe(vencio))}`}
-            detalle={`venció el ${fecha(vencio)}`}
-            estado={<Etiqueta tono="alerta">Vencida</Etiqueta>}
-            valor={plata(14000)}
-          />
-        </Lista>
-      </div>
+      <PanelDeLista titulo="Qué te falta pagar">
+        <Fila
+          titulo={`Cuota ${mesEnPalabras(mesDe(vencio))}`}
+          detalle={`venció el ${fecha(vencio)}`}
+          estado={<Etiqueta tono="alerta">Vencida</Etiqueta>}
+          valor={plata(14000)}
+        />
+      </PanelDeLista>
     </Telefono>
   );
 }
@@ -354,7 +358,7 @@ export function PantallaTransferir() {
           <p className="rounded-xl border border-linea bg-campo px-3.5 py-2.5 text-tinta">{valor}</p>
         </div>
       ))}
-      <div className="mt-4">
+      <div className="mt-4 grid">
         <Boton type="button">Avisar</Boton>
       </div>
     </Telefono>
@@ -364,16 +368,20 @@ export function PantallaTransferir() {
 export function PantallaProgreso() {
   return (
     <Telefono escuela={DEL_ALUMNO}>
-      <Dato valor="34" al="clases tomadas" />
-      <Barritas datos={seisMeses([5, 6, 4, 6, 7, 6])} />
-      <p className="mb-3 mt-6 text-lg font-bold tracking-[-0.02em] text-tinta">Cómo venís</p>
+      <Panel>
+        <Dato valor="34" al="clases tomadas" />
+        <Barritas datos={seisMeses([5, 6, 4, 6, 7, 6])} />
+      </Panel>
+      <Rotulo>Cómo venís</Rotulo>
       <div className="grid grid-cols-2 gap-2.5">
         <Indicador valor="89%" al="de las clases que te tocaron" />
         <Indicador valor={38} al="clases hubo en total" />
       </div>
-      <p className="mb-1 mt-6 text-lg font-bold tracking-[-0.02em] text-tinta">Qué venís haciendo</p>
-      <Medidor titulo="Guitarra" derecha="26 clases" porcentaje={100} />
-      <Medidor titulo="Canto" derecha="8 clases" porcentaje={31} />
+      <Rotulo>Qué venís haciendo</Rotulo>
+      <Panel>
+        <Medidor titulo="Guitarra" derecha="26 clases" porcentaje={100} />
+        <Medidor titulo="Canto" derecha="8 clases" porcentaje={31} />
+      </Panel>
     </Telefono>
   );
 }

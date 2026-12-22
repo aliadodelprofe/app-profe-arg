@@ -18,7 +18,7 @@ import Invitacion from './Invitacion';
 import type { Invitado } from './Invitacion';
 import { cuando } from '../cuando';
 import { duracionEnPalabras } from '../../comun/fechas';
-import { FichaGrupo, Rotulo } from '../../comun/Tarjetas';
+import { claseEnlace, FichaGrupo, PanelDeMes, Rotulo } from '../../comun/Tarjetas';
 import type {
   Espacio, Grupo, Clase, Alumno, ModoCobro, Inscripcion, ResultadoCobro, DatosFicha,
   AlumnoDelGrupo,
@@ -297,7 +297,7 @@ export default function DetalleGrupo({
 
       {recien && (
         <Hoja titulo={`${recien.nombre} ya está en el grupo`} alCerrar={() => setRecien(null)}>
-          <div className="flex flex-col gap-3 pt-4">
+          <div className="flex flex-col gap-3">
             <Invitacion invitado={recien} grupo={grupo.name} />
             <BotonSecundario type="button" className="w-full" onClick={() => setRecien(null)}>
               Listo
@@ -810,25 +810,22 @@ function ListaDeClases({
       )}
 
       {tramos.map((tramo, i) => (
-        <section key={tramo.mes}>
-          <Rotulo
-            primero={i === 0}
-            acotacion={`${tramo.items.length} ${tramo.items.length === 1 ? 'clase' : 'clases'}`}
-          >
-            <span className="inline-block first-letter:uppercase">{mesDeCorte(tramo.mes, hoy)}</span>
-          </Rotulo>
-          <Lista enPanel>
-            {tramo.items.map((c) => (
-              <FilaClase
-                key={c.id}
-                clase={c}
-                grupo={grupo}
-                pasada={cual === 'pasadas'}
-                alTocar={() => setAbierta(c)}
-              />
-            ))}
-          </Lista>
-        </section>
+        <PanelDeMes
+          key={tramo.mes}
+          mes={mesDeCorte(tramo.mes, hoy)}
+          cuantas={tramo.items.length}
+          primero={i === 0}
+        >
+          {tramo.items.map((c) => (
+            <FilaClase
+              key={c.id}
+              clase={c}
+              grupo={grupo}
+              pasada={cual === 'pasadas'}
+              alTocar={() => setAbierta(c)}
+            />
+          ))}
+        </PanelDeMes>
       ))}
 
       {abierta && (
@@ -942,7 +939,7 @@ function HojaDeClase({
 
   return (
     <Hoja titulo={cuandoEs} alCerrar={alCerrar}>
-      <div className="pt-5">
+      <div>
         <p className="text-xl font-bold leading-tight tracking-[-0.025em] text-tinta">
           {clase.title ?? grupo.name}
         </p>
@@ -957,7 +954,7 @@ function HojaDeClase({
         {lugar.address && (
           <a
             href={linkMapa(lugar.address)} target="_blank" rel="noreferrer"
-            className="mt-1 inline-block text-sm text-acento underline"
+            className={claseEnlace + ' mt-3'}
           >
             {lugar.address} · ver en el mapa
           </a>
@@ -1376,7 +1373,7 @@ function FilaAlumno({
         <Hoja titulo={nombre} alCerrar={() => setAbierto(false)}>
           <div className="flex flex-col gap-4">
             {/* Lo que la fila no entra a decir, acá entra entero. */}
-            <div className="flex items-center gap-4 pt-5">
+            <div className="flex items-center gap-4">
               <Avatar nombre={nombre} foto={persona.alumno.avatar_url} tam="medio" />
               <div className="min-w-0">
                 <p className="plata text-2xl font-bold leading-tight tracking-[-0.03em] text-tinta">
