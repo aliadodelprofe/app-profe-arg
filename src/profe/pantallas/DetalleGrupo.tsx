@@ -651,11 +651,11 @@ function FormularioDeClase({
       </Campo>
       <div className="grid grid-cols-2 gap-3">
         <Campo etiqueta="Hora">
-          <Texto type="time" value={hora} onChange={(e) => setHora(e.target.value)} />
+          <Texto type="time" required value={hora} onChange={(e) => setHora(e.target.value)} />
         </Campo>
         <Campo etiqueta="Duración (min)" ayuda={duracionEnPalabras(Number(duracion)) ?? undefined}>
           <Texto
-            type="number" min="15" step="15" value={duracion} placeholder="60"
+            type="number" min="15" step="15" required value={duracion} placeholder="60"
             onChange={(e) => setDuracion(e.target.value)}
           />
         </Campo>
@@ -1104,11 +1104,11 @@ function FormularioFechas({
 
       <div className="grid grid-cols-2 gap-3">
         <Campo etiqueta="Hora">
-          <Texto type="time" value={hora} onChange={(e) => setHora(e.target.value)} />
+          <Texto type="time" required value={hora} onChange={(e) => setHora(e.target.value)} />
         </Campo>
         <Campo etiqueta="Duración (min)" ayuda={duracionEnPalabras(Number(duracion)) ?? undefined}>
           <Texto
-            type="number" min="15" step="15" value={duracion} placeholder="60"
+            type="number" min="15" step="15" required value={duracion} placeholder="60"
             onChange={(e) => setDuracion(e.target.value)}
           />
         </Campo>

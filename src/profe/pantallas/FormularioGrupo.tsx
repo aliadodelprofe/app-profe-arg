@@ -217,11 +217,14 @@ export default function FormularioGrupo({
   // Quien tiene uno solo lo completa y toca "Crear grupo", que es lo lógico, y la
   // app le contestaba que le había faltado tocar un botón. Ahora lo escrito cuenta;
   // el botón queda para cuando hay más de uno.
-  const escrito: DatosHorario | null = dia !== '' && hora
+  //
+  // Y sin duración no está completo: es lo que le dice al alumno a qué hora sale y a
+  // la app cuándo la clase terminó. Sin ella se suponía una hora.
+  const escrito: DatosHorario | null = dia !== '' && hora && Number(duracion) > 0
     ? {
         weekday: Number(dia),
         start_time: hora,
-        duration_min: duracion ? Number(duracion) : null,
+        duration_min: Number(duracion),
         por_mes: cada ? Number(cada) : null,
       }
     : null;
@@ -283,6 +286,12 @@ export default function FormularioGrupo({
       if (esDeUnDia && !variasCargadas && !horaDelDia) {
         return 'Falta a qué hora es.';
       }
+      if (esDeUnDia && !variasCargadas && !duracionDelDia) {
+        return 'Falta cuánto dura.';
+      }
+      if (pideFechas && todasLasFechas.length > 0 && (!hora || !duracion)) {
+        return 'A las fechas les falta la hora o cuánto duran.';
+      }
       if (esFormacion && forma === 'varias' && !hasta) {
         return 'Falta cuándo termina.';
       }
@@ -309,9 +318,10 @@ export default function FormularioGrupo({
       // Solo si el bloque está a la vista: un día a medio escribir que después
       // escondiste al cambiar de formato no es un error, es algo que ya no existe.
       if (pideDiaFijo && dia !== '' && !hora) return 'Elegiste un día pero falta la hora.';
+      if (pideDiaFijo && dia !== '' && !duracion) return 'Elegiste un día pero falta cuánto dura la clase.';
       if (pideDiaFijo && dia === '' && hora && sumandoDia) return 'Pusiste una hora pero falta el día.';
       if (esRegular && todosLosHorarios.length === 0) {
-        return 'Falta el día y la hora: con eso las clases se crean solas todas las semanas.';
+        return 'Falta el día, la hora y cuánto dura: con eso las clases se crean solas todas las semanas.';
       }
       return null;
     })();
@@ -369,8 +379,8 @@ export default function FormularioGrupo({
         await crearClases(espacio.id, todasLasFechas.map((f) => ({
           group_id: g.id,
           date: f,
-          start_time: hora || null,
-          duration_min: duracion ? Number(duracion) : null,
+          start_time: hora,
+          duration_min: Number(duracion),
           title: null,
         })));
       }
@@ -379,7 +389,7 @@ export default function FormularioGrupo({
         const cuando = {
           date: desde,
           start_time: horaDelDia,
-          duration_min: duracionDelDia ? Number(duracionDelDia) : null,
+          duration_min: Number(duracionDelDia),
         };
         if (!laUnica) {
           await crearClases(espacio.id, [{ group_id: g.id, title: null, ...cuando }]);
@@ -484,10 +494,13 @@ export default function FormularioGrupo({
     </Campo>
   );
 
+  // Obligatoria sólo cuando hay un día al que ponerle: una formación puede no tener día
+  // fijo, y una particular por pedido se puede crear antes de acordar las fechas.
+  const hayDia = pideFechas ? todasLasFechas.length > 0 : dia !== '';
   const campoDuracion = (
     <Campo etiqueta="Duración (min)" ayuda={duracionEnPalabras(Number(duracion)) ?? undefined}>
       <Texto
-        type="number" min="15" step="15" value={duracion} placeholder="60"
+        type="number" min="15" step="15" required={hayDia} value={duracion} placeholder="60"
         onChange={(e) => setDuracion(e.target.value)}
       />
     </Campo>
@@ -649,7 +662,7 @@ export default function FormularioGrupo({
                     ayuda={duracionEnPalabras(Number(duracionDelDia)) ?? undefined}
                   >
                     <Texto
-                      type="number" min="15" step="15" value={duracionDelDia} placeholder="120"
+                      type="number" min="15" step="15" required value={duracionDelDia} placeholder="120"
                       onChange={(e) => setDuracionTocada(e.target.value)}
                     />
                   </Campo>
@@ -692,7 +705,7 @@ export default function FormularioGrupo({
             <div className="flex flex-col gap-3 rounded-2xl bg-fondo p-4">
               <div className="grid grid-cols-2 gap-3">
                 <Campo etiqueta="Hora">
-                  <Texto type="time" value={hora} onChange={(e) => setHora(e.target.value)} />
+                  <Texto type="time" required={hayDia} value={hora} onChange={(e) => setHora(e.target.value)} />
                 </Campo>
                 {campoDuracion}
               </div>
@@ -732,7 +745,7 @@ export default function FormularioGrupo({
                     }}
                   >
                     {NOMBRE_DIA[h.weekday]} {h.start_time?.slice(0, 5)}
-                    {h.duration_min ? ` · ${duracionEnPalabras(h.duration_min)}` : ''}
+                    {` · ${duracionEnPalabras(h.duration_min) ?? 'sin duración'}`}
                     {h.por_mes ? ` · ${h.por_mes} por mes` : ''}
                   </Agregado>
                 ))}
@@ -752,7 +765,7 @@ export default function FormularioGrupo({
                     </Selector>
                   </Campo>
                   <Campo etiqueta="Hora">
-                    <Texto type="time" value={hora} onChange={(e) => setHora(e.target.value)} />
+                    <Texto type="time" required={hayDia} value={hora} onChange={(e) => setHora(e.target.value)} />
                   </Campo>
                 </div>
                 {campoDuracion}
