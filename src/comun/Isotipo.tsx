@@ -39,41 +39,53 @@ export function Isotipo({ className }: { className?: string }) {
 // ----------------------------------------------------------------------------
 // EL MOSAICO
 //
-// La misma á, chiquita y repetida, como la guarda de un papel de regalo. Llena
-// a su contenedor, que tiene que ser `relative`.
+// La misma á, grande y repetida. Llena a su contenedor, que tiene que ser
+// `relative` y recortar lo que sobra.
 //
-// Va corrida de a media en cada fila: en grilla recta se lee como una planilla.
+// EL TAMAÑO Y LA INCLINACIÓN SALEN DE LA LÁMINA DEL PATRÓN (diciembre 2026),
+// medidos sobre ella: una á encima de la otra, en columnas, con todo el paño
+// girado casi ocho grados. Las filas bajan hacia la derecha y las letras se
+// inclinan con ellas. Los números de abajo son los de la lámina llevada a una
+// pantalla de 1440; en el celular se achica a la mitad para que se sigan
+// viendo varias letras enteras y no pedazos de una.
 //
 // SE ENCIENDE DE IZQUIERDA A DERECHA, en diagonal. Del lado donde empieza a
 // leerse el texto casi no está; del otro, donde no molesta a nadie, se ve. El
 // degradé es una máscara sobre todo el paño y no una opacidad por letra: así
-// el dibujo se carga una sola vez, sean cien letras o mil.
+// el dibujo se carga una sola vez.
 // ----------------------------------------------------------------------------
-// LOS TRES NÚMEROS PARA AJUSTARLO, en píxeles: el alto de cada letra y cada
-// cuánto se repite, a lo ancho y a lo alto. Son dos pasos distintos porque la á
-// es más alta que ancha: con el mismo para los dos lados quedaba apretada de
-// arriba abajo y con aire de sobra a los costados. Las filas van intercaladas,
-// así que la separación real es la mitad de cada paso.
-const LETRA = 42;
-const PASO_X = 66;
-const PASO_Y = 88;
+const LETRA = 224; // el alto de cada á, en píxeles
+const PASO_X = 173; // cada cuánto se repite a lo ancho
+const PASO_Y = 237; // y a lo alto
+const GIRO = 7.7; // en grados, en el sentido del reloj
 const DEGRADE = 'linear-gradient(to bottom right, rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.3) 50%, #000)';
 
 export function Mosaico({ className = '' }: { className?: string }) {
   const id = 'mosaico-' + useId().replace(/[^a-zA-Z0-9]/g, '');
-  // La letra mide 4373 de alto en el archivo de Astrid, con el centro en 3307.
-  const letra = (x: number, y: number) =>
-    `translate(${x} ${y}) scale(${LETRA / 4373}) translate(-3307 -3307)`;
   return (
     <svg
       aria-hidden="true"
-      className={'pointer-events-none absolute h-full w-full ' + className}
+      className={
+        'pointer-events-none absolute left-0 top-0 h-[200%] w-[200%] origin-top-left scale-50 '
+        + 'lg:h-full lg:w-full lg:scale-100 ' + className
+      }
       style={{ maskImage: DEGRADE, WebkitMaskImage: DEGRADE }}
     >
       <defs>
-        <pattern id={id} width={PASO_X} height={PASO_Y} patternUnits="userSpaceOnUse">
-          <path d={TRAZADO} fill="currentColor" transform={letra(PASO_X / 4, PASO_Y / 4)} />
-          <path d={TRAZADO} fill="currentColor" transform={letra(PASO_X * 0.75, PASO_Y * 0.75)} />
+        <pattern
+          id={id}
+          width={PASO_X}
+          height={PASO_Y}
+          patternUnits="userSpaceOnUse"
+          patternTransform={`rotate(${GIRO})`}
+        >
+          {/* La letra mide 4373 de alto en el archivo de Astrid, con el centro
+              en 3307. */}
+          <path
+            d={TRAZADO}
+            fill="currentColor"
+            transform={`translate(${PASO_X / 2} ${PASO_Y / 2}) scale(${LETRA / 4373}) translate(-3307 -3307)`}
+          />
         </pattern>
       </defs>
       <rect width="100%" height="100%" fill={`url(#${id})`} />

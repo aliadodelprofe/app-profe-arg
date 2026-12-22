@@ -307,7 +307,7 @@ export default function Inicio() {
 
       {/* ---------------------------------------------- 1. EL ENCABEZADO */}
       <section className="relative overflow-hidden bg-acento">
-        <Mosaico className="inset-0 text-sobre-acento/30" />
+        <Mosaico className="text-sobre-acento/30" />
 
         <div className="relative mx-auto w-full max-w-6xl px-5 pt-7">
           <div className="flex items-center justify-between gap-4">
@@ -447,8 +447,8 @@ export default function Inicio() {
         {/* Arranca más arriba que la sección, para meterse en la onda. Sobre el
             papel no se ve porque las letras son de ese mismo color, así que
             las recorta la curva y no una línea recta. */}
-        <div className="pointer-events-none absolute inset-x-0 -top-14 bottom-0 sm:-top-20">
-          <Mosaico className="inset-0 text-sobre-acento/30" />
+        <div className="pointer-events-none absolute inset-x-0 -top-14 bottom-0 overflow-hidden sm:-top-20">
+          <Mosaico className="text-sobre-acento/30" />
         </div>
         <div className="relative mx-auto w-full max-w-3xl px-5 pb-14 pt-12 text-center">
           <Aparece>
@@ -464,15 +464,9 @@ export default function Inicio() {
           </Aparece>
 
           {/* El logotipo y no el nombre escrito: es lo último que se ve. */}
-          <div className="relative mt-20 flex flex-col items-center gap-2.5">
-            {/* Un respiro en el mosaico: el logotipo termina en una á, y con
-                otras iguales pasándole por detrás se perdía entre ellas. */}
-            <div
-              aria-hidden="true"
-              className="absolute -inset-y-10 left-1/2 w-80 -translate-x-1/2 bg-[radial-gradient(closest-side,var(--color-acento)_55%,transparent)]"
-            />
-            <Logotipo className="relative h-6 w-auto text-sobre-acento" />
-            <p className="relative text-sm text-sobre-acento/90">hecho en Buenos Aires</p>
+          <div className="mt-20 flex flex-col items-center gap-2.5">
+            <Logotipo className="h-6 w-auto text-sobre-acento" />
+            <p className="text-sm text-sobre-acento/90">hecho en Buenos Aires</p>
           </div>
         </div>
       </section>
