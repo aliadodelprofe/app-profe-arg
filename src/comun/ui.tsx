@@ -54,64 +54,32 @@ export function PieDeMarca() {
 // ----------------------------------------------------------------------------
 // DÓNDE ESTOY PARADO — y cómo me voy
 //
-// El profesor con dos espacios sólo podía volver a la lista desde Grupos, con
-// un "← Mis espacios" arriba a la izquierda, o desde el fondo de Escuela. En
-// las otras tres pantallas no había salida: había que acordarse de ir a una
-// pantalla que no te interesa para poder salir de ahí.
+// El nombre de la escuela, que está en todas las pestañas, y al lado una pastilla con
+// la palabra de lo que abre. Son dos partes y cada una hace una cosa: el nombre
+// informa, en gris como el resto de las aclaraciones, y la pastilla se toca. Primero
+// estuvo el nombre con una flechita, y una flecha dice "esto se toca" pero no qué pasa.
 //
-// La solución no es un botón nuevo en cada pantalla: es que el nombre del
-// espacio, QUE YA ESTABA EN TODAS, se pueda tocar. Es lo mismo que hace el
-// lado del alumno con el nombre de la escuela, y es donde lo busca cualquiera
-// que haya usado una app con varias cuentas: se toca el lugar que dice dónde
-// estás parado.
-//
-// Con un solo espacio no hay adónde volver y es texto pelado. Un control que
-// no lleva a ningún lado es peor que no tenerlo.
+// Se corta el nombre y nunca la pastilla. Son `span` y no `p` porque van adentro de la
+// bajada, que ya es un párrafo.
 // ----------------------------------------------------------------------------
 export function DondeEstoy({
   nombre,
+  accion,
   alTocar,
-  extra,
-  margen = true,
 }: {
   nombre: string;
-  alTocar?: () => void;
-  // Lo que a veces va detrás del nombre, como el correo en la pantalla de
-  // grupos cuando el profesor tiene un solo espacio.
-  extra?: string;
-  // En la portada de Hoy esto va adentro de la bajada, que ya trae su propio
-  // espacio arriba. Y por eso mismo son `span` y no `p`: un párrafo adentro
-  // de otro el navegador lo cierra solo y parte el bloque en dos.
-  margen?: boolean;
+  accion: string;
+  alTocar: () => void;
 }) {
-  const texto = extra ? `${nombre} · ${extra}` : nombre;
-  const abajo = margen ? 'mb-4 ' : '';
-  if (!alTocar) {
-    return <span className={abajo + 'block text-sm text-tenue'}>{texto}</span>;
-  }
-  // DOS PARTES, Y CADA UNA HACE UNA COSA.
-  //
-  // Primero estuvo el nombre con una flechita al lado y no alcanzaba: una
-  // flecha dice "esto se toca", no dice QUÉ pasa si lo tocás. El profesor
-  // veía el nombre de su escuela y una punta de flecha, y eso lo mismo podía
-  // abrir la configuración, desplegar algo o volver atrás.
-  //
-  // Ahora el nombre sigue siendo lo que es —información, dónde estás parado,
-  // en gris como el resto de las aclaraciones— y al lado va una pastilla que
-  // dice la palabra. La pastilla en color de acento es la misma forma que usa
-  // toda la app para lo tocable, así que se reconoce antes de leerla; y
-  // cuando la leés, dice exactamente lo que hace.
-  //
-  // Es corta a propósito: el nombre de la escuela puede ser largo y se corta
-  // con puntos suspensivos, pero "Cambiar" entra siempre entera.
   return (
     <button
+      type="button"
       onClick={alTocar}
-      className={abajo + 'group flex max-w-full items-center gap-2 text-sm transition active:scale-[0.99]'}
+      className="group flex max-w-full items-center gap-2 text-sm transition active:scale-[0.99]"
     >
-      <span className="min-w-0 truncate text-tenue">{texto}</span>
+      <span className="min-w-0 truncate text-tenue">{nombre}</span>
       <span className="shrink-0 rounded-full bg-acento-suave px-2.5 py-1 text-xs font-semibold text-acento transition-colors group-hover:bg-acento group-hover:text-sobre-acento">
-        Cambiar
+        {accion}
       </span>
     </button>
   );

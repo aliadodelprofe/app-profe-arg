@@ -2,51 +2,41 @@
 // Escuela — la cuarta hermana del menú.
 //
 // Todo lo que se configura una vez y después se olvida, junto y en un lugar
-// que se puede encontrar: cómo se llama tu escuela, adónde te transfieren tus
-// alumnos, y las dos salidas (cambiar de espacio, cerrar sesión).
+// que se puede encontrar: cómo se llama tu escuela, qué enseñás y adónde te
+// transfieren tus alumnos. Lo de la persona —el tema, la sesión— está en MiCuenta.tsx.
 //
 // Antes estaba repartido en tres lados y ninguno era obvio: el nombre se
 // editaba con un lapicito debajo del título de "Hoy", los datos para
 // transferir vivían al final de Cobros —mezclados con la plata que entra, que
-// es otra cosa— y el botón de salir estaba arriba de la lista de grupos. Nada
-// de esto es una tarea diaria; todo esto es la escuela.
+// es otra cosa—. Nada de esto es una tarea diaria; todo esto es la escuela.
 // ============================================================================
 import { useState } from 'react';
 import type { Dispatch, FormEvent, SetStateAction } from 'react';
 import {
-  editarEspacio, traerMediosDePago, soyAlumnoDeAlguien, subirLogo, LOGO_MAX_MB,
+  editarEspacio, traerMediosDePago, subirLogo, LOGO_MAX_MB,
   traerDisciplinas, guardarDisciplinas,
 } from '../datos';
 import type { Espacio, ActividadDelEspacio, Catalogo, Disciplina } from '../datos';
 import {
-  Marco, Aviso, Campo, Texto, Boton, BotonSecundario,
-  Esqueleto, useCarga, Avatar, Hoja, SelectorDeTema, claseOpcion, claseAccionTenue,
+  Marco, Aviso, Campo, Texto, Boton,
+  Esqueleto, useCarga, Avatar, Hoja, claseOpcion, claseAccionTenue,
 } from '../../comun/ui';
 import ComoMePagan from './ComoMePagan';
 import Recorte from '../../comun/Recorte';
-import Salir from './Salir';
-import { Panel, Rotulo } from '../../comun/Tarjetas';
+import { Panel } from '../../comun/Tarjetas';
 import PortadaDelEspacio from './PortadaDelEspacio';
 
 export default function Escuela({
   espacio,
-  email,
-  userId,
   alRenombrar,
   alCambiarEspacio,
 }: {
   espacio: Espacio;
-  email: string;
-  userId: string;
   alRenombrar: (nuevo: Espacio) => void;
   // Solo viene cuando el profesor tiene más de un espacio.
   alCambiarEspacio?: () => void;
 }) {
   const medios = useCarga(() => traerMediosDePago(espacio.id), [espacio.id]);
-  // Casi todos los profesores siguen tomando clases con otros. Si esta persona
-  // además tiene ficha de alumna en algún lado, acá está la puerta — con la
-  // misma cuenta, sin un segundo correo.
-  const alumno = useCarga(() => soyAlumnoDeAlguien(userId), [userId]);
 
   return (
     <Marco
@@ -69,47 +59,6 @@ export default function Escuela({
           alCambiar={medios.recargar}
         />
       )}
-
-      <Rotulo>Preferencias</Rotulo>
-      <Panel>
-        <SelectorDeTema />
-      </Panel>
-
-      <Rotulo>Tu cuenta</Rotulo>
-      <Panel>
-        <p className="mb-3 text-[0.9375rem] leading-relaxed text-tenue">
-          Entraste como <span className="text-tinta">{email}</span>.
-        </p>
-
-        {alumno.datos === true ? (
-          <p className="mb-3 text-[0.9375rem] leading-relaxed text-tenue">
-            También tomás clases en otro lado. Es la misma cuenta de los dos lados.
-          </p>
-        ) : alumno.datos === false ? (
-          <p className="mb-3 text-[0.9375rem] leading-relaxed text-tenue">
-            ¿Vos también tomás clases con otro profe? Pedile que te anote con{' '}
-            <span className="text-tinta">{email}</span> y vas a ver tus clases desde esta
-            misma cuenta, sin otro correo.
-          </p>
-        ) : null}
-
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          {alumno.datos === true && (
-            <BotonSecundario
-              type="button"
-              onClick={() => { window.location.href = '/alumno'; }}
-            >
-              Ir a mi app de alumno
-            </BotonSecundario>
-          )}
-          {alCambiarEspacio && (
-            <BotonSecundario type="button" onClick={alCambiarEspacio}>
-              Cambiar de escuela
-            </BotonSecundario>
-          )}
-          <Salir />
-        </div>
-      </Panel>
     </Marco>
   );
 }

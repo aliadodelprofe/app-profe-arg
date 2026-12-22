@@ -1,13 +1,13 @@
 // ============================================================================
 // CUÁNDO ES UN GRUPO, PARA LA HOJITA
 //
-// Lo usan la lista de grupos y el grupo por adentro. Vive aparte para que las dos
-// digan lo mismo: es la misma hojita.
+// La hojita es de la lista de grupos. Adentro del grupo se dice con todas las letras:
+// es `cuandoEntero`, acá abajo.
 // ============================================================================
 import { esDeUnSoloDia } from './datos';
 import type { Grupo } from './datos';
 import { DIA_CORTO } from '../comun/ui';
-import { diaSemana } from '../comun/fechas';
+import { diaSemana, diaYMes, duracionEnPalabras, NOMBRE_DIA } from '../comun/fechas';
 
 // Lo que va en la hojita. Los días sin repetir y la hora sólo si es una sola: con
 // "martes 19 y jueves 21", mostrar una de las dos sería mentir la mitad.
@@ -39,4 +39,33 @@ export function cuando(g: Grupo): { dias: string | null; hora: string | null; ap
           .join(' · ')
       : null,
   };
+}
+
+const conMayuscula = (t: string) => t[0].toUpperCase() + t.slice(1);
+
+// "Martes a las 20:00, 1 hora y media". Un renglón por día.
+//
+// `suClase` es la de un taller de un solo día: la hora está en la clase y no en el
+// grupo, que no tiene horario fijo.
+export function cuandoEntero(
+  g: Grupo,
+  hoy: string,
+  suClase?: { start_time: string | null; duration_min: number | null },
+): string[] {
+  const conHora = (dia: string, h?: { start_time: string | null; duration_min: number | null }) =>
+    [
+      conMayuscula(dia) + (h?.start_time ? ` a las ${h.start_time.slice(0, 5)}` : ''),
+      duracionEnPalabras(h?.duration_min),
+    ].filter(Boolean).join(', ');
+
+  if (g.horarios.length > 0) {
+    return [...g.horarios]
+      .sort((a, b) => ((a.weekday + 6) % 7) - ((b.weekday + 6) % 7)
+        || (a.start_time ?? '').localeCompare(b.start_time ?? ''))
+      .map((h) => conHora(NOMBRE_DIA[h.weekday], h) + (h.por_mes ? ` (${h.por_mes} por mes)` : ''));
+  }
+  if (esDeUnSoloDia(g) && g.start_date) {
+    return [conHora(`${diaSemana(g.start_date)} ${diaYMes(g.start_date, hoy)}`, suClase)];
+  }
+  return ['Sin día fijo'];
 }

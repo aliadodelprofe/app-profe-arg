@@ -5,7 +5,7 @@ import {
   editarClase, esDeUnSoloDia, moverDeDia, cambiarEstadoClase, lugarDe, linkMapa, crearClases,
   sumarDias, diaSemana, mesDe, asegurarClases, asegurarImputaciones, primerHorario,
   hoyISO, horarioDe,
-  darDeBaja, volverAAnotar, quitarInscripcion, crearCargo, dejarLaEscuela, volverALaEscuela,
+  darDeBaja, volverAAnotar, quitarInscripcion, dejarLaEscuela, volverALaEscuela,
   traerFicha, editarFicha,
   mesEnPalabras, precioDe, precioDelGrupo, asegurarCargos,
   inscribirConArranqueDiferido, mesSiguiente,
@@ -15,12 +15,12 @@ import {
 import FormularioGrupo from './FormularioGrupo';
 import Invitacion from './Invitacion';
 import type { Invitado } from './Invitacion';
-import { cuando } from '../cuando';
+import { cuandoEntero } from '../cuando';
 import { duracionEnPalabras } from '../../comun/fechas';
-import { claseEnlace, FichaGrupo, PanelDeMes, Rotulo } from '../../comun/Tarjetas';
+import { claseEnlace, PanelDeMes, Rotulo } from '../../comun/Tarjetas';
 import { Acciones, Agregado, Bloque, Elegir, Nota, Pregunta } from '../../comun/Formulario';
 import type {
-  Espacio, Grupo, Clase, Alumno, ModoCobro, Inscripcion, DatosFicha,
+  Espacio, Grupo, Clase, Alumno, ModoCobro, DatosFicha,
   AlumnoDelGrupo,
 } from '../datos';
 import {
@@ -104,7 +104,6 @@ export default function DetalleGrupo({
   const gente = porAlumno(inscripciones.datos ?? [], hoyISO());
   const activos = gente.filter((g) => g.activo);
   const seFueron = gente.filter((g) => !g.activo);
-  const { dias, hora, aparte } = cuando(grupo);
 
   // Las cuatro novedades son lo mismo: lo que la app hizo sola al abrir el
   // grupo. Antes eran cuatro cajas apiladas que empujaban el contenido real
@@ -124,29 +123,18 @@ export default function DetalleGrupo({
       portada={
         <Portada
           titulo={grupo.name}
+          bajada={[grupo.disciplina?.name, grupo.level, nombreFormato[grupo.format]]
+            .filter(Boolean).join(' · ')}
           volver={{ texto: 'Mis grupos', alTocar: alVolver }}
           derecha={<BotonSecundario onClick={() => setHoja('editar')}>Editar</BotonSecundario>}
         />
       }
     >
-      {/* De qué es, primero: un profe que da bachata y salsa quiere saber en qué
-          grupo está parado antes que nada. */}
-      <div className="mb-5">
-        <FichaGrupo
-          dias={dias}
-          hora={hora}
-          titulo={[grupo.disciplina?.name, grupo.level].filter(Boolean).join(' · ')
-            || nombreFormato[grupo.format]}
-          renglones={[
-            (grupo.disciplina || grupo.level) && nombreFormato[grupo.format],
-            aparte,
-            grupo.online ? 'online' : grupo.venue,
-            periodoDe(grupo, hoyISO()),
-          ]}
-          alumnos={inscripciones.datos ? activos.length : null}
-          cupo={grupo.capacity}
-        />
-      </div>
+      <DatosDelGrupo
+        grupo={grupo}
+        anotados={inscripciones.datos ? activos.length : null}
+        suClase={clases.datos?.length === 1 ? clases.datos[0] : undefined}
+      />
 
       {errorGen && <div className="mb-4"><Aviso>{errorGen}</Aviso></div>}
 
@@ -196,7 +184,6 @@ export default function DetalleGrupo({
                 {t.personas.map((g) => (
                   <FilaAlumno
                     key={g.alumno.id}
-                    espacio={espacio}
                     grupo={grupo}
                     persona={g}
                     alCambiar={inscripciones.recargar}
@@ -1161,6 +1148,72 @@ function FormularioFechas({
 //                  pero su historia y lo que deba quedan enteros.
 //   Quitar       — fue un error de carga. Solo si no tiene ningún cargo
 //                  colgando; de eso se encarga la propia función.
+// LOS DATOS DEL GRUPO
+//
+// Adentro del grupo NO va la tarjeta de la lista. Iba, casi igual: la hojita con el
+// día, el mismo título, la misma barra. Y como lo primero que se veía era lo mismo que
+// se acababa de tocar, no parecía que se hubiera entrado a ningún lado.
+//
+// Acá se lee como una ficha: qué dato es y cuánto vale, sin tarjeta. Y dice lo que la
+// lista no puede: cuánto dura, la dirección y los precios.
+// ----------------------------------------------------------------------------
+function DatosDelGrupo({
+  grupo,
+  anotados,
+  suClase,
+}: {
+  grupo: Grupo;
+  anotados: number | null;   // null mientras no se sabe
+  suClase?: Clase;
+}) {
+  const hoy = hoyISO();
+  const deUnDia = esDeUnSoloDia(grupo);
+  const precios = [
+    grupo.price_per_session !== null && `${plata(grupo.price_per_session)} por clase`,
+    grupo.price_per_period !== null && `${plata(grupo.price_per_period)} por mes`,
+    grupo.price_one_time !== null && plata(grupo.price_one_time) + (deUnDia ? '' : ' todo junto'),
+  ].filter(Boolean) as string[];
+  const lleno = grupo.capacity !== null && anotados !== null && anotados >= grupo.capacity;
+
+  const datos: { que: string; valores: string[]; aclaracion?: string | null }[] = [
+    { que: 'Cuándo', valores: cuandoEntero(grupo, hoy, deUnDia ? suClase : undefined) },
+    ...(grupo.format === 'cycle' && !deUnDia
+      ? [{ que: 'Período', valores: [periodoDe(grupo, hoy) ?? ''] }]
+      : []),
+    {
+      que: 'Dónde',
+      valores: [grupo.online ? 'Online' : grupo.venue ?? grupo.address ?? 'Sin lugar cargado'],
+      aclaracion: !grupo.online && grupo.venue ? grupo.address : null,
+    },
+    { que: 'Precio', valores: precios.length > 0 ? precios : ['Todavía sin precio'] },
+    // En una particular el cupo es la gente que hay: decirlo no agrega nada.
+    ...(grupo.capacity !== null && grupo.format !== 'private'
+      ? [{
+          que: 'Lugares',
+          valores: [anotados === null
+            ? `${grupo.capacity}`
+            : `${anotados} de ${grupo.capacity}${lleno ? ', completo' : ' ocupados'}`],
+        }]
+      : []),
+  ];
+
+  return (
+    <dl className="mb-7 divide-y divide-linea border-b border-linea">
+      {datos.map((d) => (
+        <div key={d.que} className="flex gap-4 py-3 first:pt-0">
+          <dt className="w-20 shrink-0 leading-snug text-tenue">{d.que}</dt>
+          <dd className="plata min-w-0 flex-1 font-medium leading-snug text-tinta">
+            {d.valores.map((v) => <span key={v} className="block first-letter:uppercase">{v}</span>)}
+            {d.aclaracion && (
+              <span className="mt-0.5 block text-sm font-normal text-tenue">{d.aclaracion}</span>
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 // ----------------------------------------------------------------------------
 // Un renglón que se toca y dice qué va a pasar. Es para las acciones que se
 // confunden entre ellas, donde el nombre solo no alcanza.
@@ -1182,26 +1235,21 @@ function Accion({
 }
 
 function FilaAlumno({
-  espacio,
   grupo,
   persona,
   alCambiar,
 }: {
-  espacio: Espacio;
   grupo: Grupo;
   persona: AlumnoDelGrupo;
   alCambiar: () => void;
 }) {
   // Una persona puede tener varios arreglos encadenados. "inscripcion" es el
-  // que manda hoy: es el que fija el precio que se muestra y al que se le
-  // cuelga un cargo manual. Los otros entran en juego al dar de baja o quitar,
+  // que manda hoy: es el que fija el precio que se muestra. Los otros entran en juego al dar de baja o quitar,
   // que tienen que llevarse todos.
   const inscripcion = persona.vigente;
   const [error, setError] = useState<string | null>(null);
   const [trabajando, setTrabajando] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
-  const [cobrado, setCobrado] = useState<string | null>(null);
-  const [cobrando, setCobrando] = useState(false);
   const [editandoFicha, setEditandoFicha] = useState(false);
   // La hoja del alumno. Las acciones viven adentro: en la fila eran cuatro
   // botones por persona, y seis personas hacían veinticuatro botones iguales.
@@ -1302,10 +1350,6 @@ function FilaAlumno({
 
             {error && <Aviso>{error}</Aviso>}
 
-            {cobrado && (
-              <Nota>{cobrado}</Nota>
-            )}
-
             {confirmandoEscuela ? (
               <div>
                 <p className="mb-3 text-sm text-tenue">
@@ -1376,21 +1420,11 @@ function FilaAlumno({
                     Corregir la ficha
                   </BotonSecundario>
                 )}
-                {/* "Cobrar algo aparte" y no "Agregar un cargo". El nombre
-                    viejo competía con lo que la app ya hace sola —la cuota del
-                    mes y la próxima clase las genera asegurar_cargos() todas
-                    las noches— y leído rápido parecía la forma de cobrar eso,
-                    que es cobrarlo dos veces. Esto es para lo único que el
-                    automatismo no puede saber: una clase particular, un pack,
-                    materiales, un recupero. */}
-                {activa && (
-                  <BotonSecundario
-                    type="button" className="w-full"
-                    onClick={() => setCobrando(true)}
-                  >
-                    Cobrar algo aparte
-                  </BotonSecundario>
-                )}
+                {/* ACÁ NO SE COBRA NADA A MANO. Había un "Cobrar algo aparte", para
+                    materiales o un recupero, y se sacó el 22/12/2026: el alumno paga
+                    su clase, su cuota o su taller, y eso lo genera asegurar_cargos()
+                    sola. Un cobro escrito a mano es una deuda que nadie puede
+                    explicar, y además podía pisar la cuota del mes. */}
                 <div className="mt-4">
                   <p className="mb-2 text-sm font-semibold text-tinta">
                     {activa ? 'Si deja de venir' : 'Si vuelve, o fue un error'}
@@ -1437,7 +1471,7 @@ function FilaAlumno({
         </Hoja>
       )}
 
-      {/* Las dos hojas que abre el menú de arriba. Van afuera de la hoja del
+      {/* La hoja que abre el botón de arriba. Va afuera de la hoja del
           alumno y no adentro: una hoja dentro de otra deja dos capas oscuras
           encima de la pantalla y un "cerrar" que no se sabe qué cierra. */}
       {editandoFicha && (
@@ -1449,120 +1483,9 @@ function FilaAlumno({
           />
         </Hoja>
       )}
-
-      {cobrando && (
-        <Hoja titulo="Cobrar algo aparte" alCerrar={() => setCobrando(false)}>
-          <FormularioCargo
-            espacio={espacio}
-            inscripcion={inscripcion}
-            alCerrar={() => setCobrando(false)}
-            alCobrar={(texto) => { setCobrando(false); setCobrado(texto); }}
-          />
-        </Hoja>
-      )}
     </>
   );
 }
-
-// ----------------------------------------------------------------------------
-// Cobrarle algo aparte a un alumno
-//
-// OJO CON PARA QUÉ ES ESTO. La cuota del mes y la próxima clase las genera
-// asegurar_cargos() sola, todas las noches. Este formulario NO es para eso: es
-// para lo único que el automatismo no puede saber —un recupero, un pack,
-// materiales—. Por eso arranca vacío: con el precio de la cuota ya puesto era una
-// invitación a cobrarla dos veces.
-//
-// Y NO LLEVA MES. Lo llevaba, y con el mes puesto la base lo tomaba por LA cuota
-// de ese mes: unos materiales cargados en enero antes de que naciera la cuota
-// hacían que la cuota no se generara nunca, y además entraban en la cuenta de lo
-// que el alumno ahorra.
-// ----------------------------------------------------------------------------
-function FormularioCargo({
-  espacio,
-  inscripcion,
-  alCerrar,
-  alCobrar,
-}: {
-  espacio: Espacio;
-  inscripcion: Inscripcion;
-  alCerrar: () => void;
-  alCobrar: (texto: string) => void;
-}) {
-  const [concepto, setConcepto] = useState('');
-  const [monto, setMonto] = useState('');
-  const [vence, setVence] = useState(hoyISO());
-  const [error, setError] = useState<string | null>(null);
-  const [guardando, setGuardando] = useState(false);
-
-  async function guardar(e: FormEvent) {
-    e.preventDefault();
-    setGuardando(true);
-    setError(null);
-    try {
-      await crearCargo(espacio.id, {
-        enrollment_id: inscripcion.id,
-        student_id: inscripcion.alumno!.id,
-        concept: concepto.trim(),
-        amount: Number(monto),
-        period: null,
-        due_date: vence || null,
-      });
-      alCobrar(`Listo: ${plata(Number(monto))} de ${concepto.trim()}. Ya le aparece en su cuenta.`);
-    } catch (err) {
-      setError((err as Error).message);
-      setGuardando(false);
-    }
-  }
-
-  return (
-    <form onSubmit={guardar} className="flex flex-col gap-4">
-      <Nota>La cuota y las clases se cobran solas. Esto es para lo que queda afuera.</Nota>
-
-      <Campo etiqueta="Qué le cobrás">
-        <Texto
-          required value={concepto} placeholder="Materiales, un recupero…"
-          onChange={(e) => setConcepto(e.target.value)}
-        />
-      </Campo>
-      <div className="grid grid-cols-2 gap-3">
-        <Campo etiqueta="Cuánto">
-          <Texto
-            type="number" min="1" step="any" required value={monto} placeholder="5000"
-            onChange={(e) => setMonto(e.target.value)}
-          />
-        </Campo>
-        <Campo etiqueta="Vence">
-          <Texto type="date" required value={vence} onChange={(e) => setVence(e.target.value)} />
-        </Campo>
-      </div>
-
-      {error && <Aviso>{error}</Aviso>}
-      <Acciones texto="Cobrar" haciendo="Guardando…" trabajando={guardando} alCancelar={alCerrar} />
-    </form>
-  );
-}
-
-// ----------------------------------------------------------------------------
-// Cobrar la cuota del mes a todo el grupo
-//
-// Es la tarea que hoy se hace con una planilla y cuatro mensajes de WhatsApp.
-//
-// Igual que con las clases, se muestra a quién se le va a cobrar y cuánto
-// ANTES de crear nada, y no se cobra dos veces el mismo mes.
-// ----------------------------------------------------------------------------
-// Acá vivía "Cobrar la cuota del mes a todo el grupo".
-//
-// Se eliminó el 10/10/2026. Era anterior a asegurar_cargos(): cuando se
-// escribió, los cargos los creaba el profesor a mano. Desde la 0011 la cuota
-// del mes en curso la genera la base sola, y desde la 0019 lo hace todas las
-// noches sin que nadie abra nada.
-//
-// O sea que el botón no agregaba nada y sí podía restar: generar la cuota a
-// mano sobre la que ya existe es la forma más fácil de cobrarle dos veces a
-// alguien. Una función que duplica lo que el sistema ya hace no es una
-// comodidad, es una trampa.
-// ----------------------------------------------------------------------------
 
 function FormularioFicha({
   alumnoId,

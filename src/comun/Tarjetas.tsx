@@ -448,44 +448,6 @@ export function TarjetaGrupo({
   );
 }
 
-// El mismo grupo, ya adentro: la tarjeta que se tocó queda arriba, sin el nombre
-// —que pasó a ser el título— y con lo que en la lista no entraba. Antes eran seis
-// etiquetas grises sueltas, todas del mismo peso.
-export function FichaGrupo({
-  dias,
-  hora,
-  titulo,
-  renglones,
-  alumnos,
-  cupo,
-}: {
-  dias: string | null;
-  hora: string | null;
-  titulo: string;
-  renglones: (string | null | undefined | false)[];
-  alumnos: number | null;
-  cupo?: number | null;
-}) {
-  return (
-    <Panel>
-      <div className="flex items-center gap-4">
-        <HojitaDeGrupo dias={dias} hora={hora} />
-        <div className="min-w-0 flex-1">
-          <p className="text-lg font-bold leading-tight tracking-[-0.02em] text-tinta">{titulo}</p>
-          {renglones.filter(Boolean).map((r) => (
-            <p key={String(r)} className="plata mt-0.5 text-sm leading-snug text-tenue">{r}</p>
-          ))}
-        </div>
-      </div>
-      {alumnos !== null && (
-        <div className="mt-4">
-          <Cupo alumnos={alumnos} cupo={cupo} />
-        </div>
-      )}
-    </Panel>
-  );
-}
-
 // ----------------------------------------------------------------------------
 // TOMARLE ASISTENCIA A UNO
 //

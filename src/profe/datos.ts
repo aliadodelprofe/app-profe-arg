@@ -1068,92 +1068,9 @@ export async function quitarInscripcion(tramos: Inscripcion[]): Promise<void> {
 // Todo cargo nace enlazado a una inscripción. No es un detalle: la inscripción
 // es lo que dice de qué grupo viene esa deuda y cómo paga ese alumno. Un cargo
 // suelto, sin inscripción, es una deuda sin explicación.
-// ---------------------------------------------------------------------------
-export type DatosCargo = {
-  enrollment_id: string;
-  student_id: string;
-  concept: string;
-  amount: number;
-  period: string | null;
-  due_date: string | null;
-};
-
-export async function crearCargo(espacioId: string, datos: DatosCargo): Promise<void> {
-  const { error } = await supabase
-    .from('charges')
-    .insert({ tenant_id: espacioId, ...datos });
-  if (error) throw new Error(error.message);
-}
-
-// Qué inscripciones ya tienen cobrado ese período.
-async function inscripcionesYaCobradas(
-  inscripcionIds: string[],
-  period: string,
-): Promise<string[]> {
-  if (inscripcionIds.length === 0) return [];
-  const { data, error } = await supabase
-    .from('charges')
-    .select('enrollment_id')
-    .in('enrollment_id', inscripcionIds)
-    .eq('period', period)
-    .eq('status', 'active');
-  if (error) throw new Error(error.message);
-  return (data ?? []).map((c) => String((c as Record<string, unknown>).enrollment_id));
-}
-
-export type ResultadoCobro = { cobrados: string[]; yaEstaban: string[]; sinPrecio: string[] };
-
-// Cobrar la cuota del mes a todo el grupo.
 //
-// Tres cuidados:
-//   - Solo a quienes pagan POR MES. El que paga por clase no tiene cuota, y
-//     cobrársela sería inventarle una deuda.
-//   - El monto sale del precio mensual DEL GRUPO. Es el mismo para todos los
-//     que eligieron pagar por mes; lo que cambia entre alumnos es la forma de
-//     pago, no el precio.
-//   - Nunca dos veces el mismo mes. Si ya se cobró, se saltea y se avisa.
-export async function cobrarCuotaDelGrupo(
-  espacioId: string,
-  grupo: Grupo,
-  inscripciones: Inscripcion[],
-  period: string,
-  concepto: string,
-  vencimiento: string | null,
-): Promise<ResultadoCobro> {
-  const mensuales = inscripciones.filter(
-    (i) => i.status === 'active' && i.billing_mode === 'per_period' && i.alumno,
-  );
-
-  const yaCobradas = await inscripcionesYaCobradas(mensuales.map((i) => i.id), period);
-
-  const cobrados: string[] = [];
-  const yaEstaban: string[] = [];
-  const sinPrecio: string[] = [];
-  const filas: (DatosCargo & { tenant_id: string })[] = [];
-
-  for (const i of mensuales) {
-    const nombre = i.alumno!.full_name;
-    const precio = precioDe(grupo, i);
-    if (yaCobradas.includes(i.id)) { yaEstaban.push(nombre); continue; }
-    if (precio === null) { sinPrecio.push(nombre); continue; }
-    cobrados.push(nombre);
-    filas.push({
-      tenant_id: espacioId,
-      enrollment_id: i.id,
-      student_id: i.alumno!.id,
-      concept: concepto,
-      amount: precio,
-      period,
-      due_date: vencimiento,
-    });
-  }
-
-  if (filas.length > 0) {
-    const { error } = await supabase.from('charges').insert(filas);
-    if (error) throw new Error(error.message);
-  }
-  return { cobrados, yaEstaban, sinPrecio };
-}
+// Y nacen solos: los crea asegurar_cargos(), en la base. La app no escribe ninguno.
+// ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
 // CUÁNTO PAGA UN ALUMNO
