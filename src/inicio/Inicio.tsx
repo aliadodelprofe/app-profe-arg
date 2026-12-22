@@ -266,24 +266,35 @@ function Arranque({
   );
 }
 
-// Los dos accesos sobre petróleo. Van iguales arriba y al final: quien llegó
-// abajo no va a volver a subir a buscarlos.
-function Accesos({ centrados = false }: { centrados?: boolean }) {
+// Los dos accesos. Van arriba y al final: quien llegó abajo no va a volver a subir
+// a buscarlos. Arriba sobre petróleo; en el cierre, que es claro, con los colores
+// dados vuelta para que el principal siga siendo el que más pesa.
+function Accesos({ alCierre = false }: { alCierre?: boolean }) {
   const base =
     'min-h-14 rounded-2xl px-7 text-lg font-semibold transition active:scale-[0.97] ';
   return (
-    <div className={'flex flex-wrap gap-3 ' + (centrados ? 'justify-center' : '')}>
+    <div className={'flex flex-wrap gap-3 ' + (alCierre ? 'justify-center' : '')}>
       <button
         type="button"
         onClick={() => ir('/profe')}
-        className={base + 'bg-sobre-acento text-acento shadow-flota hover:brightness-105'}
+        className={
+          base + 'shadow-flota '
+          + (alCierre
+            ? 'bg-acento text-sobre-acento hover:brightness-[1.07]'
+            : 'bg-sobre-acento text-acento hover:brightness-105')
+        }
       >
         Doy clases
       </button>
       <button
         type="button"
         onClick={() => ir('/alumno')}
-        className={base + 'border-2 border-sobre-acento/60 bg-acento text-sobre-acento hover:border-sobre-acento'}
+        className={
+          base + 'border-2 '
+          + (alCierre
+            ? 'border-acento/30 bg-fondo text-acento hover:border-acento'
+            : 'border-sobre-acento/60 bg-acento text-sobre-acento hover:border-sobre-acento')
+        }
       >
         Tomo clases
       </button>
@@ -294,12 +305,16 @@ function Accesos({ centrados = false }: { centrados?: boolean }) {
 export default function Inicio() {
   return (
     // ----------------------------------------------------------------------
-    // PETRÓLEO ARRIBA Y PETRÓLEO ABAJO
+    // PETRÓLEO ARRIBA, Y EN NINGÚN OTRO LADO
     //
-    // La página abre y cierra con el color de la marca ocupando todo el ancho,
-    // y en el medio alterna blanco y celeste. El encabezado era papel sobre
+    // La página abre con el color de la marca ocupando todo el ancho, después
+    // alterna blanco y celeste, y cierra en arena. El encabezado era papel sobre
     // papel, con unas manchas difuminadas: quedaba tan callado que parecía que
     // la página todavía no había cargado.
+    //
+    // El cierre también fue petróleo, y le competía: dos franjas iguales de
+    // fuertes no dicen cuál es la importante. Arena y no celeste, que es el color
+    // de la parte de los alumnos.
     //
     // Cada franja está cortada con la forma del tilde de la á (ver `Corte`). Va
     // justo donde cambia el color y en ningún otro lado: marca que empieza otra
@@ -445,28 +460,29 @@ export default function Inicio() {
       </section>
 
       {/* ------------------------------------------------------ 5. EL CIERRE */}
-      <section className="relative overflow-hidden bg-acento">
-        <Mosaico className="text-sobre-acento/[0.14]" />
+      <section className="relative overflow-hidden bg-linea">
+        {/* El mismo mosaico, quieto: letras claras sobre el color, como arriba. */}
+        <Mosaico className="text-fondo/70" />
         <div className="relative">
           <Corte forma="empieza" desde="var(--color-fondo)" hasta="transparent" />
         </div>
         <div className="relative mx-auto w-full max-w-3xl px-5 pb-14 pt-12 text-center">
           <Aparece>
-            <h2 className="text-balance text-5xl font-bold leading-[1] tracking-[-0.045em] text-sobre-acento sm:text-7xl">
+            <h2 className="text-balance text-5xl font-bold leading-[1] tracking-[-0.045em] text-tinta sm:text-6xl">
               Probala con un grupo.
             </h2>
-            <p className="mx-auto mt-5 max-w-md text-lg leading-snug text-sobre-acento/85">
+            <p className="mx-auto mt-5 max-w-md text-lg leading-snug text-tinta/80">
               No hay que migrar nada, y tus alumnos se suman cuando vos quieras.
             </p>
             <div className="mt-9">
-              <Accesos centrados />
+              <Accesos alCierre />
             </div>
           </Aparece>
 
           {/* El logotipo y no el nombre escrito: es lo último que se ve. */}
           <div className="mt-20 flex flex-col items-center gap-2.5">
-            <Logotipo className="h-6 w-auto text-sobre-acento" />
-            <p className="text-sm text-sobre-acento/90">hecho en Buenos Aires</p>
+            <Logotipo className="h-6 w-auto text-acento" />
+            <p className="text-sm text-tinta/80">hecho en Buenos Aires</p>
           </div>
         </div>
       </section>
