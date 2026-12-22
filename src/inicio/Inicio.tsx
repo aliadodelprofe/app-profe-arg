@@ -23,8 +23,8 @@
 // ============================================================================
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Boton, Marca, Onda } from '../comun/ui';
-import { Mosaico } from '../comun/Isotipo';
+import { Boton, Corte, Marca } from '../comun/ui';
+import { Mosaico, Tilde } from '../comun/Isotipo';
 import { Logotipo } from '../comun/Logotipo';
 import { Recorrido } from './Recorrido';
 import type { Punto } from './Recorrido';
@@ -183,7 +183,10 @@ function Seccion({
     <div id={id} className="mx-auto w-full max-w-6xl scroll-mt-4 px-5 pb-20 pt-10 sm:pb-28">
       <Aparece>
         <div className="mb-10 max-w-3xl lg:mb-14">
-          <p className="text-base font-bold text-acento">{para}</p>
+          <p className="flex items-center gap-2.5 text-lg font-bold text-acento">
+            <Tilde className="h-5 w-auto" />
+            {para}
+          </p>
           <h2 className="mt-2 text-balance text-[2.75rem] font-bold leading-[1] tracking-[-0.04em] text-tinta sm:text-6xl">
             {titulo}
           </h2>
@@ -244,8 +247,9 @@ function Arranque({
             {i < pasos.length - 1 && (
               <span aria-hidden="true" className="absolute bottom-0 left-6 top-12 w-0.5 -translate-x-1/2 bg-acento/20" />
             )}
-            <span className="plata flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-acento text-xl font-bold text-sobre-acento">
-              {i + 1}
+            <span className="relative flex h-12 w-12 shrink-0 items-center justify-center">
+              <Tilde className="absolute inset-0 h-full w-full text-acento" />
+              <span className="plata relative text-xl font-bold text-sobre-acento">{i + 1}</span>
             </span>
             <div className="min-w-0 pt-2">
               <p className="text-xl font-bold leading-snug tracking-[-0.02em] text-tinta sm:text-2xl">
@@ -300,8 +304,9 @@ export default function Inicio() {
     // papel, con unas manchas difuminadas: quedaba tan callado que parecía que
     // la página todavía no había cargado.
     //
-    // La onda marca que empieza otra cosa, así que va justo donde cambia el
-    // color y en ningún otro lado.
+    // Cada franja está cortada con la forma del tilde de la á (ver `Corte`). Va
+    // justo donde cambia el color y en ningún otro lado: marca que empieza otra
+    // cosa.
     // ----------------------------------------------------------------------
     <div className="min-h-screen overflow-x-clip bg-fondo">
 
@@ -309,7 +314,7 @@ export default function Inicio() {
       <section className="relative overflow-hidden bg-acento">
         <Mosaico className="text-sobre-acento/[0.14]" />
 
-        <div className="relative mx-auto w-full max-w-6xl px-5 pt-7">
+        <div className="relative mx-auto w-full max-w-6xl px-5 pt-7 lg:pb-[8vw]">
           <div className="flex items-center justify-between gap-4">
             <Marca tam="grande" margen="ninguno" negativa />
             <nav className="hidden gap-1 text-base font-medium text-sobre-acento sm:flex">
@@ -323,7 +328,7 @@ export default function Inicio() {
           </div>
 
           <div className="grid gap-x-10 pt-14 sm:pt-20 lg:min-h-[40rem] lg:grid-cols-[minmax(0,1fr)_30rem] lg:pt-10">
-            <div className="lg:pb-36 lg:pt-8">
+            <div className="lg:pb-8 lg:pt-8">
               <Aparece>
                 <h1 className="text-[clamp(3.5rem,14.5vw,6rem)] font-bold leading-[0.93] tracking-[-0.055em] text-sobre-acento lg:text-[5.25rem] xl:text-[6.25rem]">
                   Tus clases en&nbsp;orden.
@@ -363,13 +368,15 @@ export default function Inicio() {
             </Aparece>
           </div>
         </div>
-        <div className="absolute inset-x-0 -bottom-px">
-          <Onda desde="transparent" hasta="var(--color-fondo)" alto="h-12 sm:h-20" />
+        <div className="absolute inset-x-0 bottom-0">
+          <Corte forma="termina" desde="transparent" hasta="var(--color-fondo)" />
         </div>
       </section>
 
       {/* ------------------------------------------------------ 2. PROFES */}
-      <section className="bg-fondo">
+      {/* Se monta dos píxeles sobre el encabezado: por redondeo asomaba una rayita
+          de petróleo justo debajo del corte. */}
+      <section className="relative -mt-0.5 bg-fondo">
         <Seccion
           id="profes"
           para="Para profes"
@@ -381,7 +388,7 @@ export default function Inicio() {
         />
       </section>
 
-      <Onda desde="var(--color-fondo)" hasta="var(--color-panel)" alto="h-14 sm:h-20" />
+      <Corte forma="empieza" desde="var(--color-fondo)" hasta="var(--color-panel)" />
 
       {/* ----------------------------------------------------- 3. ALUMNOS
 
@@ -401,7 +408,7 @@ export default function Inicio() {
         />
       </section>
 
-      <Onda desde="var(--color-panel)" hasta="var(--color-fondo)" espejada alto="h-14 sm:h-20" />
+      <Corte forma="termina" desde="var(--color-panel)" hasta="var(--color-fondo)" />
 
       {/* -------------------------------------------------- 4. CÓMO ARRANCA
 
@@ -440,15 +447,11 @@ export default function Inicio() {
         </div>
       </section>
 
-      <Onda desde="var(--color-fondo)" hasta="var(--color-acento)" alto="h-14 sm:h-20" />
-
       {/* ------------------------------------------------------ 5. EL CIERRE */}
-      <section className="relative bg-acento">
-        {/* Arranca más arriba que la sección, para meterse en la onda. Sobre el
-            papel no se ve porque las letras son de ese mismo color, así que
-            las recorta la curva y no una línea recta. */}
-        <div className="pointer-events-none absolute inset-x-0 -top-14 bottom-0 overflow-hidden sm:-top-20">
-          <Mosaico className="text-sobre-acento/[0.14]" />
+      <section className="relative overflow-hidden bg-acento">
+        <Mosaico className="text-sobre-acento/[0.14]" />
+        <div className="relative">
+          <Corte forma="empieza" desde="var(--color-fondo)" hasta="transparent" />
         </div>
         <div className="relative mx-auto w-full max-w-3xl px-5 pb-14 pt-12 text-center">
           <Aparece>

@@ -37,6 +37,27 @@ export function Isotipo({ className }: { className?: string }) {
 }
 
 // ----------------------------------------------------------------------------
+// EL TILDE
+//
+// El de la á, suelto. Es el mismo trazo de arriba, sin retocar: el segundo
+// pedazo de TRAZADO, con el punto de partida pasado a absoluto para que se
+// pueda dibujar sin la letra.
+//
+// Tiene dos esquinas redondas y dos filosas, cruzadas. Eso es lo que lo hace
+// de Tadán y no un cuadrilátero cualquiera, y es la regla que siguen los
+// cortes entre secciones: ver `Corte` en ui.tsx.
+// ----------------------------------------------------------------------------
+const TILDE = 'M3685.15 1180.97l94.8 576.89 -751.11 244.75c-51.87,16.88 -113.68,42.75 -127.57,-41.87l-66.64 -405.69 705.45 -404.72c51.4,-23.94 129.45,-64.55 145.07,30.64z';
+
+export function Tilde({ className }: { className?: string }) {
+  return (
+    <svg viewBox="2834 1120 947 893" className={className} fill="currentColor" aria-hidden="true">
+      <path d={TILDE} />
+    </svg>
+  );
+}
+
+// ----------------------------------------------------------------------------
 // EL MOSAICO
 //
 // La misma á, grande y repetida. Llena a su contenedor, que tiene que ser

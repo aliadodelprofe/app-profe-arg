@@ -157,7 +157,7 @@ export function Marco({
 // LA PORTADA
 //
 // El título de una pantalla que se abre en frío —la de Hoy, la del alumno—
-// sobre una franja propia, con las formas en movimiento atrás y una onda
+// sobre una franja propia, con las formas en movimiento atrás y un corte
 // abajo. Es lo único que se trajo de la página de entrada, y solo a esas dos
 // pantallas.
 //
@@ -188,16 +188,16 @@ export function Portada({
 }) {
   return (
     <div className="bg-panel">
-      {/* LA CAPA DE LAS FORMAS TERMINA DONDE EMPIEZA LA ONDA.
+      {/* LA CAPA DE LAS FORMAS TERMINA DONDE EMPIEZA EL CORTE.
 
-          Esto me lo comí la primera vez y es lo que hacía que la onda no se
+          Esto me lo comí la primera vez y es lo que hacía que el corte no se
           viera: la capa iba del borde de arriba al de abajo de TODA la
           portada, y el degradado que disuelve las manchas —sólido en su
-          extremo— quedaba pintado encima de la onda. La onda estaba; la
+          extremo— quedaba pintado encima del corte. El corte estaba; lo
           tapaba una franja de color plano, y por eso lo que se veía era una
           línea recta.
 
-          Ahora la capa cubre solo la parte del título. La onda queda afuera,
+          Ahora la capa cubre solo la parte del título. El corte queda afuera,
           abajo, con la franja ya limpia detrás. */}
       <div className="relative overflow-hidden">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">
@@ -257,53 +257,68 @@ export function Portada({
         </div>
       </div>
 
-      {/* Más alta que las de la página de entrada no, pero sí lo suficiente
-          para que la curva se lea: a 40px el dibujo queda tan aplastado que
-          parece una raya. */}
-      <Onda desde="var(--color-panel)" hasta="var(--color-fondo)" alto="h-12 sm:h-16" />
+      {/* Con tope: en la portada de entrada el corte ocupa lo que pida el
+          ancho, pero acá es una pantalla de trabajo y en un monitor se comería
+          lo primero que hay que ver. */}
+      <Corte
+        forma="termina" desde="var(--color-panel)" hasta="var(--color-fondo)"
+        alto="h-[10.42vw] max-h-16"
+      />
     </div>
   );
 }
 
 
 // ============================================================================
-// LA ONDA QUE SEPARA DOS FRANJAS
+// EL CORTE ENTRE DOS FRANJAS
 //
-// Hacen falta LOS DOS colores: el dibujo se pinta del color que viene, pero la
-// franja donde vive el dibujo tiene que llevar el color que termina. Si no, lo
-// que queda alrededor de la curva es el fondo de la página —que suele ser uno
-// de los dos— y la onda directamente no se ve.
+// CADA FRANJA DE COLOR ES UN TILDE GIGANTE. El de la á de Tadán tiene los dos
+// bordes largos subiendo hacia la derecha y las esquinas cruzadas: redondas la
+// de arriba a la derecha y la de abajo a la izquierda, filosas las otras dos.
+// Una franja que `empieza` lleva el borde de arriba del tilde y una que
+// `termina` lleva el de abajo, así que entre las dos arman la forma entera.
 //
-// `preserveAspectRatio="none"` la deja estirarse a lo ancho sin importar la
-// pantalla: una onda tiene que ocupar todo el ancho siempre, y que se achate o
-// se estire no se nota. El `-mb-px` tapa la rayita que algunos navegadores
-// dejan entre el borde del SVG y lo que sigue, por redondeo.
+// Antes había una onda. Separaba bien, pero es la misma onda de miles de
+// páginas; esto sólo puede ser de acá.
 //
-// `espejada` la da vuelta en horizontal, no en vertical: en vertical cambiaría
-// de lugar el relleno y la curva apuntaría para el lado equivocado.
+// LOS DOS TRAZADOS SON EL MISMO, girado media vuelta: cada punto (x, y) de uno
+// es (1440 - x, 150 - y) en el otro. Si se toca uno, hay que tocar los dos.
+//
+// Hacen falta LOS DOS colores: `desde` es el que termina y `hasta` el que
+// viene. Lo que se dibuja es siempre lo de AFUERA del tilde, así que el color
+// de la franja puede ir en `transparent` y dejar ver lo que ella tenga atrás:
+// es lo que hacen el encabezado y el cierre de la entrada con su mosaico.
+//
+// El alto acompaña al ancho para que la inclinación sea la misma en un teléfono
+// y en un monitor. El dibujo se pasa tres unidades de su caja para tapar la
+// rayita que queda por redondeo entre el SVG y lo que tiene pegado.
 // ============================================================================
-export function Onda({
+export function Corte({
+  forma,
   desde,
   hasta,
-  espejada = false,
-  alto = 'h-10 sm:h-14',
+  alto = 'h-[10.42vw]',
 }: {
+  forma: 'empieza' | 'termina';
   desde: string;
   hasta: string;
-  espejada?: boolean;
   alto?: string;
 }) {
   return (
-    <div aria-hidden="true" className="-mb-px block leading-[0]" style={{ background: desde }}>
+    <div
+      aria-hidden="true"
+      className="block leading-[0]"
+      style={{ background: forma === 'empieza' ? hasta : desde }}
+    >
       <svg
-        viewBox="0 0 1440 110"
-        preserveAspectRatio="none"
-        className={'block w-full ' + alto + (espejada ? ' scale-x-[-1]' : '')}
+        viewBox="0 0 1440 150" preserveAspectRatio="none"
+        className={'block w-full overflow-visible ' + alto}
       >
-        <path
-          d="M0,42 C180,100 340,4 600,34 C860,64 1040,106 1240,74 C1330,60 1390,44 1440,28 L1440,110 L0,110 Z"
-          fill={hasta}
-        />
+        {forma === 'empieza' ? (
+          <path d="M0,-3 L0,140 L1200,32 C1320,21 1440,-6 1440,136 L1440,-3 Z" fill={desde} />
+        ) : (
+          <path d="M1440,153 L1440,10 L240,118 C120,129 0,156 0,14 L0,153 Z" fill={hasta} />
+        )}
       </svg>
     </div>
   );
