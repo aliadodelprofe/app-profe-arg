@@ -158,8 +158,12 @@ export function Marco({
 // ============================================================================
 // LA PORTADA
 //
-// El título de cada pestaña, sobre una franja propia, con el mosaico de la á atrás
-// y el corte del tilde abajo.
+// El título de cada pestaña, sobre una franja propia con el mosaico de la á atrás.
+//
+// TERMINA RECTA. Probó el corte inclinado de la página de entrada y acá hacía
+// ruido: adentro todo está alineado —tarjetas, listas, botones— y una diagonal
+// arriba de todo parecía un error. La inclinación queda para donde se pasa de un
+// color a otro: la entrada, la puerta y el recibidor.
 //
 // VA EN TODAS LAS PESTAÑAS, y no sólo en la primera. Al principio la llevaban
 // Hoy y la escuela del alumno, con la idea de que las demás se abren apurado y
@@ -191,14 +195,12 @@ export function Portada({
 }) {
   return (
     <div className="relative">
-      {/* El color termina un poco antes que la franja: lo que falta ya lo pinta
-          el corte, y si llegara hasta el borde asomaría una rayita. */}
-      <div className="absolute inset-x-0 bottom-1 top-0 overflow-hidden bg-panel">
+      <div className="absolute inset-0 overflow-hidden border-b border-linea bg-panel">
         <Mosaico chico className="text-acento/[0.16]" />
       </div>
 
       <div className="relative">
-        <div className="relative mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-5 pb-6 pt-7">
+        <div className="relative mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-5 pb-6 pt-6">
           {/* CUANDO EL ENCABEZADO LLEVA A ALGÚN LADO, TIENE QUE DECIRLO.
 
               La bajada era gris chiquito —el mismo gris con el que la app
@@ -245,16 +247,6 @@ export function Portada({
           {/* Si el nombre de la escuela es largo, se corta el nombre y no el botón. */}
           {derecha && <div className="shrink-0">{derecha}</div>}
         </div>
-      </div>
-
-      {/* Con tope: en la portada de entrada el corte ocupa lo que pida el
-          ancho, pero acá es una pantalla de trabajo y en un monitor se comería
-          lo primero que hay que ver. */}
-      <div className="relative">
-        <Corte
-          forma="termina" desde="transparent" hasta="var(--color-fondo)"
-          alto="h-[10.42vw] max-h-16"
-        />
       </div>
     </div>
   );
@@ -486,6 +478,45 @@ export const enPetroleo = {
 // `apagada` y `angosta` son para la agenda de abajo: la que todavía no toca, y
 // la que tiene que entrar en dos tercios del ancho de un teléfono.
 // ----------------------------------------------------------------------------
+// La hoja del calendario. Arriba el día en petróleo y abajo el número o la hora.
+// La usan la clase destacada y los grupos: es la forma que tiene la app de decir
+// "esto pasa tal día".
+export function Hojita({
+  arriba,
+  apagada = false,
+  children,
+}: {
+  arriba: string;
+  apagada?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <span
+      className={
+        'flex w-[4.75rem] shrink-0 flex-col overflow-hidden rounded-xl text-center '
+        + (apagada ? 'bg-fondo ring-1 ring-linea ring-inset' : 'bg-panel shadow-apoyo ring-1 ring-contorno')
+      }
+    >
+      <span
+        className={
+          'w-full truncate px-1 py-1 text-xs font-semibold '
+          + (apagada ? 'bg-linea/70 text-tenue' : 'bg-acento text-sobre-acento')
+        }
+      >
+        {arriba}
+      </span>
+      <span
+        className={
+          'plata flex min-h-[3.25rem] flex-1 flex-col items-center justify-center px-1 py-2 font-bold leading-none '
+          + (apagada ? 'text-tenue' : 'text-tinta')
+        }
+      >
+        {children}
+      </span>
+    </span>
+  );
+}
+
 type Tarjeta = {
   etiqueta: string;
   iso: string;
@@ -512,7 +543,9 @@ export function Destacada({
   const horaEnLaHoja = Boolean(hora) && iso === hoyISO();
 
   const clase =
-    'flex h-full w-full flex-col rounded-2xl p-4 text-left transition-colors duration-300 sm:p-5 '
+    'flex w-full flex-col rounded-2xl p-4 text-left transition-colors duration-300 sm:p-5 '
+    // El alto parejo es sólo para la fila: sola, se estiraba hasta llenar la caja.
+    + (angosta ? 'h-full ' : '')
     + (apagada ? 'bg-panel ring-1 ring-linea ring-inset' : 'bg-acento-suave');
 
   // Dos acomodos con las mismas piezas. Ancha, el nombre va al lado de la hoja;
@@ -526,26 +559,8 @@ export function Destacada({
   const cuerpo = (
     <span className="flex w-full items-center gap-3">
       <span className={'grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] gap-x-4 ' + areas}>
-        <span
-          className={
-            'flex w-[4.75rem] flex-col overflow-hidden rounded-xl text-center [grid-area:hoja] '
-            + (apagada ? 'bg-fondo ring-1 ring-linea ring-inset' : 'bg-panel shadow-apoyo')
-          }
-        >
-          <span
-            className={
-              'w-full py-1 text-xs font-semibold '
-              + (apagada ? 'bg-linea/70 text-tenue' : 'bg-acento text-sobre-acento')
-            }
-          >
-            {horaEnLaHoja ? 'hoy' : DIA_CORTO[dow]}
-          </span>
-          <span
-            className={
-              'plata flex min-h-[3.25rem] flex-1 flex-col items-center justify-center px-1 py-2 font-bold leading-none '
-              + (apagada ? 'text-tenue' : 'text-tinta')
-            }
-          >
+        <span className="flex [grid-area:hoja]">
+          <Hojita arriba={horaEnLaHoja ? 'hoy' : DIA_CORTO[dow]} apagada={apagada}>
             {horaEnLaHoja ? (
               <span className="text-[1.375rem] tracking-[-0.04em]">{hora}</span>
             ) : (
@@ -554,7 +569,7 @@ export function Destacada({
                 <span className="mt-1 text-xs font-normal text-tenue">{NOMBRE_MES[m - 1].slice(0, 3)}</span>
               </>
             )}
-          </span>
+          </Hojita>
         </span>
         <span
           className={
@@ -894,6 +909,8 @@ export function Celebracion({
 // Lo que separa ahora es el aire, el tamaño de la letra y una línea de un
 // píxel. Lo que lleva sombra es lo que flota de verdad: una hoja, la barra
 // de acción, la navegación.
+//
+// Volvió en parte en diciembre, y con una regla: ver comun/Tarjetas.tsx.
 
 
 // ---------------------------------------------------------------------------
@@ -2072,9 +2089,24 @@ export function Avatar({
 // de cada título de sección quedaban dos rayas paralelas separadas por un
 // hueco, una cerrando la lista y otra abriendo la sección. Quien enmarca la
 // lista es el título que tiene encima y el que viene después, no un borde.
-export function Lista({ children }: { children: ReactNode }) {
+export function Lista({
+  children,
+  enPanel = false,
+}: {
+  children: ReactNode;
+  // Adentro de un bloque blanco, en vez de suelta sobre el fondo. El aire de los
+  // costados lo pone la fila y cambia según dónde esté: por eso va como variable.
+  enPanel?: boolean;
+}) {
   return (
-    <ul className="anim-escalera -mx-5 divide-y divide-linea sm:-mx-2">
+    <ul
+      className={
+        'anim-escalera divide-y divide-linea '
+        + (enPanel
+          ? 'overflow-hidden rounded-2xl bg-panel shadow-apoyo [--aire-fila:1.25rem]'
+          : '-mx-5 sm:-mx-2')
+      }
+    >
       {children}
     </ul>
   );
@@ -2159,12 +2191,12 @@ export function Fila({
       {alTocar ? (
         <button
           onClick={alTocar}
-          className="group w-full px-5 py-4 text-left transition-colors duration-150 hover:bg-acento-suave/40 active:bg-acento-suave sm:px-2"
+          className="group w-full px-5 py-4 text-left transition-colors duration-150 hover:bg-acento-suave/40 active:bg-acento-suave sm:px-[var(--aire-fila,0.5rem)]"
         >
           {cuerpo}
         </button>
       ) : (
-        <div className="px-5 py-4 sm:px-2">{cuerpo}</div>
+        <div className="px-5 py-4 sm:px-[var(--aire-fila,0.5rem)]">{cuerpo}</div>
       )}
     </li>
   );
@@ -2428,15 +2460,19 @@ export function Segmentos<T extends string>({
           key={o.id}
           onClick={() => alElegir(o.id)}
           className={
-            'flex-1 rounded-xl px-3 py-2 text-sm font-medium transition duration-150 ' +
+            // `auto` y no `1`: con tres solapas del mismo ancho, "A confirmar 2"
+            // no entraba en el celular y el número caía al renglón de abajo.
+            'flex-auto whitespace-nowrap rounded-xl px-2 py-2.5 text-sm font-semibold transition duration-150 sm:px-3 ' +
             'active:scale-[0.98] ' +
             (o.id === valor
-              ? 'bg-panel text-tinta shadow-apoyo'
+              ? 'bg-panel text-acento shadow-apoyo'
               : 'text-tenue hover:text-tinta')
           }
         >
           {o.texto}
-          {o.cuantos !== undefined && (
+          {/* El cero no se dice: una solapa vacía se ve vacía al abrirla, y un 0 al
+              lado de "A confirmar" parecía algo para atender. */}
+          {o.cuantos !== undefined && o.cuantos > 0 && (
             <span
               className={
                 'ml-1.5 inline-block min-w-5 rounded-full px-1.5 py-0.5 text-[11px] leading-none tabular-nums ' +
@@ -2461,7 +2497,7 @@ export function Segmentos<T extends string>({
 // "¿cuándo es la próxima?" se contesta mirando una columna de números, no
 // leyendo renglones.
 // ----------------------------------------------------------------------------
-const DIA_CORTO = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+export const DIA_CORTO = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 
 export function ChipFecha({ iso, apagado = false }: { iso: string; apagado?: boolean }) {
   const [a, m, d] = iso.split('-').map(Number);

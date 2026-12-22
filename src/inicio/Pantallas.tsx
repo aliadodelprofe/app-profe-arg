@@ -27,6 +27,9 @@ import {
   EnEspera, Etiqueta, Fila, Indicador, Lista, Medidor, Segmentos,
 } from '../comun/ui';
 import {
+  claseComprobante, IconoComprobante, Panel, PanelDeLista, TarjetaGrupo, TarjetaPago,
+} from '../comun/Tarjetas';
+import {
   fecha, hoyISO, mesDe, mesEnPalabras, NOMBRE_MES, plata, sumarDias,
 } from '../comun/fechas';
 
@@ -114,30 +117,23 @@ export function PantallaHoy() {
 export function PantallaGrupos() {
   return (
     <Telefono escuela={DEL_PROFE} titulo="Grupos">
-      <Boton type="button">Nuevo grupo</Boton>
-      <div className="mt-3">
-        <Lista>
-          <Fila
-            avatar="Yoga principiantes" titulo="Yoga principiantes"
-            detalle="Yoga · martes 19:00 · Sala Norte"
-            valor={<Etiqueta>Regular</Etiqueta>}
-          />
-          <Fila
-            avatar="Yoga intermedio" titulo="Yoga intermedio"
-            detalle="Yoga · jueves 20:30 · Sala Norte"
-            valor={<Etiqueta>Regular</Etiqueta>}
-          />
-          <Fila
-            avatar="Taller respiración" titulo="Taller de respiración"
-            detalle="Yoga · sábados 10:00 · cupo 12"
-            valor={<Etiqueta>Formación</Etiqueta>}
-          />
-          <Fila
-            avatar="Paula" titulo="Paula, a domicilio"
-            detalle="Yoga · viernes 9:00"
-            valor={<Etiqueta>Particular</Etiqueta>}
-          />
-        </Lista>
+      <div className="flex flex-col gap-3">
+        <TarjetaGrupo
+          nombre="Yoga principiantes" dias="mar" hora="19:00" detalle="Yoga · Sala Norte"
+          alumnos={9} cupo={12} alTocar={nada}
+        />
+        <TarjetaGrupo
+          nombre="Yoga intermedio" dias="jue" hora="20:30" detalle="Yoga · Sala Norte"
+          alumnos={12} cupo={12} alTocar={nada}
+        />
+        <TarjetaGrupo
+          nombre="Taller de respiración" dias="sáb" hora="10:00" detalle="Yoga · Sala Sur"
+          alumnos={6} cupo={10} alTocar={nada}
+        />
+        <TarjetaGrupo
+          nombre="Paula, a domicilio" dias="vie" hora="09:00" detalle="Yoga"
+          alumnos={1} alTocar={nada}
+        />
       </div>
     </Telefono>
   );
@@ -197,38 +193,26 @@ export function PantallaAsistencia() {
 export function PantallaCobros() {
   return (
     <Telefono escuela={DEL_PROFE} titulo="Te deben">
-      <Dato valor={plata(36000)} al="2 alumnos deben · 22 al día" tono="alerta" />
-      <div className="mt-3">
-        <EnEspera titulo={`${plata(24000)} esperando que los confirmes`}>
-          De 2 alumnos. Hasta que los confirmes, siguen contando como deuda.
-        </EnEspera>
-      </div>
-      <div className="mt-2">
-        <Lista>
-          <Fila
-            avatar="Lucía Moreno" titulo="Lucía Moreno"
-            detalle={
-              <>
-                <span className="block">debe desde el {fecha(dia(-40))}</span>
-                <span className="block">declaró {plata(12000)}</span>
-              </>
-            }
-            valor={<span className="text-alerta">{plata(24000)}</span>}
-            alTocar={nada}
-          />
-          <Fila
-            avatar="Nicolás Paz" titulo="Nicolás Paz"
-            detalle={
-              <>
-                <span className="block">debe desde el {fecha(dia(-9))}</span>
-                <span className="block">declaró {plata(12000)}</span>
-              </>
-            }
-            valor={<span className="text-alerta">{plata(12000)}</span>}
-            alTocar={nada}
-          />
-        </Lista>
-      </div>
+      <Panel>
+        <Dato valor={plata(36000)} al="te deben 2 alumnos" tono="alerta" />
+        <div className="mt-3">
+          <Medidor titulo="Al día" derecha="22 de 24" porcentaje={92} />
+        </div>
+      </Panel>
+      <PanelDeLista titulo="Quiénes">
+        <Fila
+          avatar="Lucía Moreno" titulo="Lucía Moreno"
+          detalle={`desde el ${fecha(dia(-40))}`}
+          valor={<span className="text-alerta">{plata(24000)}</span>}
+          alTocar={nada}
+        />
+        <Fila
+          avatar="Nicolás Paz" titulo="Nicolás Paz"
+          detalle={`desde el ${fecha(dia(-9))}`}
+          valor={<span className="text-alerta">{plata(12000)}</span>}
+          alTocar={nada}
+        />
+      </PanelDeLista>
     </Telefono>
   );
 }
@@ -236,22 +220,23 @@ export function PantallaCobros() {
 export function PantallaConfirmar() {
   return (
     <Telefono escuela={DEL_PROFE} titulo="A confirmar">
-      <Lista>
+      <div className="flex flex-col gap-3">
         {([['Nicolás Paz', -1], ['Lucía Moreno', -2]] as const).map(([nombre, n]) => (
-          <Fila
+          <TarjetaPago
             key={nombre}
-            avatar={nombre} titulo={nombre}
+            nombre={nombre}
             detalle={`transfirió el ${fecha(dia(n))}`}
-            valor={plata(12000)}
-          >
-            <span className="text-sm text-acento underline">ver comprobante</span>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Boton type="button">Confirmar {plata(12000)}</Boton>
-              <BotonSecundario type="button">Rechazar</BotonSecundario>
-            </div>
-          </Fila>
+            monto={plata(12000)}
+            comprobante={<span className={claseComprobante}><IconoComprobante /> Ver comprobante</span>}
+            acciones={
+              <>
+                <Boton type="button">Confirmar {plata(12000)}</Boton>
+                <BotonSecundario type="button">Rechazar</BotonSecundario>
+              </>
+            }
+          />
         ))}
-      </Lista>
+      </div>
     </Telefono>
   );
 }

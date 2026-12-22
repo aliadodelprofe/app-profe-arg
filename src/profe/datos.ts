@@ -232,6 +232,23 @@ export async function traerInscripciones(grupoId: string): Promise<Inscripcion[]
 }
 
 
+// Cuánta gente cursa en cada grupo, para la lista de grupos. Cuenta personas y no
+// inscripciones, con el mismo criterio que `porAlumno`: el número de acá y el de
+// adentro del grupo tienen que ser el mismo.
+export async function traerCuantosPorGrupo(espacioId: string): Promise<Map<string, number>> {
+  const { data, error } = await supabase
+    .from('enrollments')
+    .select('group_id, student_id')
+    .eq('tenant_id', espacioId)
+    .eq('status', 'active');
+  if (error) throw new Error(error.message);
+  const gente = new Map<string, Set<string>>();
+  for (const i of (data ?? []) as { group_id: string; student_id: string }[]) {
+    gente.set(i.group_id, (gente.get(i.group_id) ?? new Set()).add(i.student_id));
+  }
+  return new Map([...gente].map(([grupo, quienes]) => [grupo, quienes.size]));
+}
+
 // ---------------------------------------------------------------------------
 // UN ALUMNO, UNA FILA
 //

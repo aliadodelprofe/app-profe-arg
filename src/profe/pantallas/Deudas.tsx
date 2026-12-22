@@ -12,8 +12,9 @@ import { useState } from 'react';
 import { plata, fecha } from '../datos';
 import type { FilaDeuda, CargoVencido } from '../datos';
 import {
-  Aviso, Vacio, Seccion, Dato, Lista, Fila, Esqueleto, EnEspera, Hoja,
+  Aviso, Vacio, Seccion, Dato, Lista, Fila, Esqueleto, EnEspera, Hoja, Medidor,
 } from '../../comun/ui';
+import { Panel, PanelDeLista } from '../../comun/Tarjetas';
 
 // EL VENCIMIENTO SE DICE UNA SOLA VEZ.
 //
@@ -78,13 +79,24 @@ export default function QuienDebe({
 
       {deudores.length > 0 && (
         <>
-          <div className="mb-4">
+          <Panel>
             <Dato
               valor={plata(total)}
-              al={`${deudores.length} ${deudores.length === 1 ? 'alumno debe' : 'alumnos deben'}${alDia > 0 ? ` · ${alDia} al día` : ''}`}
+              al={deudores.length === 1 ? 'te debe un alumno' : `te deben ${deudores.length} alumnos`}
               tono="alerta"
             />
-          </div>
+            {/* Cuántos están al día, dibujado. La cifra roja sola hace pensar que
+                todo está mal, y casi siempre son dos o tres de veinte. */}
+            {alDia > 0 && (
+              <div className="mt-3">
+                <Medidor
+                  titulo="Al día"
+                  derecha={`${alDia} de ${alDia + deudores.length}`}
+                  porcentaje={Math.round((alDia / (alDia + deudores.length)) * 100)}
+                />
+              </div>
+            )}
+          </Panel>
 
           {/* ESTO NO ES UNA ACLARACIÓN, ES UNA TAREA.
               
@@ -97,7 +109,7 @@ export default function QuienDebe({
               mismo hecho mirado desde las dos puntas: él espera que vos
               confirmes, vos tenés que confirmar. */}
           {porConfirmar > 0 && (
-            <div className="mb-4">
+            <div className="mt-4">
               <EnEspera titulo={`${plata(porConfirmar)} esperando que los confirmes`}>
                 {cuantosEsperan === 1
                   ? 'De un alumno. Hasta que lo confirmes, esa plata sigue contando como deuda acá arriba.'
@@ -106,7 +118,7 @@ export default function QuienDebe({
             </div>
           )}
 
-          <Lista>
+          <PanelDeLista titulo="Quiénes">
             {[...deudores]
               .sort((a, b) => b.saldo - a.saldo)
               .map((f) => (
@@ -120,10 +132,12 @@ export default function QuienDebe({
                     const desde = cargosDe(f).find((c) => c.due_date)?.due_date ?? null;
                     return (
                       <>
-                        {desde && <span className="block">debe desde el {fecha(desde)}</span>}
+                        {/* Cortos los dos: en el celular la fila corta al segundo
+                            renglón, y lo que se perdía era que ya avisó. */}
+                        {desde && <span className="block">desde el {fecha(desde)}</span>}
                         {f.pendiente > 0 && (
                           <span className="block">
-                            declaró {plata(f.pendiente)} · falta que lo confirmes
+                            avisó {plata(f.pendiente)}
                           </span>
                         )}
                       </>
@@ -132,7 +146,7 @@ export default function QuienDebe({
                   valor={<span className="text-alerta">{plata(f.saldo)}</span>}
                 />
               ))}
-          </Lista>
+          </PanelDeLista>
         </>
       )}
 
@@ -146,7 +160,7 @@ export default function QuienDebe({
           <p className="mb-3 text-sm text-tenue">
             Se descuenta solo de lo que les vaya venciendo.
           </p>
-          <Lista>
+          <Lista enPanel>
             {[...conCredito]
               .sort((a, b) => b.aFavor - a.aFavor)
               .map((f) => (

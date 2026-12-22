@@ -78,12 +78,20 @@ export default function Cobros({
       {sinMedio && (
         <button
           onClick={alVerEscuela}
-          className="mb-4 block w-full rounded-xl border border-acento/25 bg-acento-suave px-4 py-3 text-left transition active:scale-[0.99]"
+          className="mb-5 flex w-full items-center gap-4 rounded-2xl bg-acento-suave px-5 py-4 text-left transition active:scale-[0.99]"
         >
-          <p className="text-sm text-tinta">Tus alumnos no saben adónde transferirte.</p>
-          <p className="mt-0.5 text-sm text-acento">
-            Cargá tu alias o CBU en Mi escuela →
-          </p>
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold leading-snug text-tinta">
+              Tus alumnos no saben adónde transferirte
+            </span>
+            <span className="mt-0.5 block text-sm text-acento">Cargá tu alias o CBU en Mi escuela</span>
+          </span>
+          <svg
+            viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+            aria-hidden="true" className="h-5 w-5 shrink-0 text-acento"
+          >
+            <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </button>
       )}
 

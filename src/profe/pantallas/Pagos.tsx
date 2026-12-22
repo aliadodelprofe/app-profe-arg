@@ -19,7 +19,8 @@
 import { useState } from 'react';
 import { confirmarPago, rechazarPago, fecha, diaLocal, plata } from '../datos';
 import type { PagoPorConfirmar, ResultadoConfirmacion } from '../datos';
-import { Aviso, Vacio, Lista, Fila, Esqueleto, Boton, BotonSecundario } from '../../comun/ui';
+import { Aviso, Vacio, Dato, Esqueleto, Boton, BotonSecundario } from '../../comun/ui';
+import { claseComprobante, IconoComprobante, Panel, TarjetaPago } from '../../comun/Tarjetas';
 
 // LAS DOS FECHAS DE UN AVISO, Y CUÁNDO VALE LA PENA MOSTRAR LAS DOS.
 //
@@ -97,7 +98,7 @@ export default function ParaConfirmar({
 
       {/* Lo que se acaba de resolver, para que quede constancia en pantalla */}
       {Object.entries(resueltos).map(([id, texto]) => (
-        <p key={id} className="mb-2 rounded-lg border border-acento/25 bg-acento-suave px-3 py-2 text-sm text-acento">
+        <p key={id} className="mb-3 rounded-2xl bg-acento-suave px-5 py-3.5 text-sm leading-snug text-acento">
           {texto}
         </p>
       ))}
@@ -107,55 +108,50 @@ export default function ParaConfirmar({
       )}
 
       {pendientes.length > 0 && (
-        <Lista>
-          {pendientes.map((p) => (
-            <Fila
-              key={p.id}
-              avatar={p.alumno}
-              foto={p.foto}
-              titulo={p.alumno}
-              detalle={cuandoDice(p)}
-              valor={plata(p.amount)}
-            >
-              {p.note && <p className="mb-2 text-sm text-tenue">{p.note}</p>}
+        <>
+          <Panel>
+            <Dato
+              valor={plata(pendientes.reduce((s, p) => s + p.amount, 0))}
+              al={pendientes.length === 1
+                ? 'en una transferencia que espera tu confirmación'
+                : `en ${pendientes.length} transferencias que esperan tu confirmación`}
+              tono="espera"
+            />
+          </Panel>
 
-              {p.enlace ? (
-                <a
-                  href={p.enlace} target="_blank" rel="noreferrer"
-                  className="text-sm text-acento underline"
-                >
-                  ver comprobante
-                </a>
-              ) : p.receipt_url ? (
-                <p className="text-sm text-tenue">
-                  Mandó comprobante, pero no se pudo abrir. Recargá la página.
-                </p>
-              ) : (
-                <p className="text-sm text-tenue">Sin comprobante.</p>
-              )}
-
-              {/* El monto va escrito en el botón. Es plata: que diga
-                  "Confirmar $8.000" y no solo "Confirmar" es lo que evita el
-                  toque distraído. */}
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Boton
-                  type="button"
-                  onClick={() => confirmar(p)}
-                  disabled={trabajando === p.id}
-                >
-                  {trabajando === p.id ? 'Confirmando…' : `Confirmar ${plata(p.amount)}`}
-                </Boton>
-                <BotonSecundario
-                  type="button"
-                  onClick={() => rechazar(p)}
-                  disabled={trabajando === p.id}
-                >
-                  Rechazar
-                </BotonSecundario>
-              </div>
-            </Fila>
-          ))}
-        </Lista>
+          <div className="anim-escalera mt-4 flex flex-col gap-3">
+            {pendientes.map((p) => (
+              <TarjetaPago
+                key={p.id}
+                nombre={p.alumno}
+                foto={p.foto}
+                detalle={cuandoDice(p)}
+                monto={plata(p.amount)}
+                nota={p.note}
+                comprobante={p.enlace ? (
+                  <a href={p.enlace} target="_blank" rel="noreferrer" className={claseComprobante}>
+                    <IconoComprobante /> Ver comprobante
+                  </a>
+                ) : p.receipt_url
+                  ? 'Mandó comprobante, pero no se pudo abrir. Recargá la página.'
+                  : 'Sin comprobante.'}
+                // El monto va escrito en el botón. Es plata: que diga "Confirmar
+                // $8.000" y no solo "Confirmar" es lo que evita el toque
+                // distraído.
+                acciones={
+                  <>
+                    <Boton type="button" onClick={() => confirmar(p)} disabled={trabajando === p.id}>
+                      {trabajando === p.id ? 'Confirmando…' : `Confirmar ${plata(p.amount)}`}
+                    </Boton>
+                    <BotonSecundario type="button" onClick={() => rechazar(p)} disabled={trabajando === p.id}>
+                      Rechazar
+                    </BotonSecundario>
+                  </>
+                }
+              />
+            ))}
+          </div>
+        </>
       )}
     </>
   );

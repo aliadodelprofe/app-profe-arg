@@ -13,7 +13,8 @@
 import { useState } from 'react';
 import type { Cobro } from '../datos';
 import { fecha, plata, mesDe, mesEnPalabras, hoyISO } from '../datos';
-import { Vacio, Dato, Lista, Fila, Selector } from '../../comun/ui';
+import { Vacio, Dato, Fila, Selector } from '../../comun/ui';
+import { Panel, PanelDeLista } from '../../comun/Tarjetas';
 
 export default function Cobrado({ cobros }: { cobros: Cobro[] }) {
   const [mes, setMes] = useState(mesDe(hoyISO()));
@@ -39,19 +40,14 @@ export default function Cobrado({ cobros }: { cobros: Cobro[] }) {
 
   return (
     <>
-      {meses.length > 1 && (
-        <Selector
-          value={mes}
-          onChange={(e) => setMes(e.target.value)}
-          className="mb-3 text-sm"
-        >
-          {meses.map((m) => (
-            <option key={m} value={m}>{mesEnPalabras(m)}</option>
-          ))}
-        </Selector>
-      )}
-
-      <div className="mb-3">
+      <Panel>
+        {meses.length > 1 && (
+          <Selector value={mes} onChange={(e) => setMes(e.target.value)} className="mb-3 text-sm">
+            {meses.map((m) => (
+              <option key={m} value={m}>{mesEnPalabras(m)}</option>
+            ))}
+          </Selector>
+        )}
         <Dato
           valor={plata(total)}
           al={`entraron en ${mesEnPalabras(mes)}` +
@@ -67,7 +63,7 @@ export default function Cobrado({ cobros }: { cobros: Cobro[] }) {
             </p>
           )}
         </Dato>
-      </div>
+      </Panel>
 
       {delMes.length === 0 ? (
         <Vacio>
@@ -76,7 +72,7 @@ export default function Cobrado({ cobros }: { cobros: Cobro[] }) {
             : 'No hubo cobros en ese mes.'}
         </Vacio>
       ) : (
-        <Lista>
+        <PanelDeLista titulo="Quiénes pagaron">
           {delMes.map((c) => (
             <Fila
               key={c.id}
@@ -98,7 +94,7 @@ export default function Cobrado({ cobros }: { cobros: Cobro[] }) {
               )}
             </Fila>
           ))}
-        </Lista>
+        </PanelDeLista>
       )}
     </>
   );
