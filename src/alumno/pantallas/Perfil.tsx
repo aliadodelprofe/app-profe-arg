@@ -1,11 +1,11 @@
 // ============================================================================
 // PERFIL — vos, no tu escuela.
 //
-// Vive en dos lugares a propósito: como pestaña adentro de una escuela, y como
-// pestaña del muro de escuelas. Para quien cursa en varias, obligarlo a entrar
-// a una para cambiarse la foto sería pedirle que elija un contexto que no
-// importa: la ficha es por escuela, pero el nombre y la foto son de la
-// persona, y actualizar_mi_ficha (migración 0023) las cambia todas de una.
+// Cada persona lo ve en UN lugar. Si cursa en varias escuelas, en "Mis escuelas",
+// que está por encima de todas; si cursa en una sola, como pestaña adentro de
+// ella, porque esa otra pantalla no la ve nunca. La ficha es por escuela, pero el
+// nombre y la foto son de la persona, y actualizar_mi_ficha (migración 0023) las
+// cambia todas de una.
 //
 // Acá NO va el nombre de la escuela. Nombrar una sola hacía pensar que se
 // estaba editando esa. Dónde estás parado lo dice el encabezado, que es donde

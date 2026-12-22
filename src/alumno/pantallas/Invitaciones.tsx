@@ -11,7 +11,7 @@
 // ============================================================================
 import { useState } from 'react';
 import { aceptarInvitacion, rechazarInvitacion } from '../datos';
-import type { Invitacion, FormaDePago } from '../datos';
+import type { Invitacion, FormaDePago, MiFicha } from '../datos';
 import { fecha, plata } from '../formato';
 import { Aviso, Boton, BotonSecundario } from '../../comun/ui';
 
@@ -35,9 +35,12 @@ function comoTeCobran(f: FormaDePago): string {
 
 export default function Invitaciones({
   invitaciones,
+  yo,
   alResponder,
 }: {
   invitaciones: Invitacion[];
+  // Quién es esta persona en las escuelas donde ya cursa, si cursa en alguna.
+  yo?: MiFicha;
   alResponder: () => void;
 }) {
   return (
@@ -50,7 +53,7 @@ export default function Invitaciones({
       <ul className="divide-y divide-linea border-t border-linea">
         {invitaciones.map((i) => (
           <li key={i.student_id}>
-            <Fila invitacion={i} alResponder={alResponder} />
+            <Fila invitacion={i} yo={yo} alResponder={alResponder} />
           </li>
         ))}
       </ul>
@@ -60,9 +63,11 @@ export default function Invitaciones({
 
 function Fila({
   invitacion,
+  yo,
   alResponder,
 }: {
   invitacion: Invitacion;
+  yo?: MiFicha;
   alResponder: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -115,7 +120,7 @@ function Fila({
       <div className="mt-3 flex flex-wrap gap-2">
         <Boton
           type="button" disabled={trabajando}
-          onClick={() => responder(() => aceptarInvitacion(invitacion.student_id))}
+          onClick={() => responder(() => aceptarInvitacion(invitacion.student_id, yo))}
         >
           Sí, soy yo
         </Boton>

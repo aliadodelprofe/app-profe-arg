@@ -10,13 +10,14 @@
 // cuándo es mi próxima clase y cómo estoy de plata. Entrar pasa a ser para el
 // detalle, no para enterarse.
 //
-// Y tiene la pestaña de perfil, igual que adentro de una escuela. Cambiarte la
-// foto o el nombre cambia TODAS tus fichas a la vez (migración 0023), así que
-// obligarte a entrar a una escuela para hacerlo sería pedirte que elijas un
-// contexto que no importa.
+// Y tiene la pestaña de perfil, que para quien cursa en varias está acá y en
+// ningún otro lado. Cambiarte la foto o el nombre cambia TODAS tus fichas a la
+// vez (migración 0023), así que obligarte a entrar a una escuela para hacerlo
+// sería pedirte que elijas un contexto que no importa.
 // ============================================================================
 import { useState } from 'react';
 import { fecha, hoyISO, plata } from '../formato';
+import { laFichaQueMeRepresenta } from '../datos';
 import type { MiFicha, ResumenEscuela } from '../datos';
 import type { Pestana } from '../../comun/ui';
 import {
@@ -43,9 +44,7 @@ export default function MisEscuelas({
   type Tab = 'escuelas' | 'perfil';
   const [tab, setTab] = useState<Tab>('escuelas');
 
-  // Cualquiera de las fichas sirve para el perfil: el nombre y la foto son los
-  // mismos en todas. La primera es tan buena como cualquier otra.
-  const yo = fichas[0];
+  const yo = laFichaQueMeRepresenta(fichas);
 
   const pestanas: Pestana<Tab>[] = [
     { id: 'escuelas', texto: 'Escuelas', icono: IconoEscuela },

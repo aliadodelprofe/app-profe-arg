@@ -12,7 +12,7 @@
 import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
-import { invitacionesPendientes, misFichas, resumenDeMisEscuelas, sincronizarMiCorreo } from './datos';
+import { invitacionesPendientes, laFichaQueMeRepresenta, misFichas, resumenDeMisEscuelas, sincronizarMiCorreo } from './datos';
 import type { MiFicha, Invitacion, ResumenEscuela } from './datos';
 import { Marco, Vacio, Cargando, Aviso } from '../comun/ui';
 import { Recibidor } from '../comun/Recibidor';
@@ -111,7 +111,11 @@ function Adentro({ sesion }: { sesion: Session }) {
             : `Tenés ${invitaciones.length} invitaciones.`,
         )}
       >
-        <Invitaciones invitaciones={invitaciones} alResponder={alResponder} />
+        <Invitaciones
+          invitaciones={invitaciones}
+          yo={fichas.length > 0 ? laFichaQueMeRepresenta(fichas) : undefined}
+          alResponder={alResponder}
+        />
         {fichas.length === 0 && (
           <Vacio>Cuando aceptes, acá abajo vas a ver tus clases y tu cuenta.</Vacio>
         )}
@@ -140,10 +144,8 @@ function Adentro({ sesion }: { sesion: Session }) {
     return <MiEscuela ficha={fichas[0]} alCambiarPerfil={alResponder} />;
   }
 
-  // Cursa con más de un profesor. El cambio de escuela vive en el menú del
-  // perfil y no en un botón del encabezado: ahí le peleaba el lugar al de
-  // salir, y con dos escuelas no había forma de cerrar sesión sin volver
-  // atrás primero.
+  // Cursa con más de un profesor. Tocando el nombre de la escuela, arriba, se
+  // vuelve a "Mis escuelas", que es donde están las otras, el perfil y el salir.
   const actual = fichas.find((f) => f.id === elegida);
   if (actual) {
     return (

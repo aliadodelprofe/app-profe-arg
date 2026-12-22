@@ -35,9 +35,8 @@ export default function MiEscuela({
 }: {
   ficha: MiFicha;
   alCambiarPerfil?: () => void;
-  // Solo viene cuando la persona cursa en más de una escuela. Vive en el menú
-  // del perfil, que es donde ya está su foto: cambiar de escuela es cambiar de
-  // contexto, no una acción de esta pantalla.
+  // Solo viene cuando la persona cursa en más de una escuela. Es el nombre de la
+  // escuela, arriba, y lleva a "Mis escuelas", donde además está el perfil.
   alCambiarEscuela?: () => void;
 }) {
   // Van con la ficha y no con la escuela: ver abajo, en datos.ts, por que la
@@ -64,14 +63,24 @@ export default function MiEscuela({
     // clases se miran siempre, la cuenta cuando hay que pagar, el progreso
     // de vez en cuando y el perfil casi nunca.
     { id: 'progreso', texto: 'Progreso', icono: IconoResumen },
-    // En vez del muñequito genérico, su propia cara. Es la señal más clara
-    // de "acá estoy yo", y de paso saca del encabezado la foto que antes
-    // quedaba suelta al lado del nombre de la escuela.
-    {
-      id: 'perfil',
+    // EL PERFIL ESTÁ EN UN SOLO LUGAR, y cuál depende de cuántas escuelas haya.
+    //
+    // El perfil es de la persona y no de la escuela. Quien cursa en varias lo
+    // tiene en "Mis escuelas", que es la pantalla que está por encima de todas:
+    // tenerlo también acá adentro hacía pensar que era otro, el de esta escuela.
+    // Y encima mostraba otra cosa, porque cada lado leía una ficha distinta.
+    //
+    // Quien cursa en una sola nunca ve esa pantalla —entra derecho acá— así que
+    // para él vive en esta barra. Si no, no tendría cómo cambiarse la foto ni
+    // cómo salir de su cuenta.
+    //
+    // En vez del muñequito genérico, su propia cara: es la señal más clara de
+    // "acá estoy yo".
+    ...(alCambiarEscuela ? [] : [{
+      id: 'perfil' as const,
       texto: 'Perfil',
       icono: <Avatar nombre={ficha.full_name} foto={ficha.avatar_url} tam="nav" />,
-    },
+    }]),
   ];
 
   return (

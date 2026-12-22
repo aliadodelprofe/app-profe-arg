@@ -106,9 +106,23 @@ export async function invitacionesPendientes(): Promise<Invitacion[]> {
   return (data ?? []) as Invitacion[];
 }
 
-export async function aceptarInvitacion(studentId: string): Promise<void> {
+export async function aceptarInvitacion(studentId: string, yo?: MiFicha): Promise<void> {
   const { error } = await supabase.rpc('aceptar_invitacion', { p_student_id: studentId });
   if (error) throw new Error(error.message);
+
+  // Si ya cursaba en otra escuela, la ficha nueva se pone al día con su nombre y
+  // su foto. Sin esto el profe nuevo lo veía sin cara y con el nombre que él
+  // mismo había tipeado, aunque la persona ya hubiera elegido otro.
+  //
+  // Si falla no se le dice nada: la invitación quedó aceptada, que es lo que vino
+  // a hacer, y el perfil se empareja la próxima vez que lo guarde.
+  if (yo) {
+    try {
+      await guardarMiPerfil(yo.full_name, yo.avatar_url);
+    } catch (e) {
+      console.error('No se pudo emparejar el perfil en la escuela nueva:', e);
+    }
+  }
 }
 
 export async function rechazarInvitacion(studentId: string): Promise<void> {
@@ -148,9 +162,21 @@ export async function misFichas(): Promise<MiFicha[]> {
       'escuela:tenants(name, avatar_url, ' +
       'disciplinas:tenant_disciplines(nota, disciplina:disciplines(name, orden)))',
     )
-    .eq('user_id', uid);
+    .eq('user_id', uid)
+    // La más vieja primero. Sin orden, la base las devuelve como quiere y la
+    // pantalla podía cambiar sola entre una entrada y la otra.
+    .order('created_at');
   if (error) throw new Error(error.message);
   return (data ?? []) as unknown as MiFicha[];
+}
+
+// QUIÉN SOS, CUANDO TENÉS VARIAS FICHAS.
+//
+// Cada profe anota al alumno con el nombre que le parece y sin foto, así que
+// hasta que la persona guarda su perfil las fichas pueden no coincidir. Se elige
+// una que ya tenga foto, porque esa la tocó ella; si ninguna tiene, la más vieja.
+export function laFichaQueMeRepresenta(fichas: MiFicha[]): MiFicha {
+  return fichas.find((f) => f.avatar_url) ?? fichas[0];
 }
 
 // "Bachata · Salsa", en el orden del catálogo. Vacío si la escuela todavía
