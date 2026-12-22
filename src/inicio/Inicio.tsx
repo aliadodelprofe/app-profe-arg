@@ -202,6 +202,69 @@ function Seccion({
   );
 }
 
+// ----------------------------------------------------------------------------
+// CÓMO ARRANCA CADA UNO
+//
+// La app NO le manda ningún correo al alumno: la invitación lo espera adentro,
+// atada al correo con el que lo anotaron. Por eso el paso 3 del profe dice que
+// el enlace lo pasa él. Antes decía "con eso les llega su acceso", y un profe
+// que lo creyera se quedaba esperando que sus alumnos aparecieran solos.
+// ----------------------------------------------------------------------------
+type Paso = { titulo: string; texto: string };
+
+const ARRANCA_PROFE: Paso[] = [
+  { titulo: 'Creás tu espacio', texto: 'Con el nombre con el que te conocen.' },
+  { titulo: 'Cargás un grupo', texto: 'Día, hora y precio. Las fechas se arman solas.' },
+  { titulo: 'Anotás a tus alumnos', texto: 'Con nombre y correo. Les pasás tadan.app y entran con ese correo.' },
+];
+
+const ARRANCA_ALUMNO: Paso[] = [
+  { titulo: 'Tu profe te anota', texto: 'Le pasás tu correo y se ocupa del resto.' },
+  { titulo: 'Entrás con ese correo', texto: 'Desde esta página, con Google o con una contraseña.' },
+  { titulo: 'Aceptás la invitación', texto: 'Antes de decir que sí, ves en qué grupo estás y cuánto sale.' },
+];
+
+// Los números van unidos por una línea porque esto sí es una secuencia: no se
+// puede anotar a nadie sin grupo, ni aceptar una invitación sin haber entrado.
+function Arranque({
+  para,
+  pasos,
+  children,
+}: {
+  para: string;
+  pasos: Paso[];
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex h-full flex-col rounded-[2.25rem] bg-panel px-6 pb-7 pt-8 shadow-flota sm:px-10 sm:pb-9 sm:pt-10">
+      <h3 className="text-3xl font-bold tracking-[-0.035em] text-acento sm:text-4xl">{para}</h3>
+      <ol className="mt-8 flex-1">
+        {pasos.map((p, i) => (
+          <li key={p.titulo} className="relative flex gap-5 pb-9 last:pb-8">
+            {i < pasos.length - 1 && (
+              <span aria-hidden="true" className="absolute bottom-0 left-6 top-12 w-0.5 -translate-x-1/2 bg-acento/20" />
+            )}
+            <span className="plata flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-acento text-xl font-bold text-sobre-acento">
+              {i + 1}
+            </span>
+            <div className="min-w-0 pt-2">
+              <p className="text-xl font-bold leading-snug tracking-[-0.02em] text-tinta sm:text-2xl">
+                {p.titulo}
+              </p>
+              <p className="mt-1 text-pretty leading-snug text-tenue sm:text-lg sm:leading-snug">
+                {p.texto}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <p className="border-t border-linea pt-6 text-pretty text-lg font-medium leading-snug text-tinta">
+        {children}
+      </p>
+    </div>
+  );
+}
+
 // Los dos accesos sobre petróleo. Van iguales arriba y al final: quien llegó
 // abajo no va a volver a subir a buscarlos.
 function Accesos({ centrados = false }: { centrados?: boolean }) {
@@ -346,46 +409,36 @@ export default function Inicio() {
 
           La objeción real no es si sirve: es cuánto trabajo es ponerla en
           marcha, porque esta persona ya migró datos a algo una vez y le llevó
-          un fin de semana. Tres pasos, y ninguno dice "importá". */}
+          un fin de semana. Tres pasos, y ninguno dice "importá".
+
+          Son dos caminos y van lado a lado, del mismo tamaño. Antes estaba
+          sólo el del profe, y el alumno —que llega por un enlace y no sabe si
+          tiene que registrarse, pagar o esperar algo— se quedaba sin la única
+          respuesta que vino a buscar. */}
       <section className="bg-fondo">
-        {/* Más angosta que las de arriba, a propósito: esto es una
-            lista vertical de tres renglones cortos, y estirada a lo ancho de
-            la pantalla queda un número a la izquierda, cuatro palabras y
-            medio metro de vacío. */}
-        <div className="mx-auto w-full max-w-2xl px-5 pb-24 pt-12">
+        <div className="mx-auto w-full max-w-6xl px-5 pb-24 pt-12 sm:pb-32">
           <Aparece>
-            <div>
-              <h2 className="text-balance text-4xl font-bold leading-[1.05] tracking-[-0.035em] text-tinta sm:text-5xl">
-                Arrancar lleva dos minutos
+            <div className="mb-10 max-w-3xl lg:mb-14">
+              <h2 className="text-balance text-[2.75rem] font-bold leading-[1] tracking-[-0.04em] text-tinta sm:text-6xl">
+                Arrancar lleva dos&nbsp;minutos.
               </h2>
-
-              <ol className="mt-8 flex flex-col gap-4">
-                {[
-                  ['Creás tu espacio', 'El nombre con el que te conocen.'],
-                  ['Cargás un grupo', 'Día, hora y precio.'],
-                  ['Anotás a tus alumnos', 'Nombre y correo: con eso les llega su acceso.'],
-                ].map(([titulo, bajada], i) => (
-                  <li
-                    key={titulo}
-                    className="anim-entrar flex items-center gap-4 rounded-2xl bg-panel p-5 shadow-apoyo"
-                    style={{ animationDelay: `${i * 90}ms` }}
-                  >
-                    <span className="plata flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-acento-suave text-base font-bold text-acento">
-                      {i + 1}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block font-semibold leading-snug text-tinta">{titulo}</span>
-                      <span className="block text-sm leading-snug text-tenue">{bajada}</span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
-
-              <p className="mt-5 text-[0.9375rem] leading-relaxed text-tenue">
-                De ahí en más las clases y los cobros van solos. Vos tomás asistencia.
+              <p className="mt-5 max-w-xl text-pretty text-lg leading-snug text-tenue sm:text-xl">
+                Des clases o las tomes, son tres pasos.
               </p>
             </div>
           </Aparece>
+          <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
+            <Aparece>
+              <Arranque para="Si das clases" pasos={ARRANCA_PROFE}>
+                Las clases y los cobros van solos. Vos tomás asistencia.
+              </Arranque>
+            </Aparece>
+            <Aparece demora={120}>
+              <Arranque para="Si tomás clases" pasos={ARRANCA_ALUMNO}>
+                Tus clases y tu cuenta, siempre al día en el mismo lugar.
+              </Arranque>
+            </Aparece>
+          </div>
         </div>
       </section>
 
@@ -399,7 +452,7 @@ export default function Inicio() {
               Probala con un grupo.
             </h2>
             <p className="mx-auto mt-5 max-w-md text-lg leading-snug text-sobre-acento/85">
-              No hay que migrar nada ni avisarle a nadie.
+              No hay que migrar nada, y tus alumnos se suman cuando vos quieras.
             </p>
             <div className="mt-9">
               <Accesos centrados />
