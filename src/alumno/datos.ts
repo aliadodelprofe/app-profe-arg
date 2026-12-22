@@ -254,6 +254,46 @@ export async function misCargos(ficha: MiFicha): Promise<MiCargo[]> {
   });
 }
 
+// Las cuotas que pagó enteras, con lo que salía la clase suelta en ese momento
+// (migración 0048). Aparte de misCargos para que no dependan una de otra: esto es
+// un extra de Progreso, y aquello es la cuenta.
+export type MiCuotaPagada = {
+  mes: string;                 // 'YYYY-MM'
+  monto: number;
+  porClase: number;
+  grupoId: string;
+  desde: string | null;        // desde y hasta cuándo estuvo anotado
+  hasta: string | null;
+};
+
+export async function misCuotasPagadas(ficha: MiFicha): Promise<MiCuotaPagada[]> {
+  const { data, error } = await supabase
+    .from('charges')
+    .select(
+      'amount, period, session_price, imputaciones:payment_allocations(amount), ' +
+      'inscripcion:enrollments(group_id, start_date, end_date)',
+    )
+    .eq('tenant_id', ficha.tenant_id)
+    .eq('student_id', ficha.id)
+    .eq('status', 'active')
+    .not('session_price', 'is', null);
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as unknown as Record<string, unknown>[]).flatMap((r) => {
+    const imputaciones = (r.imputaciones ?? []) as { amount: unknown }[];
+    const pagado = imputaciones.reduce((s, i) => s + num(i.amount), 0);
+    const ins = r.inscripcion as { group_id: string; start_date: string | null; end_date: string | null } | null;
+    if (!ins || !r.period || pagado < num(r.amount)) return [];
+    return [{
+      mes: String(r.period),
+      monto: num(r.amount),
+      porClase: num(r.session_price),
+      grupoId: ins.group_id,
+      desde: ins.start_date,
+      hasta: ins.end_date,
+    }];
+  });
+}
+
 // Dos números, no uno: lo que debe y lo que tiene a favor. Nunca los dos a la
 // vez —la imputación automática de la 0021 aplica el crédito a lo que se deba—
 // pero decirle "al día" a alguien que pagó dos meses por adelantado es perder

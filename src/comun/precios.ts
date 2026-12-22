@@ -106,9 +106,8 @@ export function compararFormas(
 // la agenda. Con cinco jueves se ahorra más que con cuatro, y en uno con feriados
 // puede no ahorrar nada; en ese caso va en cero y la pantalla no lo muestra.
 //
-// NO HAY UN "LLEVÁS AHORRADO DESDE QUE EMPEZASTE", a propósito. La base guarda el
-// precio de hoy y no los anteriores: multiplicar las clases de marzo por lo que
-// vale una clase en diciembre daría un número inventado.
+// Usa los precios de HOY. Para lo de los meses anteriores está `ahorroAcumulado`,
+// que usa los de cada momento.
 // ----------------------------------------------------------------------------
 export type GrupoConCuota = {
   porClase: number | null;
@@ -129,4 +128,30 @@ export function ahorroConCuota(grupos: GrupoConCuota[]): { delMes: number; clase
     clases += g.clasesDelMes;
   }
   return { delMes: Math.max(0, delMes), clases, anual };
+}
+
+// ----------------------------------------------------------------------------
+// LO QUE LLEVA AHORRADO
+//
+// Suma las cuotas PAGADAS, cada una con el precio que tenía la clase suelta
+// cuando se generó (migración 0048). Las que no lo saben no entran: son meses
+// viejos, y estimarlos con el precio de hoy daría un número inventado.
+//
+// LOS MESES EN CONTRA SE RESTAN. Uno con dos feriados puede haber salido más caro
+// que venir suelto, y saltearlo sería elegir sólo lo que queda bien.
+//
+// Un mes sin ninguna clase en la agenda tampoco entra: quiere decir que la escuela
+// todavía no las cargaba, no que el alumno pagó por nada.
+// ----------------------------------------------------------------------------
+export type CuotaPagada = { mes: string; monto: number; porClase: number; clases: number };
+
+export function ahorroAcumulado(cuotas: CuotaPagada[]): { total: number; desde: string; meses: number } | null {
+  const sirven = cuotas.filter((c) => c.clases > 0);
+  if (sirven.length === 0) return null;
+  const meses = [...new Set(sirven.map((c) => c.mes))].sort();
+  return {
+    total: sirven.reduce((s, c) => s + c.porClase * c.clases - c.monto, 0),
+    desde: meses[0],
+    meses: meses.length,
+  };
 }

@@ -21,23 +21,25 @@
 // Un alumno que fue a todas y cuyo profe nunca tomó lista no tiene 0% de
 // presentismo: tiene un profe que no marca.
 // ============================================================================
-import type { MiArreglo, MiClase, MiAsistencia } from '../datos';
+import type { MiArreglo, MiClase, MiAsistencia, MiCuotaPagada } from '../datos';
 import {
   Dato, Indicador, Barritas, Vacio, Aviso, Esqueleto,
 } from '../../comun/ui';
 import { Panel, PanelDeDisciplinas, Rotulo } from '../../comun/Tarjetas';
 import { diaYMes, mesCorto, mesDe, mesEnPalabras, fecha, hoyISO, NOMBRE_MES, plata } from '../../comun/fechas';
-import { ahorroConCuota, clasesPorAnioDe } from '../../comun/precios';
+import { ahorroAcumulado, ahorroConCuota, clasesPorAnioDe } from '../../comun/precios';
 
 export default function MiProgreso({
   clases,
   asistencias,
   arreglos,
+  cuotasPagadas,
   error,
 }: {
   clases: MiClase[] | null;
   asistencias: MiAsistencia[] | null;
   arreglos: MiArreglo[];
+  cuotasPagadas: MiCuotaPagada[];
   error: string | null;
 }) {
   if (error) return <Aviso>{error}</Aviso>;
@@ -91,8 +93,14 @@ export default function MiProgreso({
 
   const primera = [...presentes].sort((a, b) => (a.date < b.date ? -1 : 1))[0];
 
+  // Las clases que ese mes tuvo la agenda de un grupo, mientras estuvo anotado: las
+  // de antes no eran suyas, y las canceladas nadie las habría pagado.
+  const clasesDe = (grupoId: string, mes: string, desde: string | null, hasta: string | null) =>
+    clases.filter((c) => c.group_id === grupoId && c.status !== 'cancelled' && mesDe(c.date) === mes
+      && (!desde || c.date >= desde) && (!hasta || c.date <= hasta)).length;
+
   // Los grupos donde HOY paga la cuota, con las clases que este mes tiene la
-  // agenda. Desde que se anotó: las de antes no eran suyas.
+  // agenda.
   const esteMes = mesDe(hoy);
   const ahorro = ahorroConCuota(
     arreglos
@@ -102,11 +110,17 @@ export default function MiProgreso({
         porClase: a.grupo!.price_per_session,
         porMes: a.grupo!.price_per_period,
         clasesAlAnio: clasesPorAnioDe(a.grupo!.horarios ?? []),
-        clasesDelMes: clases.filter((c) => c.group_id === a.grupo!.id
-          && c.status !== 'cancelled' && mesDe(c.date) === esteMes
-          && (!a.start_date || c.date >= a.start_date)).length,
+        clasesDelMes: clasesDe(a.grupo!.id, esteMes, a.start_date, a.end_date),
       })),
   );
+
+  // Sólo si hay algún mes además de este: si no, repetiría el número de al lado.
+  const acumulado = ahorroAcumulado(
+    cuotasPagadas
+      .filter((c) => c.mes <= esteMes)
+      .map((c) => ({ ...c, clases: clasesDe(c.grupoId, c.mes, c.desde, c.hasta) })),
+  );
+  const llevaAhorrado = acumulado && acumulado.desde < esteMes && acumulado.total > 0 ? acumulado : null;
 
   if (dadas.length === 0) {
     return <Vacio>Todavía no tuviste ninguna clase acá.</Vacio>;
@@ -160,17 +174,36 @@ export default function MiProgreso({
       {/* Antes de las disciplinas, para que se vea sin bajar tanto: es una razón
           para seguir con la cuota. Sin cuota, o si no le conviene, no hay nada que
           decir. */}
-      {ahorro.anual > 0 && (
+      {(ahorro.anual > 0 || llevaAhorrado) && (
         <>
-          <Rotulo>Lo que ahorrás con la cuota</Rotulo>
-          <div className={ahorro.delMes > 0 ? 'grid grid-cols-2 gap-3' : 'grid'}>
+          <Rotulo>{ahorro.anual > 0 ? 'Lo que ahorrás con la cuota' : 'Lo que ahorraste con la cuota'}</Rotulo>
+          <div className="grid grid-cols-2 gap-3">
+            {/* Lo que ya ahorró va primero y a todo el ancho: es un hecho. Los otros
+                dos son lo que corresponde si sigue viniendo. */}
+            {llevaAhorrado && (
+              <div className="col-span-2">
+                <Panel>
+                  <p className="plata text-3xl font-bold leading-none tracking-[-0.03em] text-acento">
+                    {plata(llevaAhorrado.total)}
+                  </p>
+                  <p className="mt-2 text-[0.9375rem] leading-snug text-tenue">
+                    {ahorro.anual > 0 ? 'llevás ahorrados' : 'en los meses que la pagaste,'} desde{' '}
+                    {mesEnPalabras(llevaAhorrado.desde)}
+                  </p>
+                </Panel>
+              </div>
+            )}
             {ahorro.delMes > 0 && (
               <Indicador
                 valor={plata(ahorro.delMes)}
                 al={`en ${NOMBRE_MES[Number(esteMes.slice(5)) - 1]}, que tiene ${ahorro.clases} ${ahorro.clases === 1 ? 'clase' : 'clases'}`}
               />
             )}
-            <Indicador valor={plata(ahorro.anual)} al="en un año" />
+            {ahorro.anual > 0 && (
+              <div className={'grid ' + (ahorro.delMes > 0 ? '' : 'col-span-2')}>
+                <Indicador valor={plata(ahorro.anual)} al="en un año" />
+              </div>
+            )}
           </div>
           <p className="mt-3 text-sm leading-snug text-tenue">
             Comparado con pagar clase por clase, viniendo a todas.

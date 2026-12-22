@@ -52,6 +52,7 @@ const PRUEBAS = [
   'grupo_online.sql',
   'dejar_la_escuela.sql',
   'presentismo_por_semana.sql',
+  'precio_de_la_clase.sql',
   'archivos_sueltos.sql',
   'control_general.sql',
 ];

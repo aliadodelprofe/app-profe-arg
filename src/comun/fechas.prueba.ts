@@ -14,7 +14,7 @@ import {
   mesEnPalabras, finDelMes, inicioDelMes, mesSiguiente, duracionEnPalabras,
   fecha, diaLocal, diaYMes,
 } from './fechas';
-import { ahorroConCuota, compararFormas, porClaseDentroDeLaCuota, clasesPorAnioDe } from './precios';
+import { ahorroAcumulado, ahorroConCuota, compararFormas, porClaseDentroDeLaCuota, clasesPorAnioDe } from './precios';
 import { idUnico } from './id';
 
 let fallos = 0;
@@ -178,6 +178,17 @@ console.log('\nLo que ahorra el que paga la cuota');
   esperar('dos grupos se suman', ver(ahorroConCuota([g, g])), '16000 8 272000');
   esperar('si la cuota no conviene, nada', ver(ahorroConCuota([{ ...g, porMes: 50000 }])), '0 0 0');
   esperar('sin precio por clase, nada', ver(ahorroConCuota([{ ...g, porClase: null }])), '0 0 0');
+}
+
+console.log('\nLo que lleva ahorrado, con el precio de cada mes');
+{
+  const c = (mes: string, monto: number, porClase: number, clases: number) => ({ mes, monto, porClase, clases });
+  const ver = (x: ReturnType<typeof ahorroAcumulado>) => (x ? `${x.total} ${x.desde} ${x.meses}` : null);
+  esperar('cada mes con su precio', ver(ahorroAcumulado([c('2026-11', 28000, 9000, 4), c('2026-10', 25000, 8000, 5)])), '23000 2026-10 2');
+  esperar('un mes en contra resta', ver(ahorroAcumulado([c('2026-10', 25000, 8000, 5), c('2026-11', 28000, 9000, 2)])), '5000 2026-10 2');
+  esperar('un mes sin clases no entra', ver(ahorroAcumulado([c('2026-09', 25000, 8000, 0), c('2026-10', 25000, 8000, 5)])), '15000 2026-10 1');
+  esperar('dos grupos el mismo mes son un mes', ver(ahorroAcumulado([c('2026-10', 25000, 8000, 5), c('2026-10', 25000, 8000, 5)])), '30000 2026-10 1');
+  esperar('sin cuotas, nada', ver(ahorroAcumulado([])), null);
 }
 
 console.log('\nEl dia y el mes, con el año solo si no es este');

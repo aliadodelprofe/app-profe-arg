@@ -11,7 +11,7 @@ import type { FormEvent } from 'react';
 import {
   misClases, misCargos, miSaldo, misPagos, declararPago,
   subirComprobante, COMPROBANTE_MAX_MB, misArreglos, misMediosDePago, queEnsena,
-  misAsistencias,
+  misAsistencias, misCuotasPagadas,
 } from '../datos';
 import type {
   MiFicha, MiClase, MiCargo, MiPago, MiSaldo, MiArreglo, DondeTransferir as TipoDestino,
@@ -50,6 +50,8 @@ export default function MiEscuela({
   const arreglos = useCarga(() => misArreglos(ficha), [ficha.id]);
   const destinos = useCarga(() => misMediosDePago(ficha.tenant_id), [ficha.tenant_id]);
   const asistencias = useCarga(() => misAsistencias(ficha), [ficha.id]);
+  // Si falla no se avisa: es un renglón de Progreso que no aparece, y lo demás anda.
+  const cuotasPagadas = useCarga(() => misCuotasPagadas(ficha), [ficha.id]);
   // Dos pestañas y no cinco secciones apiladas. El alumno abre la app por una
   // de dos razones muy distintas —ver qué viene y repasar lo que vio, o mirar
   // cómo está de plata— y antes tenía que recorrer una página larga para
@@ -121,6 +123,7 @@ export default function MiEscuela({
           clases={clases.datos}
           asistencias={asistencias.datos}
           arreglos={arreglos.datos ?? []}
+          cuotasPagadas={cuotasPagadas.datos ?? []}
           error={clases.error ?? asistencias.error}
         />
       )}
