@@ -81,14 +81,22 @@ const PASO_Y = 237; // y a lo alto
 const GIRO = 7.7; // en grados, en el sentido del reloj
 const DEGRADE = 'linear-gradient(to bottom right, rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.3) 50%, #000)';
 
-export function Mosaico({ className = '' }: { className?: string }) {
+export function Mosaico({
+  className = '',
+  chico = false,
+}: {
+  className?: string;
+  // A la mitad también en la computadora. Para una franja baja, como la de
+  // arriba de Hoy: ahí una letra entera de 224 no entra y se ven pedazos.
+  chico?: boolean;
+}) {
   const id = 'mosaico-' + useId().replace(/[^a-zA-Z0-9]/g, '');
   return (
     <svg
       aria-hidden="true"
       className={
         'pointer-events-none absolute left-0 top-0 h-[200%] w-[200%] origin-top-left scale-50 '
-        + 'lg:h-full lg:w-full lg:scale-100 ' + className
+        + (chico ? '' : 'lg:h-full lg:w-full lg:scale-100 ') + className
       }
       style={{ maskImage: DEGRADE, WebkitMaskImage: DEGRADE }}
     >

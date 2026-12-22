@@ -3,7 +3,7 @@
 // ============================================================================
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Isotipo, Tilde } from './Isotipo';
+import { Isotipo, Mosaico, Tilde } from './Isotipo';
 import { Logotipo } from './Logotipo';
 import { guardarTema, temaGuardado } from './tema';
 import type { Tema } from './tema';
@@ -157,7 +157,7 @@ export function Marco({
 // LA PORTADA
 //
 // El título de una pantalla que se abre en frío —la de Hoy, la del alumno—
-// sobre una franja propia, con las formas en movimiento atrás y un corte
+// sobre una franja propia, con el mosaico de la á atrás y el corte del tilde
 // abajo. Es lo único que se trajo de la página de entrada, y solo a esas dos
 // pantallas.
 //
@@ -169,6 +169,11 @@ export function Marco({
 // cuatrocientas veces es un estorbo. Estas dos son la excepción: son las que
 // se abren sin que vengas de ningún lado, y ahí un poco de vida no interrumpe
 // nada porque todavía no estabas haciendo nada.
+//
+// EL MOSAICO ES EL DE LA ENTRADA DADO VUELTA: allá letras claras sobre petróleo,
+// acá letras petróleo sobre el blanco de la franja. Antes había unas manchas de
+// color difuminadas, que no eran de ninguna marca. Va suave a propósito: arriba
+// manda el nombre de la escuela, y esto es el papel sobre el que está escrito.
 // ============================================================================
 export function Portada({
   titulo,
@@ -187,28 +192,14 @@ export function Portada({
   alTocar?: () => void;
 }) {
   return (
-    <div className="bg-panel">
-      {/* LA CAPA DE LAS FORMAS TERMINA DONDE EMPIEZA EL CORTE.
+    <div className="relative">
+      {/* El color termina un poco antes que la franja: lo que falta ya lo pinta
+          el corte, y si llegara hasta el borde asomaría una rayita. */}
+      <div className="absolute inset-x-0 bottom-1 top-0 overflow-hidden bg-panel">
+        <Mosaico chico className="text-acento/[0.16]" />
+      </div>
 
-          Esto me lo comí la primera vez y es lo que hacía que el corte no se
-          viera: la capa iba del borde de arriba al de abajo de TODA la
-          portada, y el degradado que disuelve las manchas —sólido en su
-          extremo— quedaba pintado encima del corte. El corte estaba; lo
-          tapaba una franja de color plano, y por eso lo que se veía era una
-          línea recta.
-
-          Ahora la capa cubre solo la parte del título. El corte queda afuera,
-          abajo, con la franja ya limpia detrás. */}
-      <div className="relative overflow-hidden">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-          <div className="flota-a absolute -left-20 -top-24 h-64 w-64 rounded-full bg-acento/20 blur-3xl" />
-          <div className="flota-b absolute -right-16 -top-10 h-52 w-52 rounded-full bg-ok/15 blur-3xl" />
-          {/* Disuelve el color contra la franja antes de que la caja lo
-              recorte: recortar un difuminado deja un borde recto, que es
-              justo lo que un difuminado no tiene. */}
-          <div className="absolute inset-x-0 bottom-0 h-16 bg-linear-to-b from-transparent to-panel" />
-        </div>
-
+      <div className="relative">
         <div className="relative mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-5 pb-6 pt-7">
           {/* CUANDO EL ENCABEZADO LLEVA A ALGÚN LADO, TIENE QUE DECIRLO.
 
@@ -260,10 +251,9 @@ export function Portada({
       {/* Con tope: en la portada de entrada el corte ocupa lo que pida el
           ancho, pero acá es una pantalla de trabajo y en un monitor se comería
           lo primero que hay que ver. */}
-      {/* Un píxel más arriba, para que no quede una rayita entre las dos. */}
-      <div className="relative -mt-px">
+      <div className="relative">
         <Corte
-          forma="termina" desde="var(--color-panel)" hasta="var(--color-fondo)"
+          forma="termina" desde="transparent" hasta="var(--color-fondo)"
           alto="h-[10.42vw] max-h-16"
         />
       </div>
@@ -482,8 +472,8 @@ export const enPetroleo = {
 // Se usa en lo que la pantalla quiere que mires primero y en nada más. Si la
 // llevaran todas las cajas, dejaría de señalar algo.
 //
-// Y ES LA FORMA, NO EL LOGO. Adentro de una escuela manda la escuela (ver el
-// pie de marca): el mosaico de letras se queda en la portada y en la puerta.
+// Y ES LA FORMA, NO EL LOGO: adentro de una escuela manda la escuela (ver el pie
+// de marca). Las letras aparecen sólo de fondo, apenas, en la franja de arriba.
 // ----------------------------------------------------------------------------
 export const esquinasTilde = 'rounded-tl-lg rounded-br-lg rounded-tr-[2.25rem] rounded-bl-[2.25rem]';
 
@@ -566,8 +556,8 @@ export function Destacada({
 // el contenido —así la pantalla no se desinfla—, dice en una línea por qué no
 // hay nada, y ofrece la salida si la hay.
 //
-// El dibujo es el tilde solo, sin su letra: algo que está esperando lo que le
-// falta. Antes era un círculo con una raya, el ícono genérico de "nada".
+// El dibujo es la á, del mismo gris que el texto: acompaña la frase en vez de
+// llamar más que ella. El tilde solo queda para lo que está cargando.
 // ----------------------------------------------------------------------------
 export function Vacio({
   children,
@@ -585,7 +575,8 @@ export function Vacio({
   // que es describir el hueco en vez de llenarlo. El aire y el dibujo alcanzan.
   return (
     <div className="anim-aparecer flex flex-col items-center gap-4 px-2 py-12 text-center">
-      <Tilde className="h-14 w-auto text-acento" />
+      {/* El dibujo trae aire alrededor: se compensa para que quede cerca. */}
+      <Isotipo className="-my-4 h-28 w-28 text-tenue" />
       <p className="max-w-sm text-pretty leading-relaxed text-tenue">{children}</p>
 
       {/* Los pasos, iguales a los de la portada: números adentro del tilde y
@@ -620,7 +611,7 @@ export function Vacio({
 //
 // "Cargando…" usaba el mismo componente que "acá no hay nada", con el mismo
 // ícono quieto. Son lo contrario: uno dice que esperes y el otro que no hay
-// qué esperar. Acá el tilde late.
+// qué esperar. Acá el tilde se llena, una y otra vez.
 //
 // Es para cuando todavía no se sabe qué pantalla viene. Si ya se sabe que viene
 // una lista, va el Esqueleto.
@@ -628,7 +619,10 @@ export function Vacio({
 export function Cargando({ children = 'Cargando…' }: { children?: ReactNode }) {
   return (
     <div role="status" className="flex flex-col items-center gap-4 px-6 py-16 text-center">
-      <Tilde className="anim-latir h-14 w-auto text-acento" />
+      <span className="relative block h-14">
+        <Tilde className="h-14 w-auto text-acento/20" />
+        <Tilde className="anim-llenar absolute inset-0 h-14 w-auto text-acento" />
+      </span>
       <p className="text-tenue">{children}</p>
     </div>
   );
