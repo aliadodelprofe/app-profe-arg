@@ -98,3 +98,35 @@ export function compararFormas(
     conviene: ahorroAnual > 0,
   };
 }
+
+// ----------------------------------------------------------------------------
+// LO QUE AHORRA QUIEN PAGA LA CUOTA, ESTE MES Y EN EL AÑO
+//
+// El del mes no es un promedio: cuenta las clases que ese mes tiene de verdad en
+// la agenda. Con cinco jueves se ahorra más que con cuatro, y en uno con feriados
+// puede no ahorrar nada; en ese caso va en cero y la pantalla no lo muestra.
+//
+// NO HAY UN "LLEVÁS AHORRADO DESDE QUE EMPEZASTE", a propósito. La base guarda el
+// precio de hoy y no los anteriores: multiplicar las clases de marzo por lo que
+// vale una clase en diciembre daría un número inventado.
+// ----------------------------------------------------------------------------
+export type GrupoConCuota = {
+  porClase: number | null;
+  porMes: number | null;
+  clasesAlAnio: number;
+  clasesDelMes: number;
+};
+
+export function ahorroConCuota(grupos: GrupoConCuota[]): { delMes: number; clases: number; anual: number } {
+  let delMes = 0;
+  let clases = 0;
+  let anual = 0;
+  for (const g of grupos) {
+    const c = compararFormas(g.porClase, g.porMes, g.clasesAlAnio);
+    if (!c?.conviene || !g.porClase || !g.porMes) continue;
+    anual += c.ahorroAnual;
+    delMes += g.porClase * g.clasesDelMes - g.porMes;
+    clases += g.clasesDelMes;
+  }
+  return { delMes: Math.max(0, delMes), clases, anual };
+}

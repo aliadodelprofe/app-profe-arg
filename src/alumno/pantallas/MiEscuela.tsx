@@ -120,6 +120,7 @@ export default function MiEscuela({
         <MiProgreso
           clases={clases.datos}
           asistencias={asistencias.datos}
+          arreglos={arreglos.datos ?? []}
           error={clases.error ?? asistencias.error}
         />
       )}

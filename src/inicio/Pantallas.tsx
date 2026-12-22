@@ -32,7 +32,7 @@ import {
   TarjetaGrupo, TarjetaPago, TarjetaPlata,
 } from '../comun/Tarjetas';
 import {
-  diaYMes, fecha, hoyISO, mesDe, mesDeCorte, mesEnPalabras, NOMBRE_MES, plata, porMes, sumarDias,
+  diaYMes, fecha, hoyISO, mesCorto, mesDe, mesDeCorte, mesEnPalabras, NOMBRE_MES, plata, porMes, sumarDias,
 } from '../comun/fechas';
 
 const DEL_PROFE = 'Yoga con Vale';
@@ -48,7 +48,7 @@ function seisMeses(valores: number[]) {
   return valores.map((valor, i) => {
     const f = new Date(Date.UTC(a, m - 1 - (valores.length - 1 - i), 1));
     const clave = f.toISOString().slice(0, 7);
-    return { clave, valor, etiqueta: clave.slice(5), titulo: mesEnPalabras(clave) };
+    return { clave, valor, etiqueta: mesCorto(clave), titulo: mesEnPalabras(clave) };
   });
 }
 

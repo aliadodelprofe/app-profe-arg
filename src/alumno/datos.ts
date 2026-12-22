@@ -31,6 +31,7 @@ export type MiFicha = {
 
 export type MiClase = {
   id: string;
+  group_id: string;
   date: string;
   start_time: string | null;
   duration_min: number | null;
@@ -216,7 +217,7 @@ export async function misClases(ficha: MiFicha): Promise<MiClase[]> {
   const { data, error } = await supabase
     .from('sessions')
     .select(
-      'id, date, start_time, duration_min, title, recap, status, venue, address, ' +
+      'id, group_id, date, start_time, duration_min, title, recap, status, venue, address, ' +
       'grupo:groups(name, venue, address, online, meeting_url, ' +
       'disciplina:disciplines(name))',
     )
@@ -497,7 +498,7 @@ async function miProximaClase(ficha: MiFicha): Promise<MiClase | null> {
 
   const { data, error } = await supabase
     .from('sessions')
-    .select('id, date, start_time, duration_min, title, recap, status, venue, address, grupo:groups(name, venue, address, online, meeting_url)')
+    .select('id, group_id, date, start_time, duration_min, title, recap, status, venue, address, grupo:groups(name, venue, address, online, meeting_url)')
     .eq('tenant_id', ficha.tenant_id)
     .in('group_id', grupos)
     .eq('status', 'scheduled')

@@ -14,7 +14,7 @@ import {
   mesEnPalabras, finDelMes, inicioDelMes, mesSiguiente, duracionEnPalabras,
   fecha, diaLocal, diaYMes,
 } from './fechas';
-import { compararFormas, porClaseDentroDeLaCuota, clasesPorAnioDe } from './precios';
+import { ahorroConCuota, compararFormas, porClaseDentroDeLaCuota, clasesPorAnioDe } from './precios';
 import { idUnico } from './id';
 
 let fallos = 0;
@@ -166,6 +166,18 @@ console.log('\nEl orden de las clases de hoy');
   esperar('una sin hora no termina nunca',
     agendaDelDia([c('x', null)], 1439)[0].estado, 'primera');
   esperar('sin clases, nada', agendaDelDia([], 600).length, 0);
+}
+
+console.log('\nLo que ahorra el que paga la cuota');
+{
+  const g = { porClase: 10000, porMes: 32000, clasesAlAnio: 52, clasesDelMes: 4 };
+  const ver = (x: { delMes: number; clases: number; anual: number }) => `${x.delMes} ${x.clases} ${x.anual}`;
+  esperar('un mes de cuatro', ver(ahorroConCuota([g])), '8000 4 136000');
+  esperar('uno de cinco ahorra una clase mas', ver(ahorroConCuota([{ ...g, clasesDelMes: 5 }])), '18000 5 136000');
+  esperar('uno con feriados no resta', ahorroConCuota([{ ...g, clasesDelMes: 3 }]).delMes, 0);
+  esperar('dos grupos se suman', ver(ahorroConCuota([g, g])), '16000 8 272000');
+  esperar('si la cuota no conviene, nada', ver(ahorroConCuota([{ ...g, porMes: 50000 }])), '0 0 0');
+  esperar('sin precio por clase, nada', ver(ahorroConCuota([{ ...g, porClase: null }])), '0 0 0');
 }
 
 console.log('\nEl dia y el mes, con el año solo si no es este');

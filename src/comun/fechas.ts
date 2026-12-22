@@ -151,6 +151,11 @@ export function mesDeCorte(period: string, hoy: string): string {
   return a === Number(hoy.slice(0, 4)) ? NOMBRE_MES[m - 1] : `${NOMBRE_MES[m - 1]} ${a}`;
 }
 
+// 'nov', para abajo de una barra. Iba el número, y "07 08 09" hay que traducirlo.
+export function mesCorto(period: string): string {
+  return NOMBRE_MES[Number(period.slice(5, 7)) - 1].slice(0, 3);
+}
+
 // '15 de marzo', y el año sólo si no es este.
 export function diaYMes(iso: string, hoy: string): string {
   const [a, m, d] = iso.split('-').map(Number);

@@ -21,20 +21,23 @@
 // Un alumno que fue a todas y cuyo profe nunca tomó lista no tiene 0% de
 // presentismo: tiene un profe que no marca.
 // ============================================================================
-import type { MiClase, MiAsistencia } from '../datos';
+import type { MiArreglo, MiClase, MiAsistencia } from '../datos';
 import {
   Dato, Indicador, Barritas, Vacio, Aviso, Esqueleto,
 } from '../../comun/ui';
 import { Panel, PanelDeDisciplinas, Rotulo } from '../../comun/Tarjetas';
-import { diaYMes, mesDe, mesEnPalabras, fecha, hoyISO } from '../../comun/fechas';
+import { diaYMes, mesCorto, mesDe, mesEnPalabras, fecha, hoyISO, NOMBRE_MES, plata } from '../../comun/fechas';
+import { ahorroConCuota, clasesPorAnioDe } from '../../comun/precios';
 
 export default function MiProgreso({
   clases,
   asistencias,
+  arreglos,
   error,
 }: {
   clases: MiClase[] | null;
   asistencias: MiAsistencia[] | null;
+  arreglos: MiArreglo[];
   error: string | null;
 }) {
   if (error) return <Aviso>{error}</Aviso>;
@@ -88,6 +91,23 @@ export default function MiProgreso({
 
   const primera = [...presentes].sort((a, b) => (a.date < b.date ? -1 : 1))[0];
 
+  // Los grupos donde HOY paga la cuota, con las clases que este mes tiene la
+  // agenda. Desde que se anotó: las de antes no eran suyas.
+  const esteMes = mesDe(hoy);
+  const ahorro = ahorroConCuota(
+    arreglos
+      .filter((a) => a.grupo && a.billing_mode === 'per_period'
+        && (!a.start_date || a.start_date <= hoy) && (!a.end_date || a.end_date >= hoy))
+      .map((a) => ({
+        porClase: a.grupo!.price_per_session,
+        porMes: a.grupo!.price_per_period,
+        clasesAlAnio: clasesPorAnioDe(a.grupo!.horarios ?? []),
+        clasesDelMes: clases.filter((c) => c.group_id === a.grupo!.id
+          && c.status !== 'cancelled' && mesDe(c.date) === esteMes
+          && (!a.start_date || c.date >= a.start_date)).length,
+      })),
+  );
+
   if (dadas.length === 0) {
     return <Vacio>Todavía no tuviste ninguna clase acá.</Vacio>;
   }
@@ -111,7 +131,7 @@ export default function MiProgreso({
           datos={serie.map((x) => ({
             clave: x.mes,
             valor: x.cuantas,
-            etiqueta: x.mes.slice(5),
+            etiqueta: mesCorto(x.mes),
             titulo: `${mesEnPalabras(x.mes)}: ${x.cuantas} ${x.cuantas === 1 ? 'clase' : 'clases'}`,
           }))}
         />
@@ -141,6 +161,26 @@ export default function MiProgreso({
         <>
           <Rotulo>Lo que llevás hecho</Rotulo>
           <PanelDeDisciplinas filas={estilos} />
+        </>
+      )}
+
+      {/* Al final: esta pantalla es de lo que hizo, y la plata es lo segundo. Sin
+          cuota, o si no le conviene, no hay nada que decir. */}
+      {ahorro.anual > 0 && (
+        <>
+          <Rotulo>Lo que ahorrás con la cuota</Rotulo>
+          <div className={ahorro.delMes > 0 ? 'grid grid-cols-2 gap-3' : 'grid'}>
+            {ahorro.delMes > 0 && (
+              <Indicador
+                valor={plata(ahorro.delMes)}
+                al={`en ${NOMBRE_MES[Number(esteMes.slice(5)) - 1]}, que tiene ${ahorro.clases} ${ahorro.clases === 1 ? 'clase' : 'clases'}`}
+              />
+            )}
+            <Indicador valor={plata(ahorro.anual)} al="en un año" />
+          </div>
+          <p className="mt-3 text-sm leading-snug text-tenue">
+            Comparado con pagar clase por clase, viniendo a todas.
+          </p>
         </>
       )}
     </>

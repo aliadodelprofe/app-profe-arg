@@ -1294,7 +1294,7 @@ export async function editarFicha(alumnoId: string, datos: DatosFicha): Promise<
 // cercano que tenemos.
 //
 // El filtro contra la base va igual por `confirmed_at`, que es el campo que
-// siempre existe: se traen los últimos meses y el mes efectivo se calcula acá.
+// siempre existe: se traen todos y el mes efectivo se calcula acá.
 // ---------------------------------------------------------------------------
 export type Cobro = {
   id: string;
@@ -1307,30 +1307,42 @@ export type Cobro = {
   comprobante_borrado: boolean;   // se borró por antigüedad, no es que no lo mandó
 };
 
-// Trece meses: el año para mirar hacia atrás, más el mes en curso para comparar.
-const MESES_DE_HISTORIA = 13;
+// TODOS, Y DE A MIL.
+//
+// Traía trece meses. Alcanzaba con un filtro de mes, pero con uno de año el 2026
+// mirado desde fines de 2027 salía por la mitad, y nada lo avisaba. Y Supabase
+// corta cada respuesta en mil filas, también sin avisar: por eso se piden páginas
+// hasta que una venga incompleta. El `id` desempata para que un pago no quede
+// repetido o salteado entre dos páginas.
+const POR_PAGINA = 1000;
 
-export async function traerCobros(espacioId: string): Promise<Cobro[]> {
-  const desde = new Date();
-  desde.setUTCMonth(desde.getUTCMonth() - MESES_DE_HISTORIA);
-
-  const [respuesta, alumnos] = await Promise.all([
-    supabase
+async function pagosConfirmados(espacioId: string): Promise<Record<string, unknown>[]> {
+  const todos: Record<string, unknown>[] = [];
+  for (;;) {
+    const { data, error } = await supabase
       .from('payments')
       .select('id, student_id, amount, paid_on, confirmed_at, note, receipt_deleted_at')
       .eq('tenant_id', espacioId)
       .eq('status', 'confirmed')
-      .gte('confirmed_at', desde.toISOString())
-      .order('confirmed_at', { ascending: false }),
+      .order('confirmed_at', { ascending: false })
+      .order('id')
+      .range(todos.length, todos.length + POR_PAGINA - 1);
+    if (error) throw new Error(error.message);
+    todos.push(...((data ?? []) as Record<string, unknown>[]));
+    if ((data ?? []).length < POR_PAGINA) return todos;
+  }
+}
+
+export async function traerCobros(espacioId: string): Promise<Cobro[]> {
+  const [pagos, alumnos] = await Promise.all([
+    pagosConfirmados(espacioId),
     traerAlumnos(espacioId),
   ]);
-  if (respuesta.error) throw new Error(respuesta.error.message);
 
   const nombre = new Map(alumnos.map((a) => [a.id, a.full_name]));
   const foto = new Map(alumnos.map((a) => [a.id, a.avatar_url]));
 
-  return (respuesta.data ?? []).map((p) => {
-    const r = p as Record<string, unknown>;
+  return pagos.map((r) => {
     return {
       id: String(r.id),
       student_id: String(r.student_id),
@@ -1709,4 +1721,30 @@ export async function traerPresentismoPorGrupo(
       computadas: num(r.computadas),
     };
   });
+}
+
+// En qué semana del mes vienen más. Sale de la vista de la 0047.
+export type PresentismoDeSemana = {
+  mes: string;
+  semana: 1 | 2 | 3 | 4;       // del 1 al 7, 8 al 14, 15 al 21, 22 a fin de mes
+  presentes: number;
+  computadas: number;
+};
+
+export async function traerPresentismoPorSemana(
+  espacioId: string,
+): Promise<PresentismoDeSemana[]> {
+  const { data, error } = await supabase
+    .from('tenant_week_attendance')
+    .select('mes, semana, presentes, computadas')
+    .eq('tenant_id', espacioId);
+  if (error) throw new Error(error.message);
+
+  const filas = (data ?? []) as unknown as Record<string, unknown>[];
+  return filas.map((r) => ({
+    mes: String(r.mes),
+    semana: num(r.semana) as PresentismoDeSemana['semana'],
+    presentes: num(r.presentes),
+    computadas: num(r.computadas),
+  }));
 }

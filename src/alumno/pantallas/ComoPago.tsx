@@ -211,9 +211,11 @@ function Arreglo({
       {/* EL AHORRO, Y NADA MÁS. Los dos precios ya están arriba en grande; acá los
           repetía en un párrafo y la plata que se ahorra quedaba al final, o ni
           estaba. Va por año porque es el número exacto: un mes puede tener cuatro
-          clases o cinco, así que el de por mes es un promedio y se dice "unos". */}
+          clases o cinco, así que el de por mes es un promedio y se dice "unos".
+
+          Más chico que los dos precios: primero está lo que se paga. */}
       {comparacion?.conviene && (
-        <div className="rounded-2xl bg-fondo p-5">
+        <div className="rounded-2xl bg-fondo p-4">
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm font-semibold text-tinta">
               {modoQueViene === 'per_period'
@@ -226,9 +228,9 @@ function Arreglo({
               </span>
             )}
           </div>
-          <p className="plata mt-2 text-4xl font-bold leading-none tracking-[-0.035em] text-acento">
+          <p className="plata mt-1.5 text-xl font-bold leading-none tracking-[-0.025em] text-acento">
             {plata(comparacion.ahorroAnual)}{' '}
-            <span className="text-base font-normal tracking-normal text-tenue">al año</span>
+            <span className="text-sm font-normal tracking-normal text-tenue">al año</span>
           </p>
           <p className="mt-2 text-sm leading-snug text-tenue">
             Son unos {plata(comparacion.ahorroAnual / 12)} por mes, viniendo a todas las clases.

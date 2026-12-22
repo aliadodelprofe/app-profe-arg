@@ -28,17 +28,20 @@
 import { useState } from 'react';
 import type { Espacio, ResumenDelMes } from '../datos';
 import {
-  traerResumen, traerPresentismoPorGrupo, traerCobros, traerGrupos,
+  traerResumen, traerPresentismoPorGrupo, traerPresentismoPorSemana, traerCobros, traerGrupos,
   plata, mesDe, mesEnPalabras, hoyISO, NOMBRE_MES,
 } from '../datos';
+import { mesCorto } from '../../comun/fechas';
 import {
   Marco, Dato, Indicador, Medidor, Barritas,
   Aviso, Esqueleto, useCarga,
 } from '../../comun/ui';
-import { ElegirPeriodo, Panel, Rotulo } from '../../comun/Tarjetas';
+import { ElegirPeriodo, Panel, Rotulo, SemanasDelMes } from '../../comun/Tarjetas';
 import PortadaDelEspacio from './PortadaDelEspacio';
 
-// 'todos' es un período como cualquier otro para el resto de la pantalla.
+// UN PERÍODO ES UN TEXTO: '2026-11' es un mes, '2026' un año entero y 'todos',
+// todo. Un mes está en el período si empieza con él, y con eso filtra la pantalla
+// completa: no hay tres formas de preguntar lo mismo.
 const TODOS = 'todos';
 
 export default function Resumen({
@@ -53,24 +56,39 @@ export default function Resumen({
   const cobros = useCarga(() => traerCobros(espacio.id), [espacio.id]);
   const grupos = useCarga(() => traerGrupos(espacio.id), [espacio.id]);
 
-  const [mes, setMes] = useState<string>(mesDe(hoyISO()));
-  const todos = mes === TODOS;
+  // Va aparte de las otras: si falla, se pierde ese panel y no la pantalla.
+  const porSemana = useCarga(() => traerPresentismoPorSemana(espacio.id), [espacio.id]);
+
+  const esteMes = mesDe(hoyISO());
+  const [periodo, setPeriodo] = useState<string>(esteMes);
+  const todos = periodo === TODOS;
+  const unMes = periodo.length === 7;
+  const anio = todos ? TODOS : periodo.slice(0, 4);
+  const enPeriodo = (m: string) => todos || m.startsWith(periodo);
 
   const error = resumen.error ?? porGrupo.error ?? cobros.error ?? grupos.error;
   const cargando = !resumen.datos || !cobros.datos || !grupos.datos || !porGrupo.datos;
 
+  // Hasta este mes. La base ya tiene filas del que viene —las clases se crean con
+  // anticipación— y sin el corte, a fines de diciembre aparecía el año siguiente
+  // y lo que todavía no venció se contaba como sin cobrar.
   const meses = [...new Set([
-    mesDe(hoyISO()),
+    esteMes,
     ...(resumen.datos ?? []).map((r) => r.mes),
     ...(cobros.datos ?? []).map((c) => mesDe(c.fecha)),
-  ])].sort().reverse();
+  ])].filter((m) => m <= esteMes).sort().reverse();
 
-  const anios = [...new Set(meses.map((m) => m.slice(0, 4)))].sort().reverse();
+  const anios = [...new Set(meses.map((m) => m.slice(0, 4)))];
+
+  // El mismo mes en el otro año, si existe: es la comparación que se busca al
+  // cambiar de año. Si no, el año entero.
+  function elegirAnio(a: string) {
+    const mismoMes = `${a}-${periodo.slice(5)}`;
+    setPeriodo(unMes && meses.includes(mismoMes) ? mismoMes : a);
+  }
 
   // El agregado del período elegido. Casi todo se suma; `activos` no.
-  const filas = todos
-    ? (resumen.datos ?? [])
-    : (resumen.datos ?? []).filter((r) => r.mes === mes);
+  const filas = (resumen.datos ?? []).filter((r) => r.mes <= esteMes && enPeriodo(r.mes));
   const hay = filas.length > 0;
   const sumar = (f: (r: ResumenDelMes) => number) => filas.reduce((s, r) => s + f(r), 0);
 
@@ -96,16 +114,18 @@ export default function Resumen({
 
   // Lo cobrado NO sale de la vista: sale de la misma fuente que usa Cobros,
   // para que los dos números sean el mismo número.
-  const cobradoDe = (m: string) =>
-    (cobros.datos ?? []).filter((c) => mesDe(c.fecha) === m).reduce((s, c) => s + c.amount, 0);
+  const cobradoDe = (p: string) =>
+    (cobros.datos ?? [])
+      .filter((c) => p === TODOS || mesDe(c.fecha).startsWith(p))
+      .reduce((s, c) => s + c.amount, 0);
 
-  const cobrado = todos
-    ? (cobros.datos ?? []).reduce((s, c) => s + c.amount, 0)
-    : cobradoDe(mes);
+  const cobrado = cobradoDe(periodo);
 
-  const anterior = todos ? null : mesAnterior(mes);
+  // Sólo un mes contra el anterior. Un año por la mitad contra uno entero siempre
+  // daría que viene peor.
+  const anterior = unMes ? mesAnterior(periodo) : null;
   const cobradoAnterior = anterior ? cobradoDe(anterior) : 0;
-  const hayConQueComparar = !todos && cobradoAnterior > 0;
+  const hayConQueComparar = cobradoAnterior > 0;
   const diferencia = cobrado - cobradoAnterior;
   const porcentaje = hayConQueComparar
     ? Math.round((diferencia / cobradoAnterior) * 100)
@@ -122,10 +142,17 @@ export default function Resumen({
   // que es justo lo que no pasó.
   const magnitud = Math.abs(porcentaje) === 0 ? '<1%' : `${Math.abs(porcentaje)}%`;
 
-  // La serie: los seis meses hasta el elegido, o los últimos doce si se están
-  // mirando todos. Del más viejo al más nuevo, que es como se lee el tiempo.
-  const serie = (todos ? ultimos(meses[0] ?? mesDe(hoyISO()), 12) : ultimos(mes, 6))
-    .map((m) => ({ mes: m, total: cobradoDe(m) }));
+  // LAS BARRAS SON LAS DEL AÑO, SE ELIJA EL MES QUE SE ELIJA. Eran las seis que
+  // terminaban en el elegido: al tocar noviembre desaparecía diciembre, y no había
+  // con qué compararlo ni cómo volver. Ahora filtrar sólo cambia cuál está
+  // encendida. Mirando todos los años, hay una barra por año.
+  const serie = (todos ? [...anios].reverse() : mesesDe(anio).filter((m) => m <= esteMes))
+    .map((p) => ({
+      clave: p,
+      valor: cobradoDe(p),
+      etiqueta: todos ? p : mesCorto(p),
+      titulo: `${todos ? p : mesEnPalabras(p)}: ${plata(cobradoDe(p))}`,
+    }));
 
   const tasa = vencio > 0 ? Math.round((cubierto / vencio) * 100) : null;
 
@@ -135,7 +162,7 @@ export default function Resumen({
   const nombreDeGrupo = new Map((grupos.datos ?? []).map((g) => [g.id, g.name]));
   const acumulado = new Map<string, { presentes: number; computadas: number }>();
   for (const g of porGrupo.datos ?? []) {
-    if (!todos && g.mes !== mes) continue;
+    if (!enPeriodo(g.mes)) continue;
     const previo = acumulado.get(g.grupoId) ?? { presentes: 0, computadas: 0 };
     acumulado.set(g.grupoId, {
       presentes: previo.presentes + g.presentes,
@@ -153,7 +180,13 @@ export default function Resumen({
     }))
     .sort((a, b) => a.porcentaje - b.porcentaje);
 
-  const enPalabras = todos ? 'todos los períodos' : mesEnPalabras(mes);
+  const semanas = ([1, 2, 3, 4] as const).map((n) => {
+    const suyas = (porSemana.datos ?? []).filter((x) => x.semana === n && enPeriodo(x.mes));
+    const total = suyas.reduce((s, x) => s + x.computadas, 0);
+    return total === 0 ? null : Math.round((suyas.reduce((s, x) => s + x.presentes, 0) / total) * 100);
+  });
+
+  const enPalabras = todos ? 'todos los años' : unMes ? mesEnPalabras(periodo) : periodo;
 
   return (
     <Marco
@@ -167,26 +200,29 @@ export default function Resumen({
 
       {!error && !cargando && (
         <>
-          {/* EL AÑO NO SE REPITE EN CADA RENGLÓN.
-              Una lista de "noviembre 2026 · diciembre 2026 · enero 2027" hace
-              leer el año doce veces para encontrar el único lugar donde
-              cambia. Agrupados, el año se dice una vez y es el título del
-              grupo, que es justo lo que es. */}
-          <ElegirPeriodo valor={mes} alElegir={setMes}>
-            <option value={TODOS}>Todos los períodos</option>
-            {anios.length > 1
-              ? anios.map((a) => (
-                  <optgroup key={a} label={a}>
-                    {meses.filter((m) => m.startsWith(a)).map((m) => (
-                      <option key={m} value={m}>
-                        {NOMBRE_MES[Number(m.slice(5, 7)) - 1]}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))
-              : meses.map((m) => (
-                  <option key={m} value={m}>{mesEnPalabras(m)}</option>
+          <ElegirPeriodo
+            valor={periodo}
+            alElegir={setPeriodo}
+            anio={{
+              valor: anio,
+              alElegir: elegirAnio,
+              children: (
+                <>
+                  {anios.map((a) => <option key={a} value={a}>{a}</option>)}
+                  {/* Con un año solo, "todos" sería el mismo. */}
+                  {anios.length > 1 && <option value={TODOS}>Todos los años</option>}
+                </>
+              ),
+            }}
+          >
+            {todos ? null : (
+              <>
+                <option value={anio}>Todo el año</option>
+                {meses.filter((m) => m.startsWith(anio)).map((m) => (
+                  <option key={m} value={m}>{NOMBRE_MES[Number(m.slice(5, 7)) - 1]}</option>
                 ))}
+              </>
+            )}
           </ElegirPeriodo>
 
           <Panel>
@@ -203,14 +239,10 @@ export default function Resumen({
             </Dato>
 
             <Barritas
-              datos={serie.map((x) => ({
-                clave: x.mes,
-                valor: x.total,
-                etiqueta: x.mes.slice(5),
-                titulo: `${mesEnPalabras(x.mes)}: ${plata(x.total)}`,
-              }))}
-              elegida={todos ? undefined : mes}
-              alElegir={setMes}
+              datos={serie}
+              elegida={unMes ? periodo : undefined}
+              // Tocar la encendida la apaga: vuelve al año entero.
+              alElegir={(p) => setPeriodo(p === periodo ? anio : p)}
             />
           </Panel>
 
@@ -225,11 +257,18 @@ export default function Resumen({
               </p>
             ) : (
               <>
-                <p className="plata text-4xl font-bold leading-none tracking-[-0.035em] text-tinta">{tasa}%</p>
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="plata text-4xl font-bold leading-none tracking-[-0.035em] text-tinta">{tasa}%</p>
+                  <p className="plata text-sm font-medium text-tenue">
+                    {vencio > cubierto ? `faltan ${plata(vencio - cubierto)}` : 'todo cobrado'}
+                  </p>
+                </div>
                 <div className="mt-2">
                   <Medidor
-                    titulo={`${plata(cubierto)} de ${plata(vencio)}`}
-                    derecha={vencio > cubierto ? `faltan ${plata(vencio - cubierto)}` : 'todo cobrado'}
+                    // Uno de cada lado: juntos, con los millones de un año entero
+                    // no entraban en el celular y se cortaba el segundo.
+                    titulo={`${plata(cubierto)} cobrados`}
+                    derecha={`de ${plata(vencio)}`}
                     porcentaje={tasa}
                   />
                 </div>
@@ -261,13 +300,12 @@ export default function Resumen({
             />
             <Indicador
               valor={activos}
-              al={todos
-                ? (activos === 1 ? 'alumno activo hoy' : 'alumnos activos hoy')
-                : (activos === 1 ? 'alumno activo' : 'alumnos activos')}
+              al={(activos === 1 ? 'alumno activo' : 'alumnos activos')
+                + (unMes ? '' : enPeriodo(esteMes) ? ' hoy' : ' al terminar el año')}
             />
             <Indicador
               valor={`+${altas} / −${bajas}`}
-              al={todos ? 'altas y bajas en total' : 'altas y bajas del mes'}
+              al={todos ? 'altas y bajas en total' : `altas y bajas del ${unMes ? 'mes' : 'año'}`}
             />
           </div>
 
@@ -277,6 +315,28 @@ export default function Resumen({
               {clasesCanceladas === 1 ? 'clase cancelada' : 'clases canceladas'}.
             </p>
           )}
+
+          {/* ------------------------------------- en qué semana vienen más */}
+          <Rotulo>En qué momento del mes vienen</Rotulo>
+          <Panel>
+            {porSemana.error ? (
+              <p className="text-tenue">No pudimos traer este dato. El resto del resumen está bien.</p>
+            ) : !porSemana.datos ? (
+              <p className="text-tenue">Calculando…</p>
+            ) : semanas.filter((p) => p !== null).length < 2 ? (
+              <p className="text-tenue">
+                Hace falta asistencia tomada en al menos dos semanas para poder comparar.
+              </p>
+            ) : (
+              <>
+                <SemanasDelMes porcentajes={semanas} />
+                <p className="mt-4 text-sm leading-snug text-tenue">
+                  De los que tenían clase esos días, cuántos fueron.
+                  {unMes && ' Es un mes solo: elegí "Todo el año" para ver si se repite.'}
+                </p>
+              </>
+            )}
+          </Panel>
 
           {/* ------------------------------------- presentismo grupo a grupo */}
           <Rotulo>Presentismo por grupo</Rotulo>
@@ -322,9 +382,7 @@ function mesAnterior(mes: string): string {
   return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, '0')}`;
 }
 
-// Los N meses que terminan en el dado, del más viejo al más nuevo.
-function ultimos(mes: string, n: number): string[] {
-  const salida = [mes];
-  for (let i = 0; i < n - 1; i++) salida.unshift(mesAnterior(salida[0]));
-  return salida;
+// Los doce meses de un año, en orden.
+function mesesDe(anio: string): string[] {
+  return NOMBRE_MES.map((_, i) => `${anio}-${String(i + 1).padStart(2, '0')}`);
 }
