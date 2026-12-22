@@ -27,11 +27,12 @@ import {
   EnEspera, Etiqueta, Fila, Indicador, Lista, Medidor, Segmentos,
 } from '../comun/ui';
 import {
-  Avance, claseEnlace, FilaAsistencia, IconoComprobante, Panel, PanelDeLista, PanelDeMes, Rotulo,
+  Avance, claseEnlace, FilaAsistencia, IconoComprobante, Panel, PanelDeDisciplinas,
+  PanelDeLista, PanelDeMes, Rotulo,
   TarjetaGrupo, TarjetaPago, TarjetaPlata,
 } from '../comun/Tarjetas';
 import {
-  fecha, hoyISO, mesDe, mesDeCorte, mesEnPalabras, NOMBRE_MES, plata, porMes, sumarDias,
+  diaYMes, fecha, hoyISO, mesDe, mesDeCorte, mesEnPalabras, NOMBRE_MES, plata, porMes, sumarDias,
 } from '../comun/fechas';
 
 const DEL_PROFE = 'Yoga con Vale';
@@ -366,22 +367,26 @@ export function PantallaTransferir() {
 }
 
 export function PantallaProgreso() {
+  const serie = seisMeses([5, 6, 4, 6, 7, 6]);
+  const desde = `desde ${mesEnPalabras(serie[0].clave)}`;
   return (
     <Telefono escuela={DEL_ALUMNO}>
       <Panel>
         <Dato valor="34" al="clases tomadas" />
-        <Barritas datos={seisMeses([5, 6, 4, 6, 7, 6])} />
+        <Barritas datos={serie} />
       </Panel>
       <Rotulo>Cómo venís</Rotulo>
       <div className="grid grid-cols-2 gap-2.5">
         <Indicador valor="89%" al="de las clases que te tocaron" />
         <Indicador valor={38} al="clases hubo en total" />
       </div>
-      <Rotulo>Qué venís haciendo</Rotulo>
-      <Panel>
-        <Medidor titulo="Guitarra" derecha="26 clases" porcentaje={100} />
-        <Medidor titulo="Canto" derecha="8 clases" porcentaje={31} />
-      </Panel>
+      <Rotulo>Lo que llevás hecho</Rotulo>
+      <PanelDeDisciplinas
+        filas={[
+          { nombre: 'Guitarra', cuantas: 26, cuando: `${desde} · la última, el ${diaYMes(dia(-5), hoy)}` },
+          { nombre: 'Canto', cuantas: 8, cuando: `${desde} · la última, el ${diaYMes(dia(-6), hoy)}` },
+        ]}
+      />
     </Telefono>
   );
 }

@@ -18,7 +18,7 @@ import type {
 } from '../datos';
 import type { Pestana } from '../../comun/ui';
 import { fecha, diaLocal, plata, hoyISO, linkMapaDe, mesDeCorte, porMes } from '../formato';
-import { agendaDelDia, diaSemana, duracionEnPalabras, NOMBRE_MES } from '../../comun/fechas';
+import { agendaDelDia, diaSemana, diaYMes, duracionEnPalabras, NOMBRE_MES } from '../../comun/fechas';
 import {
   Marco, Aviso, Vacio, Destacada, AgendaDeHoy, useCarga, Campo, Texto, Boton, BotonSecundario,
   Navegacion, IconoClases, IconoCobros, IconoResumen, Hoja, Esqueleto, Avatar, Portada,
@@ -947,12 +947,6 @@ function diaLargo(iso: string): string {
   const [, m, d] = iso.split('-').map(Number);
   const dia = diaSemana(iso);
   return `${dia[0].toUpperCase()}${dia.slice(1)} ${d} de ${NOMBRE_MES[m - 1]}`;
-}
-
-// '15 de marzo', y el año sólo si no es este.
-function diaYMes(iso: string, hoy: string): string {
-  const [a, m, d] = iso.split('-').map(Number);
-  return `${d} de ${NOMBRE_MES[m - 1]}` + (a === Number(hoy.slice(0, 4)) ? '' : ` de ${a}`);
 }
 
 // ----------------------------------------------------------------------------

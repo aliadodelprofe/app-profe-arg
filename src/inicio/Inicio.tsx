@@ -309,7 +309,7 @@ export default function Inicio() {
 
       {/* ---------------------------------------------- 1. EL ENCABEZADO */}
       <section className="relative overflow-hidden bg-acento">
-        <Mosaico className="text-sobre-acento/[0.14]" />
+        <Mosaico enCinta className="text-sobre-acento/[0.14]" />
 
         <div className="relative mx-auto w-full max-w-6xl px-5 pt-7 lg:pb-[8vw]">
           <div className="flex items-center justify-between gap-4">

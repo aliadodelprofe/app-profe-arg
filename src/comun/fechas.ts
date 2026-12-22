@@ -151,6 +151,12 @@ export function mesDeCorte(period: string, hoy: string): string {
   return a === Number(hoy.slice(0, 4)) ? NOMBRE_MES[m - 1] : `${NOMBRE_MES[m - 1]} ${a}`;
 }
 
+// '15 de marzo', y el año sólo si no es este.
+export function diaYMes(iso: string, hoy: string): string {
+  const [a, m, d] = iso.split('-').map(Number);
+  return `${d} de ${NOMBRE_MES[m - 1]}` + (a === Number(hoy.slice(0, 4)) ? '' : ` de ${a}`);
+}
+
 // Parte una lista YA ORDENADA en tramos por mes, respetando ese orden. No
 // ordena ni agrupa por su cuenta: si la lista viene de la más nueva a la más
 // vieja, los tramos salen igual. Agrupar y reordenar al mismo tiempo es cómo

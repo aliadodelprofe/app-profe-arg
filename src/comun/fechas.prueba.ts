@@ -12,7 +12,7 @@ import {
   agendaDelDia,
   sumarDias, diaSemana, mesDe, fechasSemanales,
   mesEnPalabras, finDelMes, inicioDelMes, mesSiguiente, duracionEnPalabras,
-  fecha, diaLocal,
+  fecha, diaLocal, diaYMes,
 } from './fechas';
 import { compararFormas, porClaseDentroDeLaCuota, clasesPorAnioDe } from './precios';
 import { idUnico } from './id';
@@ -167,6 +167,10 @@ console.log('\nEl orden de las clases de hoy');
     agendaDelDia([c('x', null)], 1439)[0].estado, 'primera');
   esperar('sin clases, nada', agendaDelDia([], 600).length, 0);
 }
+
+console.log('\nEl dia y el mes, con el año solo si no es este');
+esperar('este año', diaYMes('2026-03-15', '2026-12-22'), '15 de marzo');
+esperar('otro año', diaYMes('2025-10-03', '2026-12-22'), '3 de octubre de 2025');
 
 console.log('\nEl nombre unico de los archivos que se suben');
 // Lo que se verifica no es el azar —eso lo pone el navegador— sino que el

@@ -23,10 +23,10 @@
 // ============================================================================
 import type { MiClase, MiAsistencia } from '../datos';
 import {
-  Dato, Indicador, Medidor, Barritas, Vacio, Aviso, Esqueleto,
+  Dato, Indicador, Barritas, Vacio, Aviso, Esqueleto,
 } from '../../comun/ui';
-import { Panel, Rotulo } from '../../comun/Tarjetas';
-import { mesDe, mesEnPalabras, fecha, hoyISO } from '../../comun/fechas';
+import { Panel, PanelDeDisciplinas, Rotulo } from '../../comun/Tarjetas';
+import { diaYMes, mesDe, mesEnPalabras, fecha, hoyISO } from '../../comun/fechas';
 
 export default function MiProgreso({
   clases,
@@ -59,15 +59,26 @@ export default function MiProgreso({
 
   // Por estilo, contando las clases a las que FUE. Es la pregunta "¿cuánta
   // bachata llevo?", no "¿cuántas clases hubo?".
-  const porEstilo = new Map<string, number>();
+  const porEstilo = new Map<string, string[]>();
   for (const c of presentes) {
     const nombre = c.grupo?.disciplina?.name ?? 'Sin disciplina';
-    porEstilo.set(nombre, (porEstilo.get(nombre) ?? 0) + 1);
+    porEstilo.set(nombre, [...(porEstilo.get(nombre) ?? []), c.date]);
   }
+  // Desde cuándo y cuándo fue la última: es lo que cuenta un recorrido, y un
+  // número solo no lo dice.
   const estilos = [...porEstilo.entries()]
-    .map(([nombre, cuantas]) => ({ nombre, cuantas }))
-    .sort((a, b) => b.cuantas - a.cuantas);
-  const masGrande = Math.max(...estilos.map((e) => e.cuantas), 1);
+    .map(([nombre, fechas]) => {
+      const orden = [...fechas].sort();
+      const ultima = diaYMes(orden[orden.length - 1], hoy);
+      return {
+        nombre,
+        cuantas: fechas.length,
+        cuando: fechas.length === 1
+          ? `el ${ultima}`
+          : `desde ${mesEnPalabras(mesDe(orden[0]))} · la última, el ${ultima}`,
+      };
+    })
+    .sort((x, y) => y.cuantas - x.cuantas);
 
   // Los últimos seis meses, del más viejo al más nuevo.
   const serie = ultimos(mesDe(hoy), 6).map((m) => ({
@@ -128,17 +139,8 @@ export default function MiProgreso({
 
       {estilos.length > 0 && (
         <>
-          <Rotulo>Qué venís haciendo</Rotulo>
-          <Panel>
-            {estilos.map((e) => (
-              <Medidor
-                key={e.nombre}
-                titulo={e.nombre}
-                derecha={`${e.cuantas} ${e.cuantas === 1 ? 'clase' : 'clases'}`}
-                porcentaje={(e.cuantas / masGrande) * 100}
-              />
-            ))}
-          </Panel>
+          <Rotulo>Lo que llevás hecho</Rotulo>
+          <PanelDeDisciplinas filas={estilos} />
         </>
       )}
     </>

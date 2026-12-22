@@ -11,7 +11,7 @@
 // portada de entrada, y lo que se muestra ahí es exactamente lo de adentro.
 // ============================================================================
 import type { ReactNode } from 'react';
-import { Avatar, Hojita, Lista, Selector } from './ui';
+import { Avatar, Hojita, Lista, Medidor, Selector } from './ui';
 
 const claseTarjeta = 'rounded-2xl bg-panel shadow-apoyo';
 
@@ -169,6 +169,57 @@ export function PanelDeMes({
       </Rotulo>
       <Lista enPanel>{children}</Lista>
     </section>
+  );
+}
+
+// ----------------------------------------------------------------------------
+// CUÁNTO LLEVA DE CADA DISCIPLINA
+//
+// LA BARRA ES UNA PARTE DEL TOTAL, Y LO DICE. Antes medía contra la disciplina
+// más tomada, sin aclararlo: se leía como un avance hacia una meta que nadie puso,
+// y con una sola estaba siempre llena. Ahora arriba dice qué se reparte y al lado
+// va el porcentaje. Con una sola no hay nada que repartir, así que no hay barra.
+// ----------------------------------------------------------------------------
+export function PanelDeDisciplinas({
+  filas,
+}: {
+  filas: { nombre: string; cuantas: number; cuando: string }[];
+}) {
+  const total = filas.reduce((s, f) => s + f.cuantas, 0);
+  const varias = filas.length > 1;
+  const clases = (n: number) => `${n} ${n === 1 ? 'clase' : 'clases'}`;
+  return (
+    <Panel>
+      {varias && (
+        <p className="mb-2 text-sm leading-snug text-tenue">
+          Así se reparten las {clases(total)} que tomaste.
+        </p>
+      )}
+      <div className="divide-y divide-linea">
+        {filas.map((f) => {
+          const parte = (f.cuantas / total) * 100;
+          return (
+            <div key={f.nombre} className="py-3 first:pt-0 last:pb-0">
+              {varias ? (
+                <Medidor
+                  titulo={f.nombre}
+                  derecha={`${clases(f.cuantas)} · ${Math.round(parte)}%`}
+                  porcentaje={parte}
+                />
+              ) : (
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="min-w-0 text-lg font-bold leading-tight tracking-[-0.02em] text-tinta">
+                    {f.nombre}
+                  </span>
+                  <span className="plata shrink-0 font-semibold text-tinta">{clases(f.cuantas)}</span>
+                </div>
+              )}
+              <p className={'text-sm leading-snug text-tenue ' + (varias ? '' : 'mt-1')}>{f.cuando}</p>
+            </div>
+          );
+        })}
+      </div>
+    </Panel>
   );
 }
 
