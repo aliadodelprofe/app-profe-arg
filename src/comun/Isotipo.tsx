@@ -49,15 +49,21 @@ export function Isotipo({ className }: { className?: string }) {
 // degradé es una máscara sobre todo el paño y no una opacidad por letra: así
 // el dibujo se carga una sola vez, sean cien letras o mil.
 // ----------------------------------------------------------------------------
-const PASO = 64;
+// LOS TRES NÚMEROS PARA AJUSTARLO, en píxeles: el alto de cada letra y cada
+// cuánto se repite, a lo ancho y a lo alto. Son dos pasos distintos porque la á
+// es más alta que ancha: con el mismo para los dos lados quedaba apretada de
+// arriba abajo y con aire de sobra a los costados. Las filas van intercaladas,
+// así que la separación real es la mitad de cada paso.
+const LETRA = 42;
+const PASO_X = 66;
+const PASO_Y = 88;
 const DEGRADE = 'linear-gradient(to bottom right, rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.3) 50%, #000)';
 
 export function Mosaico({ className = '' }: { className?: string }) {
   const id = 'mosaico-' + useId().replace(/[^a-zA-Z0-9]/g, '');
-  const medio = PASO / 2;
-  const escala = medio / 7287.98;
+  // La letra mide 4373 de alto en el archivo de Astrid, con el centro en 3307.
   const letra = (x: number, y: number) =>
-    `translate(${x} ${y}) scale(${escala}) translate(336.7 336.7)`;
+    `translate(${x} ${y}) scale(${LETRA / 4373}) translate(-3307 -3307)`;
   return (
     <svg
       aria-hidden="true"
@@ -65,9 +71,9 @@ export function Mosaico({ className = '' }: { className?: string }) {
       style={{ maskImage: DEGRADE, WebkitMaskImage: DEGRADE }}
     >
       <defs>
-        <pattern id={id} width={PASO} height={PASO} patternUnits="userSpaceOnUse">
-          <path d={TRAZADO} fill="currentColor" transform={letra(0, 0)} />
-          <path d={TRAZADO} fill="currentColor" transform={letra(medio, medio)} />
+        <pattern id={id} width={PASO_X} height={PASO_Y} patternUnits="userSpaceOnUse">
+          <path d={TRAZADO} fill="currentColor" transform={letra(PASO_X / 4, PASO_Y / 4)} />
+          <path d={TRAZADO} fill="currentColor" transform={letra(PASO_X * 0.75, PASO_Y * 0.75)} />
         </pattern>
       </defs>
       <rect width="100%" height="100%" fill={`url(#${id})`} />

@@ -282,7 +282,7 @@ function Accesos({ centrados = false }: { centrados?: boolean }) {
       <button
         type="button"
         onClick={() => ir('/alumno')}
-        className={base + 'border-2 border-sobre-acento/50 text-sobre-acento hover:bg-sobre-acento/10'}
+        className={base + 'border-2 border-sobre-acento/60 bg-acento text-sobre-acento hover:border-sobre-acento'}
       >
         Tomo clases
       </button>
@@ -343,7 +343,7 @@ export default function Inicio() {
                 </div>
               </Aparece>
               <Aparece demora={360}>
-                <p className="mt-8 text-sobre-acento/75">
+                <p className="mt-8 text-sobre-acento/90">
                   Yoga, guitarra, karate, canto, cerámica, inglés. Lo que sea que enseñes.
                 </p>
               </Aparece>
@@ -464,9 +464,15 @@ export default function Inicio() {
           </Aparece>
 
           {/* El logotipo y no el nombre escrito: es lo último que se ve. */}
-          <div className="mt-20 flex flex-col items-center gap-2.5">
-            <Logotipo className="h-6 w-auto text-sobre-acento" />
-            <p className="text-sm text-sobre-acento/90">hecho en Buenos Aires</p>
+          <div className="relative mt-20 flex flex-col items-center gap-2.5">
+            {/* Un respiro en el mosaico: el logotipo termina en una á, y con
+                otras iguales pasándole por detrás se perdía entre ellas. */}
+            <div
+              aria-hidden="true"
+              className="absolute -inset-y-10 left-1/2 w-80 -translate-x-1/2 bg-[radial-gradient(closest-side,var(--color-acento)_55%,transparent)]"
+            />
+            <Logotipo className="relative h-6 w-auto text-sobre-acento" />
+            <p className="relative text-sm text-sobre-acento/90">hecho en Buenos Aires</p>
           </div>
         </div>
       </section>
