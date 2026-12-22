@@ -307,7 +307,7 @@ export default function Inicio() {
 
       {/* ---------------------------------------------- 1. EL ENCABEZADO */}
       <section className="relative overflow-hidden bg-acento">
-        <Mosaico className="text-sobre-acento/30" />
+        <Mosaico className="text-sobre-acento/[0.14]" />
 
         <div className="relative mx-auto w-full max-w-6xl px-5 pt-7">
           <div className="flex items-center justify-between gap-4">
@@ -448,7 +448,7 @@ export default function Inicio() {
             papel no se ve porque las letras son de ese mismo color, así que
             las recorta la curva y no una línea recta. */}
         <div className="pointer-events-none absolute inset-x-0 -top-14 bottom-0 overflow-hidden sm:-top-20">
-          <Mosaico className="text-sobre-acento/30" />
+          <Mosaico className="text-sobre-acento/[0.14]" />
         </div>
         <div className="relative mx-auto w-full max-w-3xl px-5 pb-14 pt-12 text-center">
           <Aparece>
