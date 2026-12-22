@@ -42,22 +42,64 @@ export function hoyISO(): string {
   return `${f.getFullYear()}-${mm}-${dd}`;
 }
 
-// La clase que toca ahora: la primera de hoy que todavía no terminó. Alguien con
-// tres clases abre la app antes de la tercera, y mostrarle la primera sería
-// mostrarle algo que ya pasó. Sin duración cargada se cuenta una hora. Si
-// terminaron todas queda la última, que es a la que le puede faltar la asistencia.
+// ----------------------------------------------------------------------------
+// EL ORDEN DEL DÍA
 //
-// Recibe las clases de HOY, ya en orden.
-export function laDeAhora<T extends { start_time: string | null; duration_min: number | null }>(
-  clases: T[],
-): T | null {
+// Las clases de hoy en el orden en que importan, que no es el del reloj:
+//
+//   1. la que está pasando, o la que viene si no hay ninguna en curso;
+//   2. las que siguen, por hora;
+//   3. las que ya terminaron, la más reciente primero.
+//
+// Las terminadas van al final y no desaparecen: es muy común que al profe le
+// falte tomar la asistencia de la que acaba de dar.
+//
+// Recibe las clases de HOY por hora. Sin duración cargada se cuenta una hora, y
+// una clase sin hora no termina nunca, porque no hay cómo saberlo. `ahora` son
+// los minutos desde la medianoche; se puede pasar para probarlo.
+// ----------------------------------------------------------------------------
+export type EstadoDeClase = 'ahora' | 'primera' | 'despues' | 'termino';
+
+type ConHora = { start_time: string | null; duration_min: number | null };
+
+const minutosDeAhora = () => {
   const f = new Date();
-  const ahora = f.getHours() * 60 + f.getMinutes();
-  return clases.find((c) => {
-    if (!c.start_time) return true;
+  return f.getHours() * 60 + f.getMinutes();
+};
+
+export function agendaDelDia<T extends ConHora>(
+  clases: T[],
+  ahora: number = minutosDeAhora(),
+): { clase: T; estado: EstadoDeClase }[] {
+  const empieza = (c: T) => {
+    if (!c.start_time) return null;
     const [h, m] = c.start_time.split(':').map(Number);
-    return h * 60 + m + (c.duration_min ?? 60) > ahora;
-  }) ?? clases[clases.length - 1] ?? null;
+    return h * 60 + m;
+  };
+  const termino = (c: T) => {
+    const e = empieza(c);
+    return e !== null && e + (c.duration_min ?? 60) <= ahora;
+  };
+  const enCurso = (c: T) => {
+    const e = empieza(c);
+    return e !== null && e <= ahora && !termino(c);
+  };
+
+  const pendientes = clases.filter((c) => !termino(c));
+  return [
+    ...pendientes.map((clase, i) => ({
+      clase,
+      estado: (enCurso(clase) ? 'ahora' : i === 0 ? 'primera' : 'despues') as EstadoDeClase,
+    })),
+    ...clases.filter(termino).reverse().map((clase) => ({
+      clase, estado: 'termino' as EstadoDeClase,
+    })),
+  ];
+}
+
+// La que toca, cuando hace falta una sola.
+export function laDeAhora<T extends ConHora>(clases: T[]): T | null {
+  return agendaDelDia(clases)[0]?.clase ?? null;
 }
 
 export function fechasSemanales(desde: string, cuantas: number): string[] {

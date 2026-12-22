@@ -9,6 +9,7 @@
 // base en la migración 0018 y su prueba es supabase/tests/clases_automaticas.sql.
 // ============================================================================
 import {
+  agendaDelDia,
   sumarDias, diaSemana, mesDe, fechasSemanales,
   mesEnPalabras, finDelMes, inicioDelMes, mesSiguiente, duracionEnPalabras,
   fecha, diaLocal,
@@ -148,6 +149,24 @@ esperar('una fecha sola NO pasa por Date (si no, muestra el dia anterior)',
   esperar('y las dos coinciden entre si', fecha(diaLocal(marca)), fecha(marca));
 }
 esperar('la basura se devuelve como vino, sin romper nada', diaLocal('cualquier cosa'), 'cualquier cosa');
+
+console.log('\nEl orden de las clases de hoy');
+{
+  const c = (id: string, start_time: string | null, duration_min: number | null = 60) =>
+    ({ id, start_time, duration_min });
+  const dia = [c('a', '10:00:00'), c('b', '18:00:00', 90), c('d', '20:00:00', null)];
+  const orden = (h: number, m = 0) =>
+    agendaDelDia(dia, h * 60 + m).map((x) => `${x.clase.id}:${x.estado}`).join(' ');
+  esperar('a la mañana, la primera adelante', orden(8), 'a:primera b:despues d:despues');
+  esperar('mientras se da, es la de ahora', orden(10, 30), 'a:ahora b:despues d:despues');
+  esperar('cuando termina, pasa al final', orden(11), 'b:primera d:despues a:termino');
+  esperar('una de hora y media dura hora y media', orden(19, 29), 'b:ahora d:despues a:termino');
+  esperar('sin duracion se cuenta una hora', orden(20, 59), 'd:ahora b:termino a:termino');
+  esperar('terminadas todas, la mas reciente adelante', orden(22), 'd:termino b:termino a:termino');
+  esperar('una sin hora no termina nunca',
+    agendaDelDia([c('x', null)], 1439)[0].estado, 'primera');
+  esperar('sin clases, nada', agendaDelDia([], 600).length, 0);
+}
 
 console.log('\nEl nombre unico de los archivos que se suben');
 // Lo que se verifica no es el azar —eso lo pone el navegador— sino que el

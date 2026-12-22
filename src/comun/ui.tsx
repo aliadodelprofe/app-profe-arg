@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Isotipo, Mosaico, Tilde } from './Isotipo';
 import { Logotipo } from './Logotipo';
-import { NOMBRE_MES } from './fechas';
+import { agendaDelDia, hoyISO, NOMBRE_MES } from './fechas';
+import type { EstadoDeClase } from './fechas';
 import { guardarTema, temaGuardado } from './tema';
 import type { Tema } from './tema';
 import type React from 'react';
@@ -479,9 +480,25 @@ export const enPetroleo = {
 // la hoja y en el botón, no en la caja. Y la caja es como todas las demás: se
 // distingue por el color y no por la forma.
 //
+// SI ES HOY, LA HOJA DICE LA HORA. La fecha ya se sabe; lo que se busca es a qué
+// hora, y en un día con tres clases es lo único que las distingue.
+//
 // O se toca entera (`alTocar`) o trae su botón (`accion`), nunca las dos: un
 // botón adentro de otro botón no se sabe cuál de los dos responde.
+//
+// `apagada` y `angosta` son para la agenda de abajo: la que todavía no toca, y
+// la que tiene que entrar en dos tercios del ancho de un teléfono.
 // ----------------------------------------------------------------------------
+type Tarjeta = {
+  etiqueta: string;
+  iso: string;
+  titulo: string;
+  hora?: string | null;
+  detalle?: string | null;
+  accion?: { texto: string; alTocar: () => void };
+  alTocar?: () => void;
+};
+
 export function Destacada({
   etiqueta,
   iso,
@@ -490,44 +507,82 @@ export function Destacada({
   detalle,
   accion,
   alTocar,
-}: {
-  etiqueta: string;
-  iso: string;
-  titulo: string;
-  hora?: string | null;
-  detalle?: string | null;
-  accion?: { texto: string; alTocar: () => void };
-  alTocar?: () => void;
-}) {
+  apagada = false,
+  angosta = false,
+}: Tarjeta & { apagada?: boolean; angosta?: boolean }) {
   const [a, m, d] = iso.split('-').map(Number);
   const dow = new Date(Date.UTC(a, m - 1, d)).getUTCDay();
-  const clase = 'anim-aparecer block w-full rounded-2xl bg-acento-suave p-4 text-left sm:p-5';
+  const horaEnLaHoja = Boolean(hora) && iso === hoyISO();
+
+  const clase =
+    'flex h-full w-full flex-col rounded-2xl p-4 text-left transition-colors duration-300 sm:p-5 '
+    + (apagada ? 'bg-panel ring-1 ring-linea ring-inset' : 'bg-acento-suave');
+
+  // Dos acomodos con las mismas piezas. Ancha, el nombre va al lado de la hoja;
+  // angosta, abajo y a todo el ancho, porque al lado no le quedaban ni diez
+  // letras por renglón.
+  const ancha = "[grid-template-areas:'hoja_etiqueta''hoja_titulo''hoja_detalle'] grid-rows-[1fr_auto_1fr]";
+  const areas = angosta
+    ? "[grid-template-areas:'hoja_etiqueta''hoja_detalle''titulo_titulo'] grid-rows-[1fr_1fr_auto]"
+    : ancha;
 
   const cuerpo = (
-    <span className="flex items-center gap-4">
-      <span className="flex w-[4.75rem] shrink-0 flex-col items-center self-stretch overflow-hidden rounded-xl bg-panel text-center shadow-apoyo">
-        <span className="w-full bg-acento py-1 text-xs font-semibold text-sobre-acento">
-          {DIA_CORTO[dow]}
+    <span className="flex w-full items-center gap-3">
+      <span className={'grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] gap-x-4 ' + areas}>
+        <span
+          className={
+            'flex w-[4.75rem] flex-col overflow-hidden rounded-xl text-center [grid-area:hoja] '
+            + (apagada ? 'bg-fondo ring-1 ring-linea ring-inset' : 'bg-panel shadow-apoyo')
+          }
+        >
+          <span
+            className={
+              'w-full py-1 text-xs font-semibold '
+              + (apagada ? 'bg-linea/70 text-tenue' : 'bg-acento text-sobre-acento')
+            }
+          >
+            {horaEnLaHoja ? 'hoy' : DIA_CORTO[dow]}
+          </span>
+          <span
+            className={
+              'plata flex min-h-[3.25rem] flex-1 flex-col items-center justify-center px-1 py-2 font-bold leading-none '
+              + (apagada ? 'text-tenue' : 'text-tinta')
+            }
+          >
+            {horaEnLaHoja ? (
+              <span className="text-[1.375rem] tracking-[-0.04em]">{hora}</span>
+            ) : (
+              <>
+                <span className="text-[2rem] tracking-[-0.04em]">{d}</span>
+                <span className="mt-1 text-xs font-normal text-tenue">{NOMBRE_MES[m - 1].slice(0, 3)}</span>
+              </>
+            )}
+          </span>
         </span>
-        <span className="flex flex-1 flex-col items-center justify-center px-2 pb-2 pt-1.5">
-          <span className="plata text-[2rem] font-bold leading-none tracking-[-0.04em] text-tinta">{d}</span>
-          <span className="mt-1 text-xs leading-none text-tenue">{NOMBRE_MES[m - 1].slice(0, 3)}</span>
+        <span
+          className={
+            'self-end text-sm font-semibold leading-snug [grid-area:etiqueta] '
+            + (apagada ? 'text-tenue' : 'text-acento')
+          }
+        >
+          {etiqueta}
         </span>
-      </span>
-      <span className="min-w-0 flex-1 py-0.5">
-        <span className="block text-sm font-semibold text-acento">{etiqueta}</span>
-        <span className="mt-0.5 line-clamp-2 text-xl font-bold leading-tight tracking-[-0.025em] text-tinta">
+        <span
+          className={
+            'line-clamp-2 text-xl font-bold leading-tight tracking-[-0.025em] [grid-area:titulo] '
+            + (angosta ? 'mt-3 ' : 'mt-0.5 ')
+            + (apagada ? 'text-tenue' : 'text-tinta')
+          }
+        >
           {titulo}
         </span>
-        {(hora || detalle) && (
-          <span className="mt-1 block leading-snug text-tenue">
-            {hora && <span className="plata font-semibold text-tinta">{hora}</span>}
-            {hora && detalle && ' · '}
-            {detalle}
-          </span>
-        )}
+        <span className="mt-0.5 line-clamp-2 text-[0.9375rem] leading-snug text-tenue [grid-area:detalle]">
+          {!horaEnLaHoja && hora && <span className="plata font-semibold text-tinta">{hora}</span>}
+          {!horaEnLaHoja && hora && detalle && ' · '}
+          {detalle}
+        </span>
       </span>
-      {alTocar && (
+      {alTocar && !angosta && (
         <svg
           viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
           aria-hidden="true" className="h-5 w-5 shrink-0 text-acento"
@@ -540,7 +595,7 @@ export function Destacada({
 
   if (alTocar) {
     return (
-      <button type="button" onClick={alTocar} className={clase + ' transition active:scale-[0.99]'}>
+      <button type="button" onClick={alTocar} className={clase + ' active:scale-[0.99]'}>
         {cuerpo}
       </button>
     );
@@ -549,11 +604,118 @@ export function Destacada({
     <div className={clase}>
       {cuerpo}
       {accion && (
-        <div className="mt-4 grid">
-          <Boton type="button" onClick={accion.alTocar}>{accion.texto}</Boton>
+        <div className="mt-auto grid pt-4">
+          {/* Apagada también el botón, pero anda: la asistencia de la que ya
+              terminó se toma desde acá. */}
+          {apagada ? (
+            <button
+              type="button" onClick={accion.alTocar}
+              className={baseBoton + ' border border-linea text-tenue hover:border-acento/40 hover:text-acento'}
+            >
+              {accion.texto}
+            </button>
+          ) : (
+            <Boton type="button" onClick={accion.alTocar}>{accion.texto}</Boton>
+          )}
         </div>
       )}
     </div>
+  );
+}
+
+// ----------------------------------------------------------------------------
+// LA AGENDA DE HOY
+//
+// Con una clase es la tarjeta sola, a todo el ancho. Con más, van en fila hacia
+// la derecha: la que toca encendida y las otras apagadas hasta que les llegue el
+// turno. Antes las otras eran una lista aparte, "También hoy", y parecían de otra
+// categoría cuando son lo mismo más tarde.
+//
+// CADA UNA OCUPA DOS TERCIOS, así que de la siguiente se ve la mitad. Esa mitad
+// es la que dice que hay que correrla: con las tarjetas al ancho justo, en el
+// celular no hay ninguna pista de que haya algo más. En la computadora además
+// van dos flechas, porque con un mouse común no se puede correr de costado.
+//
+// SE ACTUALIZA SOLA. Cuando termina una clase la siguiente pasa adelante, sin
+// recargar: el profe puede tener la pantalla abierta toda la tarde.
+// ----------------------------------------------------------------------------
+const COMO_VA: Record<EstadoDeClase, string> = {
+  ahora: 'Ahora',
+  primera: 'La próxima',
+  despues: 'Después',
+  termino: 'Ya terminó',
+};
+
+export function AgendaDeHoy<T extends { id: string; start_time: string | null; duration_min: number | null }>({
+  clases,
+  tarjeta,
+}: {
+  clases: T[]; // las de hoy, por hora
+  tarjeta: (clase: T) => Omit<Tarjeta, 'etiqueta'>;
+}) {
+  const [, refrescar] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => refrescar((n) => n + 1), 30_000);
+    return () => clearInterval(t);
+  }, []);
+
+  const agenda = agendaDelDia(clases);
+  const primera = agenda[0]?.clase.id;
+
+  const pista = useRef<HTMLUListElement>(null);
+  // Cuando cambia la que toca, la fila vuelve al principio, que es donde quedó.
+  useEffect(() => { pista.current?.scrollTo({ left: 0 }); }, [primera]);
+
+  function correr(lado: 1 | -1) {
+    const p = pista.current;
+    const una = p?.firstElementChild;
+    if (p && una) p.scrollBy({ left: lado * (una.clientWidth + 12), behavior: 'smooth' });
+  }
+
+  if (agenda.length === 0) return null;
+  if (agenda.length === 1) {
+    const { clase, estado } = agenda[0];
+    return (
+      <Destacada {...tarjeta(clase)} etiqueta={estado === 'primera' ? 'Tu clase de hoy' : COMO_VA[estado]} />
+    );
+  }
+
+  return (
+    <section aria-label="Tus clases de hoy">
+      <div className="mb-3 flex min-h-9 items-center justify-between gap-3">
+        <h2 className="text-xl font-bold tracking-[-0.02em] text-tinta">
+          Hoy tenés {agenda.length} clases
+        </h2>
+        <span className="hidden gap-2 sm:flex">
+          {([[-1, 'Clase anterior', 'M15 6l-6 6 6 6'], [1, 'Clase siguiente', 'M9 6l6 6-6 6']] as const)
+            .map(([lado, texto, trazo]) => (
+              <button
+                key={texto} type="button" aria-label={texto} onClick={() => correr(lado)}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-acento-suave text-acento transition hover:bg-acento hover:text-sobre-acento active:scale-95"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true" className="h-4 w-4">
+                  <path d={trazo} strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            ))}
+        </span>
+      </div>
+      {/* En el celular llega hasta el borde de la pantalla: la tarjeta que se
+          corta contra el margen parece mal puesta; contra el borde, que sigue. */}
+      <ul
+        ref={pista}
+        className="-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:scroll-px-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
+      >
+        {agenda.map(({ clase, estado }, i) => (
+          <li
+            key={clase.id}
+            className="w-[calc((100vw-2rem)/1.5)] shrink-0 snap-start sm:w-[calc((100%-0.75rem)/1.5)]"
+          >
+            <Destacada {...tarjeta(clase)} etiqueta={COMO_VA[estado]} apagada={i > 0} angosta />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

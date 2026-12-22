@@ -9,6 +9,7 @@
 // ============================================================================
 import { supabase } from '../lib/supabase';
 import { errorDeCuenta } from '../comun/erroresDeCuenta';
+import { agendaDelDia, hoyISO } from '../comun/fechas';
 import { idUnico } from '../comun/id';
 
 export type MiFicha = {
@@ -32,6 +33,7 @@ export type MiClase = {
   id: string;
   date: string;
   start_time: string | null;
+  duration_min: number | null;
   title: string | null;
   recap: string | null;
   status: 'scheduled' | 'cancelled';
@@ -214,13 +216,16 @@ export async function misClases(ficha: MiFicha): Promise<MiClase[]> {
   const { data, error } = await supabase
     .from('sessions')
     .select(
-      'id, date, start_time, title, recap, status, venue, address, ' +
+      'id, date, start_time, duration_min, title, recap, status, venue, address, ' +
       'grupo:groups(name, venue, address, online, meeting_url, ' +
       'disciplina:disciplines(name))',
     )
     .eq('tenant_id', ficha.tenant_id)
     .in('group_id', grupos)
-    .order('date', { ascending: false });
+    .order('date', { ascending: false })
+    // Al revés también la hora: la pantalla da vuelta las que vienen, y sin esto
+    // dos clases del mismo día salían en cualquier orden.
+    .order('start_time', { ascending: false, nullsFirst: false });
   if (error) throw new Error(error.message);
   return (data ?? []) as unknown as MiClase[];
 }
@@ -492,17 +497,24 @@ async function miProximaClase(ficha: MiFicha): Promise<MiClase | null> {
 
   const { data, error } = await supabase
     .from('sessions')
-    .select('id, date, start_time, title, recap, status, venue, address, grupo:groups(name, venue, address, online, meeting_url)')
+    .select('id, date, start_time, duration_min, title, recap, status, venue, address, grupo:groups(name, venue, address, online, meeting_url)')
     .eq('tenant_id', ficha.tenant_id)
     .in('group_id', grupos)
     .eq('status', 'scheduled')
-    .gte('date', new Date().toISOString().slice(0, 10))
+    // El día de acá y no el de Londres: con toISOString, después de las nueve de
+    // la noche en Buenos Aires ya era mañana.
+    .gte('date', hoyISO())
     .order('date')
     .order('start_time', { nullsFirst: true })
-    .limit(1);
+    // Varias y no una: las de hoy que ya terminaron se saltean acá abajo.
+    .limit(10);
   if (error) throw new Error(error.message);
   const filas = (data ?? []) as unknown as MiClase[];
-  return filas[0] ?? null;
+  const deHoy = agendaDelDia(filas.filter((c) => c.date === hoyISO()));
+  return deHoy.find((x) => x.estado !== 'termino')?.clase
+    ?? filas.find((c) => c.date > hoyISO())
+    ?? deHoy[0]?.clase
+    ?? null;
 }
 
 export async function resumenDeMisEscuelas(fichas: MiFicha[]): Promise<ResumenEscuela[]> {

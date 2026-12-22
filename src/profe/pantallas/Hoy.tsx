@@ -21,14 +21,10 @@ import {
   fecha, plata, hoyISO, sumarDias,
 } from '../datos';
 import type { Espacio, ClaseDelEspacio } from '../datos';
-import { laDeAhora } from '../../comun/fechas';
 import {
-  Marco, Portada, Aviso, Vacio, Cargando, Seccion, Dato, Celebracion, Destacada, Lista, Fila,
+  Marco, Portada, Aviso, Vacio, Cargando, Seccion, Dato, Celebracion, Destacada, AgendaDeHoy, Lista, Fila,
   useCarga, DondeEstoy,
 } from '../../comun/ui';
-
-const lugarYHora = (c: ClaseDelEspacio) =>
-  [c.start_time?.slice(0, 5), c.venue].filter(Boolean).join(' · ');
 
 export default function Hoy({
   espacio,
@@ -55,9 +51,9 @@ export default function Hoy({
   const proximas = (clases.datos ?? []).filter((c) => c.status === 'scheduled');
   const deHoy = proximas.filter((c) => c.date === hoy);
   const siguientes = proximas.filter((c) => c.date > hoy).slice(0, 3);
-  // Una arriba, destacada, y el resto en la lista de abajo.
-  const destacada = laDeAhora(deHoy) ?? siguientes[0] ?? null;
-  const resto = (deHoy.length > 0 ? deHoy : siguientes).filter((c) => c.id !== destacada?.id);
+  // Si hoy no hay ninguna, la próxima arriba y las que siguen en una lista.
+  const [proxima, ...despues] = siguientes;
+  const hayClase = deHoy.length > 0 || proxima !== undefined;
 
   const deudores = (deudas.datos ?? []).filter((f) => f.saldo > 0);
   const totalDeuda = deudores.reduce((s, f) => s + f.saldo, 0);
@@ -88,7 +84,7 @@ export default function Hoy({
       {!cargando && !error && (
         <>
           {/* ------------------------------------------------- la clase que viene */}
-          {!destacada && (
+          {!hayClase && (
             <Vacio
               pasos={[
                 ['Creá un grupo', 'Con su día y su hora.'],
@@ -100,38 +96,42 @@ export default function Hoy({
             </Vacio>
           )}
 
-          {destacada && (
+          {deHoy.length > 0 && (
             <div className="mt-2">
-              <Destacada
-                etiqueta={destacada.date === hoy ? 'Tu clase de hoy' : 'Tu próxima clase'}
-                iso={destacada.date}
-                titulo={destacada.grupo?.name ?? 'Clase'}
-                hora={destacada.start_time?.slice(0, 5)}
-                detalle={destacada.venue}
-                accion={destacada.date === hoy
-                  ? { texto: 'Tomar asistencia', alTocar: () => alTomarAsistencia(destacada) }
-                  : undefined}
+              <AgendaDeHoy
+                clases={deHoy}
+                tarjeta={(c) => ({
+                  iso: c.date,
+                  titulo: c.grupo?.name ?? 'Clase',
+                  hora: c.start_time?.slice(0, 5),
+                  detalle: c.venue,
+                  accion: { texto: 'Tomar asistencia', alTocar: () => alTomarAsistencia(c) },
+                })}
               />
             </div>
           )}
 
-          {resto.length > 0 && (
+          {deHoy.length === 0 && proxima && (
+            <div className="mt-2">
+              <Destacada
+                etiqueta="Tu próxima clase"
+                iso={proxima.date}
+                titulo={proxima.grupo?.name ?? 'Clase'}
+                hora={proxima.start_time?.slice(0, 5)}
+                detalle={proxima.venue}
+              />
+            </div>
+          )}
+
+          {deHoy.length === 0 && despues.length > 0 && (
             <>
-              <Seccion primera>{deHoy.length > 0 ? 'También hoy' : 'Después'}</Seccion>
+              <Seccion primera>Después</Seccion>
               <Lista>
-                {resto.map((c) => (
+                {despues.map((c) => (
                   <Fila
                     key={c.id}
                     titulo={c.grupo?.name ?? 'Clase'}
-                    detalle={[c.date === hoy ? null : fecha(c.date), lugarYHora(c)].filter(Boolean).join(' · ')}
-                    valor={c.date === hoy ? (
-                      <button
-                        onClick={() => alTomarAsistencia(c)}
-                        className="shrink-0 rounded-full bg-acento-suave px-3.5 py-1.5 text-sm font-semibold text-acento transition active:scale-95"
-                      >
-                        Asistencia
-                      </button>
-                    ) : undefined}
+                    detalle={[fecha(c.date), c.start_time?.slice(0, 5), c.venue].filter(Boolean).join(' · ')}
                   />
                 ))}
               </Lista>
@@ -170,7 +170,7 @@ export default function Hoy({
           {porConfirmar.length === 0 && deudores.length === 0 && (
             <>
               <Seccion>La plata</Seccion>
-              <Celebracion titulo="Al día" suave={destacada !== null}>
+              <Celebracion titulo="Al día" suave={hayClase}>
                 Nadie te debe y no hay nada esperando que confirmes.
               </Celebracion>
             </>

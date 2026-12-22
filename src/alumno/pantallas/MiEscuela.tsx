@@ -18,8 +18,9 @@ import type {
 } from '../datos';
 import type { Pestana } from '../../comun/ui';
 import { fecha, diaLocal, plata, hoyISO, linkMapaDe, mesDeCorte, porMes } from '../formato';
+import { agendaDelDia } from '../../comun/fechas';
 import {
-  Marco, Aviso, Vacio, Destacada, useCarga, Campo, Texto, Boton, BotonSecundario,
+  Marco, Aviso, Vacio, Destacada, AgendaDeHoy, useCarga, Campo, Texto, Boton, BotonSecundario,
   Titulo, Seccion, Navegacion, IconoClases, IconoCobros, IconoResumen, Hoja, Esqueleto, Avatar, Portada,
   Lista, Fila, Segmentos, ChipFecha, Etiqueta, CorteDeMes, Dato, CopiarDato, BarraAccion,
   Celebracion, Desplegable, EnEspera,
@@ -804,8 +805,24 @@ function MisClases({
   const vimos = (clases ?? []).filter((c) => c.date < hoy);
   const lista = cual === 'proximas' ? proximas : vimos;
 
-  // La próxima de verdad: una clase cancelada no es la próxima clase.
-  const proxima = proximas.find((c) => c.status !== 'cancelled') ?? null;
+  // Las de verdad: una clase cancelada no es la próxima clase.
+  const enPie = proximas.filter((c) => c.status !== 'cancelled');
+  const deHoy = enPie.filter((c) => c.date === hoy);
+  const proxima = enPie.find((c) => c.date > hoy) ?? null;
+  // Con las de hoy terminadas, lo que importa es cuándo vuelve. Al revés que el
+  // profe, el alumno no tiene nada pendiente con la clase que ya pasó.
+  const quedaHoy = agendaDelDia(deHoy).some((x) => x.estado !== 'termino');
+  const mostrarHoy = deHoy.length > 0 && (quedaHoy || !proxima);
+
+  // De qué es, además del nombre del grupo: en una escuela que da bachata y
+  // salsa, "Regulares martes" no dice a cuál vas.
+  const tarjeta = (c: MiClase) => ({
+    iso: c.date,
+    titulo: c.grupo?.name ?? 'Clase',
+    hora: c.start_time?.slice(0, 5),
+    detalle: [c.grupo?.disciplina?.name, lugarDe(c)].filter(Boolean).join(' · '),
+    alTocar: () => setAbierta(c),
+  });
 
   // Lo que efectivamente se dibuja, ya cortado por mes.
   const tramos = porMes(lista.slice(0, limite), (c) => c.date);
@@ -821,20 +838,11 @@ function MisClases({
 
   return (
     <>
-      {proxima && (
+      {(mostrarHoy || proxima) && (
         <div className="mb-6">
-          <Destacada
-            etiqueta={proxima.date === hoy ? 'Tu clase de hoy' : 'Tu próxima clase'}
-            iso={proxima.date}
-            titulo={proxima.grupo?.name ?? 'Clase'}
-            hora={proxima.start_time?.slice(0, 5)}
-            // De qué es, además del nombre del grupo: en una escuela que da
-            // bachata y salsa, "Regulares martes" no dice a cuál vas.
-            detalle={
-              [proxima.grupo?.disciplina?.name, lugarDe(proxima)].filter(Boolean).join(' · ')
-            }
-            alTocar={() => setAbierta(proxima)}
-          />
+          {mostrarHoy
+            ? <AgendaDeHoy clases={deHoy} tarjeta={tarjeta} />
+            : proxima && <Destacada {...tarjeta(proxima)} etiqueta="Tu próxima clase" />}
         </div>
       )}
 
