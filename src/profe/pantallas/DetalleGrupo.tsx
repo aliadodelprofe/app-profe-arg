@@ -14,6 +14,8 @@ import {
   periodoDe, porAlumno, porMes, mesDeCorte,
 } from '../datos';
 import FormularioGrupo from './FormularioGrupo';
+import Invitacion from './Invitacion';
+import type { Invitado } from './Invitacion';
 import { duracionEnPalabras } from '../../comun/fechas';
 import type {
   Espacio, Grupo, Clase, Alumno, ModoCobro, Inscripcion, ResultadoCobro, DatosFicha,
@@ -92,6 +94,9 @@ export default function DetalleGrupo({
   type Vista = 'alumnos' | 'clases';
   const [vista, setVista] = useState<Vista>('alumnos');
   const [hoja, setHoja] = useState<null | 'editar' | 'anotar' | 'clase' | 'fechas'>(null);
+  // El que se acaba de anotar, mientras se le ofrece al profe el mensaje para
+  // avisarle. Es el momento justo: lo tiene en la cabeza y en el chat abierto.
+  const [recien, setRecien] = useState<Invitado | null>(null);
 
   // Una fila por persona, no por inscripción: ver porAlumno() en datos.ts.
   const gente = porAlumno(inscripciones.datos ?? [], hoyISO());
@@ -177,8 +182,9 @@ export default function DetalleGrupo({
             <Vacio
               pasos={[
                 ['Tocá "Anotar alumno"', 'Abajo de todo.'],
-                ['Nombre y correo', 'Con el correo le llega su acceso.'],
+                ['Nombre y correo', 'Es el correo con el que va a entrar.'],
                 ['Elegí cómo paga', 'Y el primer cargo se genera solo.'],
+                ['Pasale la invitación', 'Te la damos escrita, para pegar en WhatsApp.'],
               ]}
             >
               Todavía no hay nadie inscripto en este grupo.
@@ -265,13 +271,28 @@ export default function DetalleGrupo({
             clases={clases.datos ?? []}
             yaInscriptos={activos.map((i) => i.alumno?.id).filter(Boolean) as string[]}
             alCerrar={() => setHoja(null)}
-            alAnotar={() => {
+            alAnotar={(nuevo) => {
               setHoja(null);
+              setRecien(nuevo);
               inscripciones.recargar();
               // Recién anotado ya tiene que deber lo que viene.
               setRevisado(false);
             }}
           />
+        </Hoja>
+      )}
+
+      {recien && (
+        <Hoja titulo={`${recien.nombre} ya está en el grupo`} alCerrar={() => setRecien(null)}>
+          <div className="flex flex-col gap-3 pt-4">
+            <Invitacion invitado={recien} grupo={grupo.name} />
+            <BotonSecundario type="button" className="w-full" onClick={() => setRecien(null)}>
+              Listo
+            </BotonSecundario>
+            <p className="text-sm leading-snug text-tenue">
+              Si preferís mandarlo después, lo encontrás tocando su nombre en la lista.
+            </p>
+          </div>
         </Hoja>
       )}
 
@@ -351,7 +372,9 @@ function FormularioAlumno({
   clases: Clase[];
   yaInscriptos: string[];
   alCerrar: () => void;
-  alAnotar: () => void;
+  // Con el alumno nuevo, para ofrecer la invitación. En null cuando ya estaba
+  // en la escuela: a ese, si todavía no entró, se la manda desde su nombre.
+  alAnotar: (nuevo: Invitado | null) => void;
 }) {
   const alumnos = useCarga(() => traerAlumnos(espacio.id), [espacio.id]);
 
@@ -424,7 +447,11 @@ function FormularioAlumno({
         });
       }
 
-      alAnotar();
+      alAnotar(
+        quien === 'nuevo' && email.trim()
+          ? { nombre: nombre.trim(), correo: email.trim() }
+          : null,
+      );
     } catch (err) {
       setError((err as Error).message);
       setGuardando(false);
@@ -1313,6 +1340,18 @@ function FilaAlumno({
                  y en fila se leen como una botonera donde ninguna se distingue.
                  Acá cada una es un renglón que se lee. */
               <div className="flex flex-col gap-2">
+                {/* La invitación, mientras no la haya aceptado. Si dijo "no soy
+                    yo" no se ofrece: el correo está mal, y volver a mandarla
+                    es invitar otra vez a la persona equivocada. */}
+                {activa && persona.alumno.email && !persona.alumno.user_id
+                  && !persona.alumno.invite_rejected_at && (
+                  <div className="mb-2">
+                    <Invitacion
+                      invitado={{ nombre, correo: persona.alumno.email }}
+                      grupo={grupo.name}
+                    />
+                  </div>
+                )}
                 {/* Solo mientras nadie la reclamó. Una vez que el alumno entró,
                     el nombre y la foto son suyos (migración 0023) y la base
                     rechaza el cambio igual: esconder el botón es para no
