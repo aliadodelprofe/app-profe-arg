@@ -73,7 +73,7 @@ export default function Grupos({
             ['Poné el precio', 'Por clase, por mes, o los dos.'],
           ]}
         >
-          Todavía no hay grupos en este espacio.
+          Todavía no tenés ningún grupo.
         </Vacio>
       )}
 

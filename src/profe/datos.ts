@@ -1035,8 +1035,8 @@ export async function quitarInscripcion(tramos: Inscripcion[]): Promise<void> {
   for (const t of tramos) cargos += await cargosDeLaInscripcion(t.id);
   if (cargos > 0) {
     throw new Error(
-      `Este alumno ya tiene ${cargos} ${cargos === 1 ? 'cargo' : 'cargos'} en este grupo. ` +
-      'No se puede borrar sin dejar esos cargos sin explicación: dale de baja.',
+      `Este alumno ya tiene ${cargos} ${cargos === 1 ? 'cobro' : 'cobros'} en este grupo, ` +
+      'y al quitarlo quedarían sin explicación. Dalo de baja.',
     );
   }
   const { error } = await supabase

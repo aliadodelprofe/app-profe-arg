@@ -76,7 +76,7 @@ export default function Perfil({
               type="button"
               onClick={() => { window.location.href = '/profe'; }}
             >
-              Ir a mi app de profesor
+              Ir a mi app de profe
             </BotonSecundario>
           )}
           <Salir />

@@ -14,6 +14,7 @@ import {
   mesEnPalabras, finDelMes, inicioDelMes, mesSiguiente, duracionEnPalabras,
   fecha, diaLocal, diaYMes,
 } from './fechas';
+import { vencidas, vencido } from './palabras';
 import { ahorroAcumulado, ahorroConCuota, compararFormas, porClaseDentroDeLaCuota, clasesPorAnioDe } from './precios';
 import { idUnico } from './id';
 
@@ -190,6 +191,14 @@ console.log('\nLo que lleva ahorrado, con el precio de cada mes');
   esperar('dos grupos el mismo mes son un mes', ver(ahorroAcumulado([c('2026-10', 25000, 8000, 5), c('2026-10', 25000, 8000, 5)])), '30000 2026-10 1');
   esperar('sin cuotas, nada', ver(ahorroAcumulado([])), null);
 }
+
+console.log('\nLo vencido, por su nombre');
+esperar('una cuota', vencidas(['Cuota diciembre 2026'], 'pago'), '1 cuota vencida');
+esperar('cuotas y clases', vencidas(['Cuota julio 2026', 'Cuota agosto 2026', 'Clase 08/09/2026'], 'pago'), '2 cuotas y 1 clase vencidas');
+esperar('con otra cosa se cuentan juntas', vencidas(['Cuota julio 2026', 'Materiales'], 'cobro'), '2 cobros vencidos');
+esperar('una sola de otra cosa', vencidas(['Materiales'], 'pago'), '1 pago vencido');
+esperar('la pastilla de una cuota', vencido('Cuota julio 2026'), 'Vencida');
+esperar('la de un cobro aparte', vencido('Materiales'), 'Vencido');
 
 console.log('\nEl dia y el mes, con el año solo si no es este');
 esperar('este año', diaYMes('2026-03-15', '2026-12-22'), '15 de marzo');

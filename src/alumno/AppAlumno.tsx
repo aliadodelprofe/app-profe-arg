@@ -117,7 +117,9 @@ function Adentro({ sesion }: { sesion: Session }) {
           alResponder={alResponder}
         />
         {fichas.length === 0 && (
-          <Vacio>Cuando aceptes, acá abajo vas a ver tus clases y tu cuenta.</Vacio>
+          <p className="mt-6 text-center text-sm leading-snug text-tenue">
+            Cuando aceptes, acá van a estar tus clases y tu cuenta.
+          </p>
         )}
       </Marco>
     );
@@ -132,7 +134,7 @@ function Adentro({ sesion }: { sesion: Session }) {
     return (
       <Marco sinPie portada={recibidor('Todavía no tenés clases.')}>
         <Vacio>
-          Ningún profesor te anotó todavía con este correo. Pedile que te anote
+          Ningún profe te anotó todavía con este correo. Pedile que te anote
           usando <span className="text-tinta">{correo}</span> — si te anotó con
           otro, con ese otro vas a tener que entrar.
         </Vacio>

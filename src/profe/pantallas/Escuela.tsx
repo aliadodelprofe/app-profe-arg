@@ -104,7 +104,7 @@ export default function Escuela({
           )}
           {alCambiarEspacio && (
             <BotonSecundario type="button" onClick={alCambiarEspacio}>
-              Cambiar de espacio
+              Cambiar de escuela
             </BotonSecundario>
           )}
           <Salir />
@@ -169,7 +169,7 @@ function Datos({
       const msg = (err as Error).message;
       setError(
         /no rows|0 rows|multiple/i.test(msg)
-          ? 'Solo el dueño del espacio puede cambiarle el nombre.'
+          ? 'Sólo quien creó la escuela puede cambiarle el nombre.'
           : msg,
       );
     }

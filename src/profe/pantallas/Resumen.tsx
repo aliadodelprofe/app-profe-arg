@@ -44,6 +44,10 @@ import PortadaDelEspacio from './PortadaDelEspacio';
 // completa: no hay tres formas de preguntar lo mismo.
 const TODOS = 'todos';
 
+// ESCONDIDO DESDE EL 22/12/2026, mientras se decide si sirve. Con `true` vuelve
+// entero: el panel, sus datos y la migración 0047 siguen en su lugar.
+const MOSTRAR_SEMANAS: boolean = false;
+
 export default function Resumen({
   espacio,
   alCambiarEspacio,
@@ -57,7 +61,10 @@ export default function Resumen({
   const grupos = useCarga(() => traerGrupos(espacio.id), [espacio.id]);
 
   // Va aparte de las otras: si falla, se pierde ese panel y no la pantalla.
-  const porSemana = useCarga(() => traerPresentismoPorSemana(espacio.id), [espacio.id]);
+  const porSemana = useCarga(
+    () => (MOSTRAR_SEMANAS ? traerPresentismoPorSemana(espacio.id) : Promise.resolve([])),
+    [espacio.id],
+  );
 
   const esteMes = mesDe(hoyISO());
   const [periodo, setPeriodo] = useState<string>(esteMes);
@@ -252,8 +259,8 @@ export default function Resumen({
             {tasa === null ? (
               <p className="text-tenue">
                 {todos
-                  ? 'Todavía no venció ningún cargo.'
-                  : `En ${enPalabras} no venció ningún cargo.`}
+                  ? 'Todavía no venció nada.'
+                  : `En ${enPalabras} no venció nada.`}
               </p>
             ) : (
               <>
@@ -317,26 +324,30 @@ export default function Resumen({
           )}
 
           {/* ------------------------------------- en qué semana vienen más */}
-          <Rotulo>En qué momento del mes vienen</Rotulo>
-          <Panel>
-            {porSemana.error ? (
-              <p className="text-tenue">No pudimos traer este dato. El resto del resumen está bien.</p>
-            ) : !porSemana.datos ? (
-              <p className="text-tenue">Calculando…</p>
-            ) : semanas.filter((p) => p !== null).length < 2 ? (
-              <p className="text-tenue">
-                Hace falta asistencia tomada en al menos dos semanas para poder comparar.
-              </p>
-            ) : (
-              <>
-                <SemanasDelMes porcentajes={semanas} />
-                <p className="mt-4 text-sm leading-snug text-tenue">
-                  De los que tenían clase esos días, cuántos fueron.
-                  {unMes && ' Es un mes solo: elegí "Todo el año" para ver si se repite.'}
-                </p>
-              </>
-            )}
-          </Panel>
+          {MOSTRAR_SEMANAS && (
+            <>
+              <Rotulo>En qué momento del mes vienen</Rotulo>
+              <Panel>
+                {porSemana.error ? (
+                  <p className="text-tenue">No pudimos traer este dato. El resto del resumen está bien.</p>
+                ) : !porSemana.datos ? (
+                  <p className="text-tenue">Calculando…</p>
+                ) : semanas.filter((p) => p !== null).length < 2 ? (
+                  <p className="text-tenue">
+                    Hace falta asistencia tomada en al menos dos semanas para poder comparar.
+                  </p>
+                ) : (
+                  <>
+                    <SemanasDelMes porcentajes={semanas} />
+                    <p className="mt-4 text-sm leading-snug text-tenue">
+                      De los que tenían clase esos días, cuántos fueron.
+                      {unMes && ' Es un mes solo: elegí "Todo el año" para ver si se repite.'}
+                    </p>
+                  </>
+                )}
+              </Panel>
+            </>
+          )}
 
           {/* ------------------------------------- presentismo grupo a grupo */}
           <Rotulo>Presentismo por grupo</Rotulo>

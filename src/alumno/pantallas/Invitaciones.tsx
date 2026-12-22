@@ -13,24 +13,21 @@ import { useState } from 'react';
 import { aceptarInvitacion, rechazarInvitacion } from '../datos';
 import type { Invitacion, FormaDePago, MiFicha } from '../datos';
 import { fecha, plata } from '../formato';
-import { Aviso, Boton, BotonSecundario } from '../../comun/ui';
+import { Avatar, Aviso, Boton, BotonSecundario } from '../../comun/ui';
+import { Panel } from '../../comun/Tarjetas';
 
 // Una forma de pago, dicha en castellano.
 //
 // La frase se arma acá y no en la base a propósito: componer castellano en SQL
 // termina siendo imposible de corregir sin una migración.
-function comoTeCobran(f: FormaDePago): string {
-  const precio = f.precio === null ? 'a precio sin definir' : plata(f.precio);
-
-  if (f.modo === 'one_time') return `Un pago único de ${precio}`;
-
+// El monto va separado del resto porque es lo que se busca con la vista.
+function comoTeCobran(f: FormaDePago): { monto: string; como: string } {
+  const monto = f.precio === null ? 'Sin precio todavía' : plata(f.precio);
+  if (f.modo === 'one_time') return { monto, como: 'un pago único' };
   if (f.modo === 'per_session') {
-    const base = `${precio} por clase`;
-    return f.hasta ? `${base}, hasta el ${fecha(f.hasta)}` : base;
+    return { monto, como: 'por clase' + (f.hasta ? `, hasta el ${fecha(f.hasta)}` : '') };
   }
-
-  const base = `Cuota mensual de ${precio}`;
-  return f.desde ? `${base}, desde el ${fecha(f.desde)}` : base;
+  return { monto, como: 'por mes' + (f.desde ? `, desde el ${fecha(f.desde)}` : '') };
 }
 
 export default function Invitaciones({
@@ -43,25 +40,17 @@ export default function Invitaciones({
   yo?: MiFicha;
   alResponder: () => void;
 }) {
+  // Sin título: el encabezado ya dice cuántas invitaciones hay.
   return (
-    <div className="mb-8">
-      {/* El título pesa como título. En minúsculas y en gris chiquito era una
-          etiqueta de formulario, no el encabezado de lo que pasó. */}
-      <h2 className="mb-3 text-xl font-bold tracking-[-0.02em] text-tinta">
-        {invitaciones.length === 1 ? 'Te anotaron en un curso' : 'Te anotaron en unos cursos'}
-      </h2>
-      <ul className="divide-y divide-linea border-t border-linea">
-        {invitaciones.map((i) => (
-          <li key={i.student_id}>
-            <Fila invitacion={i} yo={yo} alResponder={alResponder} />
-          </li>
-        ))}
-      </ul>
+    <div className="flex flex-col gap-3">
+      {invitaciones.map((i) => (
+        <Tarjeta key={i.student_id} invitacion={i} yo={yo} alResponder={alResponder} />
+      ))}
     </div>
   );
 }
 
-function Fila({
+function Tarjeta({
   invitacion,
   yo,
   alResponder,
@@ -86,38 +75,53 @@ function Fila({
   }
 
   return (
-    <div className="py-4">
-      <p className="font-medium text-tinta">{invitacion.escuela}</p>
-      <p className="text-sm text-tenue">
-        Te anotaron como <span className="text-tinta">{invitacion.anotado_como}</span> en{' '}
-        {invitacion.grupos}.
+    <Panel>
+      <div className="flex items-center gap-4">
+        <Avatar nombre={invitacion.escuela} tam="medio" />
+        <div className="min-w-0">
+          <p className="text-xl font-bold leading-tight tracking-[-0.025em] text-tinta">{invitacion.escuela}</p>
+          {invitacion.disciplina && (
+            <p className="mt-0.5 text-sm leading-snug text-tenue">{invitacion.disciplina}</p>
+          )}
+        </div>
+      </div>
+
+      <p className="mt-4 leading-snug text-tinta">
+        Te anotaron como <span className="font-semibold">{invitacion.anotado_como}</span> en{' '}
+        <span className="font-semibold">{invitacion.grupos}</span>.
       </p>
 
       {/* Cómo le van a cobrar, antes de aceptar. Aceptar es aceptar que te
           cobren: que no diga cuánto ni cómo es pedirle a alguien que firme
           sin leer. */}
       {invitacion.formas_de_pago.length > 0 && (
-        <ul className="mt-2 flex flex-col gap-0.5">
-          {invitacion.formas_de_pago.map((f, i) => (
-            <li key={i} className="text-sm text-acento">
-              {comoTeCobran(f)}
-              {f.grupo && invitacion.formas_de_pago.length > 1 && (
-                <span className="text-tenue"> · {f.grupo}</span>
-              )}
-            </li>
-          ))}
-        </ul>
+        <div className="mt-4 rounded-2xl bg-acento-suave p-4">
+          <p className="text-sm font-semibold text-acento">Cómo pagarías</p>
+          <ul className="mt-1.5 flex flex-col gap-1.5">
+            {invitacion.formas_de_pago.map((f, i) => {
+              const { monto, como } = comoTeCobran(f);
+              return (
+                <li key={i} className="leading-snug">
+                  <span className="plata text-xl font-bold tracking-[-0.025em] text-tinta">{monto}</span>{' '}
+                  <span className="text-sm text-tenue">
+                    {como}
+                    {f.grupo && invitacion.formas_de_pago.length > 1 ? ` · ${f.grupo}` : ''}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
 
-      <p className="mt-2 text-xs text-tenue">
-        Si aceptás vas a ver tus clases y tu estado de cuenta, y esta escuela va a poder
-        cobrarte por las clases que tomes. Después podés pedirle a tu profe que te cambie
-        la forma de pago.
+      <p className="mt-4 text-sm leading-snug text-tenue">
+        Si aceptás, vas a ver tus clases y tu cuenta, y esta escuela va a poder cobrarte
+        las clases que tomes. La forma de pago la podés cambiar después.
       </p>
 
-      {error && <div className="mt-2"><Aviso>{error}</Aviso></div>}
+      {error && <div className="mt-3"><Aviso>{error}</Aviso></div>}
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
         <Boton
           type="button" disabled={trabajando}
           onClick={() => responder(() => aceptarInvitacion(invitacion.student_id, yo))}
@@ -131,6 +135,6 @@ function Fila({
           No soy yo
         </BotonSecundario>
       </div>
-    </div>
+    </Panel>
   );
 }

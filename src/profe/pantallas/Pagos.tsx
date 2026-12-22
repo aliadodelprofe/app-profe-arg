@@ -162,7 +162,8 @@ export default function ParaConfirmar({
 // favor y la imputación automática la aplica a lo que vaya venciendo.
 function mensaje(r: ResultadoConfirmacion): string {
   if (r.sinImputar > 0) {
-    return `Confirmado. Imputé ${plata(r.imputado)} y quedaron ${plata(r.sinImputar)} a favor del alumno. Se van a descontar solos de lo que le vaya venciendo.`;
+    return (r.imputado > 0 ? `Confirmado: se descontaron ${plata(r.imputado)} de lo que debía. ` : 'Confirmado. ')
+      + `Le quedan ${plata(r.sinImputar)} a favor, que se descuentan solos de lo próximo.`;
   }
-  return `Confirmado. Imputé ${plata(r.imputado)}.`;
+  return `Confirmado: se descontaron ${plata(r.imputado)} de lo que debía.`;
 }

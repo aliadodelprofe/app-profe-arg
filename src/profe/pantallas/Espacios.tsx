@@ -1,5 +1,5 @@
 // ============================================================================
-// Mis espacios
+// Mis escuelas (en el código, espacios)
 //
 // Solo se ve cuando el profesor tiene más de uno, o todavía ninguno. Con uno
 // solo, la app entra derecho a los grupos.
@@ -14,9 +14,11 @@ import { crearEspacio, hoyISO, soyAlumnoDeAlguien, traerClasesDeHoy } from '../d
 import type { Espacio } from '../datos';
 import { laDeAhora } from '../../comun/fechas';
 import {
-  Marco, Aviso, Vacio, Cargando, useCarga,
+  Marco, Aviso, Cargando, useCarga, Hoja,
   Campo, Texto, Boton, BotonSecundario,
 } from '../../comun/ui';
+import { Acciones } from '../../comun/Formulario';
+import { Panel } from '../../comun/Tarjetas';
 import { Recibidor, Entrada } from '../../comun/Recibidor';
 import Salir from './Salir';
 
@@ -53,7 +55,7 @@ export default function Espacios({
         portada={
           <Recibidor
             titulo="Hola, profe."
-            bajada={alumno.datos === false ? 'Empecemos por crear tu espacio.' : undefined}
+            bajada={alumno.datos === false ? 'Empecemos por crear tu escuela.' : undefined}
             correo={email}
             derecha={<Salir sobrePetroleo />}
           />
@@ -62,40 +64,40 @@ export default function Espacios({
         {alumno.error && <Aviso>{alumno.error}</Aviso>}
         {alumno.datos === null && !alumno.error && <Cargando />}
 
+        {/* Puede ser un alumno que tocó la puerta equivocada. */}
         {alumno.datos === true && !creando && (
-          <>
-            <Vacio>
-              Esta es la app del profesor y no tenés ningún espacio a tu nombre.
-              Si venís a ver tus clases y tu estado de cuenta como alumno,{' '}
-              <a href="/alumno" className="text-acento underline">entrá por acá</a> — es
-              la misma cuenta.
-            </Vacio>
-            <button
-              onClick={() => setCreando(true)}
-              className="mt-4 text-sm text-tenue underline hover:text-acento"
-            >
-              Soy profesor y quiero crear mi espacio
-            </button>
-          </>
-        )}
-
-        {alumno.datos === false && !creando && (
-          <>
-            <Vacio>
-              Todavía no tenés un espacio. Un espacio es tu proyecto: adentro van
-              tus grupos, tus alumnos y tus cobros. No es la sala donde das clase.
-            </Vacio>
-            <div className="flex justify-center">
-              <Boton onClick={() => setCreando(true)}>Crear mi espacio</Boton>
+          <Panel>
+            <p className="text-xl font-bold leading-tight tracking-[-0.025em] text-tinta">
+              ¿Venís a ver tus clases?
+            </p>
+            <p className="mt-2 leading-snug text-tenue">
+              Esta es la app para dar clases. La de alumno está al lado, y es la misma
+              cuenta.
+            </p>
+            <div className="mt-5 grid gap-2">
+              <Boton type="button" onClick={() => { window.location.href = '/alumno'; }}>
+                Ir a mis clases
+              </Boton>
+              <BotonSecundario type="button" onClick={() => setCreando(true)}>
+                Doy clases y quiero crear mi escuela
+              </BotonSecundario>
             </div>
-          </>
+          </Panel>
         )}
 
-        {creando && (
-          <FormularioEspacio
-            alCerrar={() => setCreando(false)}
-            alCrear={() => { setCreando(false); alCrear(); }}
-          />
+        {/* El formulario directo. Antes había que leer una pantalla y tocar un botón
+            para llegar a un solo campo. */}
+        {(alumno.datos === false || creando) && (
+          <Panel>
+            <p className="mb-2 text-xl font-bold leading-tight tracking-[-0.025em] text-tinta">
+              Creá tu escuela
+            </p>
+            <FormularioEscuela
+              bajada="Es tu proyecto, aunque des clases por tu cuenta. Adentro van tus grupos, tus alumnos y tus cobros."
+              alCerrar={alumno.datos === true ? () => setCreando(false) : undefined}
+              alCrear={() => { setCreando(false); alCrear(); }}
+            />
+          </Panel>
         )}
       </Marco>
     );
@@ -106,7 +108,7 @@ export default function Espacios({
       sinPie
       portada={
         <Recibidor
-          titulo="Tus espacios." bajada="Elegí con cuál arrancás."
+          titulo="Tus escuelas." bajada="Elegí con cuál arrancás."
           correo={email} derecha={<Salir sobrePetroleo />}
         />
       }
@@ -136,25 +138,30 @@ export default function Espacios({
         })}
       </div>
 
-      <div className="mt-4" />
+      <BotonSecundario className="mt-4 w-full" onClick={() => setCreando(true)}>
+        Crear otra escuela
+      </BotonSecundario>
 
-      {creando ? (
-        <FormularioEspacio
-          alCerrar={() => setCreando(false)}
-          alCrear={() => { setCreando(false); alCrear(); }}
-        />
-      ) : (
-        <BotonSecundario onClick={() => setCreando(true)}>+ Nuevo espacio</BotonSecundario>
+      {creando && (
+        <Hoja titulo="Nueva escuela" alCerrar={() => setCreando(false)}>
+          <FormularioEscuela
+            alCerrar={() => setCreando(false)}
+            alCrear={() => { setCreando(false); alCrear(); }}
+          />
+        </Hoja>
       )}
     </Marco>
   );
 }
 
-function FormularioEspacio({
+function FormularioEscuela({
+  bajada,
   alCerrar,
   alCrear,
 }: {
-  alCerrar: () => void;
+  bajada?: string;
+  // Sin esto no hay Cancelar: es la primera, y no hay adónde volver.
+  alCerrar?: () => void;
   alCrear: () => void;
 }) {
   const [nombre, setNombre] = useState('');
@@ -175,29 +182,27 @@ function FormularioEspacio({
   }
 
   return (
-    <form
-      onSubmit={guardar}
-      className="mt-4 flex flex-col gap-3 rounded-2xl bg-panel p-4"
-    >
-      <p className="text-tinta">Nuevo espacio</p>
+    <form onSubmit={guardar} className="flex flex-col gap-4">
+      {bajada && <p className="leading-snug text-tenue">{bajada}</p>}
 
-      <Campo etiqueta="Nombre" ayuda="Como le decís a tu proyecto. No es la sala donde das clase.">
-        <Texto required value={nombre} onChange={(e) => setNombre(e.target.value)} />
+      <Campo etiqueta="Cómo se llama" ayuda="El nombre con el que te conocen tus alumnos. No es la sala donde das clase.">
+        <Texto
+          required value={nombre} placeholder="Yoga con Vale"
+          onChange={(e) => setNombre(e.target.value)}
+        />
       </Campo>
 
-      {/* Las actividades no se piden acá. Crear el espacio es un paso, y
+      {/* Las actividades no se piden acá. Crear la escuela es un paso, y
           marcar seis botones antes de ver nada es un peaje: se eligen después,
           en "Mi escuela", que es donde se editan y donde se ven junto al logo
           y el nombre. */}
 
       {error && <Aviso>{error}</Aviso>}
 
-      <div className="flex gap-2">
-        <Boton type="submit" disabled={guardando}>
-          {guardando ? 'Creando…' : 'Crear espacio'}
-        </Boton>
-        <BotonSecundario type="button" onClick={alCerrar}>Cancelar</BotonSecundario>
-      </div>
+      <Acciones
+        texto="Crear mi escuela" haciendo="Creando…"
+        trabajando={guardando} alCancelar={alCerrar}
+      />
     </form>
   );
 }

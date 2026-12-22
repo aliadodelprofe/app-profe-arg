@@ -5,10 +5,9 @@ import {
   editarClase, cambiarEstadoClase, lugarDe, linkMapa, crearClases,
   sumarDias, diaSemana, mesDe, asegurarClases, asegurarImputaciones, primerHorario,
   hoyISO, horarioDe,
-  darDeBaja, volverAAnotar, quitarInscripcion, crearCargo, cobrarCuotaDelGrupo,
-  dejarLaEscuela, volverALaEscuela,
+  darDeBaja, volverAAnotar, quitarInscripcion, crearCargo, dejarLaEscuela, volverALaEscuela,
   traerFicha, editarFicha,
-  mesEnPalabras, inicioDelMes, precioDe, precioDelGrupo, asegurarCargos,
+  mesEnPalabras, precioDe, precioDelGrupo, asegurarCargos,
   inscribirConArranqueDiferido, mesSiguiente,
   nombreFormato, nombreCobro, fecha, plata,
   periodoDe, porAlumno, porMes, mesDeCorte, NOMBRE_MES,
@@ -19,12 +18,13 @@ import type { Invitado } from './Invitacion';
 import { cuando } from '../cuando';
 import { duracionEnPalabras } from '../../comun/fechas';
 import { claseEnlace, FichaGrupo, PanelDeMes, Rotulo } from '../../comun/Tarjetas';
+import { Acciones, Agregado, Bloque, Elegir, Nota, Pregunta } from '../../comun/Formulario';
 import type {
-  Espacio, Grupo, Clase, Alumno, ModoCobro, Inscripcion, ResultadoCobro, DatosFicha,
+  Espacio, Grupo, Clase, Alumno, ModoCobro, Inscripcion, DatosFicha,
   AlumnoDelGrupo,
 } from '../datos';
 import {
-  Marco, Aviso, Vacio, Cargando, useCarga, Campo, Texto, Selector, Area, Opciones,
+  Marco, Aviso, Vacio, Cargando, useCarga, Campo, Texto, Selector, Opciones,
   Boton, BotonSecundario, BarraAccion,
   Avatar, claseAccionTenue, Destacada, Portada, Segmentos, Lista, Fila, Hoja, Esqueleto, ChipFecha,
 } from '../../comun/ui';
@@ -113,7 +113,7 @@ export default function DetalleGrupo({
     creadas.length > 0 &&
       `Se agregaron ${creadas.length} ${creadas.length === 1 ? 'clase' : 'clases'} según el horario del grupo: ${creadas.map((f) => fecha(f)).join(', ')}.`,
     cargosCreados > 0 &&
-      `Se generaron ${cargosCreados} ${cargosCreados === 1 ? 'cargo' : 'cargos'} por lo que viene.`,
+      `${cargosCreados === 1 ? 'Se generó 1 cobro' : `Se generaron ${cargosCreados} cobros`} por lo que viene.`,
     imputados > 0 &&
       `Se aplicaron ${imputados} ${imputados === 1 ? 'pago' : 'pagos'} que había a favor. A esos alumnos no les figura como deuda.`,
   ].filter(Boolean) as string[];
@@ -176,11 +176,11 @@ export default function DetalleGrupo({
               pasos={[
                 ['Tocá "Anotar alumno"', 'Abajo de todo.'],
                 ['Nombre y correo', 'Es el correo con el que va a entrar.'],
-                ['Elegí cómo paga', 'Y el primer cargo se genera solo.'],
+                ['Elegí cómo paga', 'Y el primer cobro se genera solo.'],
                 ['Pasale la invitación', 'Te la damos escrita, para pegar en WhatsApp.'],
               ]}
             >
-              Todavía no hay nadie inscripto en este grupo.
+              Todavía no hay nadie anotado en este grupo.
             </Vacio>
           )}
 
@@ -239,7 +239,7 @@ export default function DetalleGrupo({
           {grupo.horarios.length > 0 && cuantasEsteMes > 4 * grupo.horarios.length && (
             <p className="mb-4 rounded-2xl bg-acento-suave px-5 py-4 text-sm leading-snug text-tinta">
               Este mes tenés <span className="font-semibold">{cuantasEsteMes} clases</span>. La
-              cuota mensual no cambia; al que paga por clase le va a aparecer un cargo más.
+              cuota mensual no cambia; al que paga por clase le va a aparecer una más.
             </p>
           )}
 
@@ -322,12 +322,15 @@ export default function DetalleGrupo({
       )}
 
       {hoja === 'clase' && (
-        <Hoja titulo="Cargar una clase" alCerrar={() => setHoja(null)}>
-          <FormularioClase
-            espacio={espacio}
+        <Hoja titulo="Agregar una clase" alCerrar={() => setHoja(null)}>
+          <FormularioDeClase
             grupo={grupo}
             alCerrar={() => setHoja(null)}
-            alCrear={() => { setHoja(null); clases.recargar(); }}
+            alGuardar={async (datos) => {
+              await crearClase(espacio.id, { group_id: grupo.id, ...datos });
+              setHoja(null);
+              clases.recargar();
+            }}
           />
         </Hoja>
       )}
@@ -395,7 +398,7 @@ function FormularioAlumno({
   const formasConPrecio = ([
     { valor: 'per_session' as ModoCobro, texto: 'Por clase' },
     { valor: 'per_period' as ModoCobro, texto: 'Por mes' },
-    { valor: 'one_time' as ModoCobro, texto: 'El taller entero' },
+    { valor: 'one_time' as ModoCobro, texto: 'Todo junto' },
   ]).filter((o) => precioDelGrupo(grupo, o.valor) !== null);
 
   const [cobro, setCobro] = useState<ModoCobro>(
@@ -465,173 +468,160 @@ function FormularioAlumno({
     }
   }
 
+  const mesDicho = NOMBRE_MES[Number(mes.slice(5)) - 1];
+  const elQueViene = NOMBRE_MES[Number(mesSiguiente(mes).slice(5)) - 1];
+  const comoSeDice: Record<ModoCobro, (p: string) => string> = {
+    per_session: (p) => `${p} cada clase.`,
+    per_period: (p) => `${p} todos los meses.`,
+    one_time: (p) => `${p} una sola vez, y vence hoy.`,
+  };
+
   return (
-    <form
-      onSubmit={guardar}
-      className="flex flex-col gap-3"
-    >
-      <p className="text-tinta">Anotar alumno en {grupo.name}</p>
+    <form onSubmit={guardar} className="flex flex-col">
+      <Bloque>
+        <Opciones<'nuevo' | 'existente'>
+          valor={quien}
+          alElegir={setQuien}
+          opciones={[
+            { valor: 'nuevo', texto: 'Alumno nuevo' },
+            { valor: 'existente', texto: 'Ya está en mi escuela' },
+          ]}
+        />
 
-      <Opciones<'nuevo' | 'existente'>
-        valor={quien}
-        alElegir={setQuien}
-        opciones={[
-          { valor: 'nuevo', texto: 'Alumno nuevo' },
-          { valor: 'existente', texto: 'Ya está en mi escuela' },
-        ]}
-      />
-
-      {quien === 'nuevo' ? (
-        <>
-          <Campo etiqueta="Cómo lo anotás" ayuda="El nombre con el que va a aparecer en tu lista.">
-            <Texto required value={nombre} onChange={(e) => setNombre(e.target.value)} />
-          </Campo>
-          <Campo
-            etiqueta="Correo"
-            ayuda="Es con lo que entra a su app a ver sus clases y lo que debe. Sin correo, la ficha existe pero la persona no puede entrar nunca."
-          >
-            <Texto
-              type="email" required value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </Campo>
-        </>
-      ) : (
-        <Campo etiqueta="Alumno">
-          {disponibles.length === 0 ? (
-            <p className="text-sm text-tenue">
-              {alumnos.datos
-                ? 'No queda nadie de tu escuela sin anotar en este grupo.'
-                : 'Buscando…'}
-            </p>
-          ) : (
-            <Selector
-              required
-              value={elegido}
-              onChange={(e) => setElegido(e.target.value)}
-            >
+        {quien === 'nuevo' ? (
+          <>
+            <Campo etiqueta="Nombre">
+              <Texto required value={nombre} placeholder="Juan Pérez" onChange={(e) => setNombre(e.target.value)} />
+            </Campo>
+            <Campo etiqueta="Correo" ayuda="Con este correo entra a ver sus clases y su cuenta.">
+              <Texto type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            </Campo>
+          </>
+        ) : disponibles.length === 0 ? (
+          <p className="text-sm text-tenue">
+            {alumnos.datos ? 'Ya están todos los de tu escuela en este grupo.' : 'Buscando…'}
+          </p>
+        ) : (
+          <Campo etiqueta="Quién">
+            <Selector required value={elegido} onChange={(e) => setElegido(e.target.value)}>
               <option value="">Elegir…</option>
               {disponibles.map((a) => (
                 <option key={a.id} value={a.id}>{a.full_name}</option>
               ))}
             </Selector>
-          )}
-        </Campo>
-      )}
+          </Campo>
+        )}
+      </Bloque>
 
-      {/* El precio no se pide acá: es del grupo. Lo que se elige es cuál de
-          las formas de pago del grupo usa este alumno. */}
-      <Campo
-        etiqueta="Cómo paga"
-        ayuda={(() => {
-          const p = precioDelGrupo(grupo, cobro);
-          if (p === null) {
-            return 'El grupo todavía no tiene precio para esta forma de pago. Cargalo en "Editar grupo".';
-          }
-          if (cobro === 'per_session') return `Paga ${plata(p)} cada clase.`;
-          if (cobro === 'per_period') return `Paga ${plata(p)} el mes, con el descuento ya aplicado.`;
-          return `Paga ${plata(p)} una sola vez, y le vence hoy.`;
-        })()}
-      >
+      <Bloque>
         {/* Solo las formas que ESTE grupo tiene con precio. Ofrecer "por mes"
             en un taller que no tiene precio mensual era ofrecer una forma que
-            no genera ningún cargo: el alumno quedaba anotado, al día, y
-            debiendo todo. La app decía que sí y no cobraba nada. */}
+            no genera ningún cobro: el alumno quedaba anotado, al día, y
+            debiendo todo. */}
         {formasConPrecio.length > 0 ? (
-          <Opciones<ModoCobro>
+          <Elegir<ModoCobro>
+            etiqueta="Cómo paga"
             valor={cobro}
             alElegir={setCobro}
-            opciones={formasConPrecio}
+            opciones={formasConPrecio.map((f) => ({
+              valor: f.valor,
+              titulo: f.texto,
+              detalle: comoSeDice[f.valor](plata(precioDelGrupo(grupo, f.valor))),
+            }))}
           />
         ) : (
           <Aviso>
-            Este grupo no tiene ningún precio cargado, así que a quien anotes no se le va
-            a generar nada. Ponele un precio primero, en "Editar".
+            Este grupo todavía no tiene precio, así que no se le va a cobrar nada. Ponelo
+            primero, en "Editar".
           </Aviso>
         )}
-      </Campo>
 
-      {/* Se suma con el mes ya empezado: cobrarle la cuota entera sería
-          cobrarle clases que no va a recibir. */}
-      {cobro === 'per_period' && mesEmpezado && (
-        <div className="rounded-lg border border-acento/25 bg-acento-suave px-3 py-2">
-          <p className="mb-2 text-sm text-acento">
-            {mesEnPalabras(mes)} ya empezó: hubo al menos una clase.
-          </p>
-          <Opciones<'si' | 'no'>
+        {/* Se suma con el mes ya empezado: cobrarle la cuota entera sería
+            cobrarle clases que no va a recibir. */}
+        {cobro === 'per_period' && mesEmpezado && (
+          <Elegir<'si' | 'no'>
+            etiqueta={`${mesDicho[0].toUpperCase()}${mesDicho.slice(1)} ya empezó. ¿Cómo arranca?`}
             valor={diferir ? 'si' : 'no'}
             alElegir={(v) => setDiferir(v === 'si')}
             opciones={[
-              { valor: 'si', texto: `Lo que queda por clase, cuota desde ${mesEnPalabras(mesSiguiente(mes))}` },
-              { valor: 'no', texto: `Cuota de ${mesEnPalabras(mes)} completa` },
+              {
+                valor: 'si',
+                titulo: `Por clase hasta fin de ${mesDicho}`,
+                detalle: `Y la cuota desde ${elQueViene}. No paga las clases que ya pasaron.`,
+              },
+              {
+                valor: 'no',
+                titulo: `La cuota de ${mesDicho} completa`,
+                detalle: `${plata(precioDelGrupo(grupo, 'per_period'))}, aunque ya hayan pasado clases.`,
+              },
             ]}
           />
-          <p className="mt-2 text-xs text-tenue">
-            {diferir
-              ? `Se anota dos veces: por clase hasta fin de ${mesEnPalabras(mes)}, y por mes desde el 1 de ${mesEnPalabras(mesSiguiente(mes))}. Es lo que evita cobrarle clases que ya pasaron.`
-              : `Paga ${plata(precioDelGrupo(grupo, 'per_period'))} por ${mesEnPalabras(mes)} aunque ya hayan pasado clases.`}
-          </p>
-        </div>
-      )}
+        )}
 
-      {lleno && (
-        <div className="rounded-lg border border-alerta/25 bg-alerta-suave px-3 py-2">
-          <p className="mb-2 text-sm text-alerta">
-            El cupo de este grupo es {grupo.capacity} y ya hay{' '}
-            {yaInscriptos.length === 1 ? '1 anotado' : `${yaInscriptos.length} anotados`}.
-          </p>
-          <Opciones<'no' | 'si'>
-            valor={igual ? 'si' : 'no'}
-            alElegir={(v) => setIgual(v === 'si')}
-            opciones={[
-              { valor: 'no', texto: 'Mejor no' },
-              { valor: 'si', texto: 'Anotalo igual' },
-            ]}
-          />
-          <p className="mt-2 text-xs text-tenue">
-            El cupo es tuyo, no una regla: si en la sala entra uno más, anotalo.
-            Esto es para que te enteres ahora y no cuando llegan todos.
-          </p>
-        </div>
-      )}
+        {/* Avisa y no bloquea: el cupo es del profe, no una regla. */}
+        {lleno && (
+          <Nota>
+            <p className="font-semibold">El grupo está completo: {yaInscriptos.length} de {grupo.capacity}.</p>
+            <label className="mt-2 flex min-h-9 cursor-pointer items-center gap-3">
+              <input
+                type="checkbox" checked={igual} onChange={(e) => setIgual(e.target.checked)}
+                className="h-5 w-5 shrink-0 accent-[var(--color-acento)]"
+              />
+              Entra uno más, anotalo igual.
+            </label>
+          </Nota>
+        )}
+      </Bloque>
 
-      {error && <Aviso>{error}</Aviso>}
-
-      <div className="flex gap-2">
-        <Boton type="submit" disabled={guardando || (lleno && !igual)}>
-          {guardando ? 'Anotando…' : 'Anotar'}
-        </Boton>
-        <BotonSecundario type="button" onClick={alCerrar}>Cancelar</BotonSecundario>
-      </div>
+      {error && <div className="mb-3"><Aviso>{error}</Aviso></div>}
+      <Acciones
+        texto="Anotar" haciendo="Anotando…" trabajando={guardando}
+        deshabilitado={lleno && !igual} alCancelar={alCerrar}
+      />
     </form>
   );
 }
 
 // ----------------------------------------------------------------------------
-// Cargar una clase
+// Cargar una clase, o corregirla
 //
-// El recap no se pide acá: se escribe cuando la clase terminó, y para eso
-// está la pantalla de asistencia. Pedirlo antes sería pedirle al profe que
-// adivine lo que va a dar.
+// Un formulario para las dos cosas. Eran dos casi iguales y ya habían empezado a
+// separarse: uno explicaba la duración y el otro no.
+//
+// Lo que vieron no se pide acá: se escribe cuando la clase terminó, y para eso
+// está la pantalla de asistencia.
 // ----------------------------------------------------------------------------
-function FormularioClase({
-  espacio,
+type DatosClase = {
+  date: string;
+  start_time: string | null;
+  duration_min: number | null;
+  title: string | null;
+  venue: string | null;
+  address: string | null;
+};
+
+function FormularioDeClase({
   grupo,
+  clase,
   alCerrar,
-  alCrear,
+  alGuardar,
 }: {
-  espacio: Espacio;
   grupo: Grupo;
+  clase?: Clase;            // sin esto, es una nueva
   alCerrar: () => void;
-  alCrear: () => void;
+  alGuardar: (datos: DatosClase) => Promise<void>;
 }) {
-  const hoy = new Date().toISOString().slice(0, 10);
-  const [dia, setDia] = useState(hoy);
-  const [hora, setHora] = useState('');
-  const [duracion, setDuracion] = useState('');
-  const [titulo, setTitulo] = useState('');
-  const [estudio, setEstudio] = useState('');
-  const [direccion, setDireccion] = useState('');
+  // Una nueva arranca con la hora de siempre: casi siempre es un recupero.
+  const primero = clase ? null : primerHorario(grupo);
+  const [dia, setDia] = useState(clase?.date ?? hoyISO());
+  const [hora, setHora] = useState((clase?.start_time ?? primero?.start_time)?.slice(0, 5) ?? '');
+  const [duracion, setDuracion] = useState(
+    (clase?.duration_min ?? primero?.duration_min)?.toString() ?? '',
+  );
+  const [titulo, setTitulo] = useState(clase?.title ?? '');
+  const [enOtroLado, setEnOtroLado] = useState(Boolean(clase?.venue || clase?.address));
+  const [estudio, setEstudio] = useState(clase?.venue ?? '');
+  const [direccion, setDireccion] = useState(clase?.address ?? '');
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
 
@@ -640,16 +630,14 @@ function FormularioClase({
     setGuardando(true);
     setError(null);
     try {
-      await crearClase(espacio.id, {
-        group_id: grupo.id,
+      await alGuardar({
         date: dia,
         start_time: hora || null,
         duration_min: duracion ? Number(duracion) : null,
         title: titulo.trim() || null,
-        venue: estudio.trim() || null,
-        address: direccion.trim() || null,
+        venue: enOtroLado ? estudio.trim() || null : null,
+        address: enOtroLado ? direccion.trim() || null : null,
       });
-      alCrear();
     } catch (err) {
       setError((err as Error).message);
       setGuardando(false);
@@ -657,53 +645,56 @@ function FormularioClase({
   }
 
   return (
-    <form
-      onSubmit={guardar}
-      className="flex flex-col gap-3"
-    >
-      <p className="text-tinta">Nueva clase de {grupo.name}</p>
-
+    <form onSubmit={guardar} className="flex flex-col gap-4">
       <Campo etiqueta="Día">
         <Texto type="date" required value={dia} onChange={(e) => setDia(e.target.value)} />
       </Campo>
-
-      <Campo etiqueta="Hora (opcional)">
-        <Texto type="time" value={hora} onChange={(e) => setHora(e.target.value)} />
-      </Campo>
-
-      <Campo etiqueta="Duración en minutos (opcional)">
-        <Texto type="number" min="15" step="15" value={duracion} onChange={(e) => setDuracion(e.target.value)} />
-      </Campo>
-
-      <Campo etiqueta="Título (opcional)" ayuda="Lo que se vio se anota después, al tomar asistencia.">
-        <Texto value={titulo} placeholder="Clase 3" onChange={(e) => setTitulo(e.target.value)} />
-      </Campo>
-
-      <Campo
-        etiqueta="Otro lugar (opcional)"
-        ayuda={
-          grupo.venue || grupo.address
-            ? `Dejalo vacío si es donde siempre: ${grupo.venue ?? grupo.address}.`
-            : 'Solo si esta clase se da en otro lado que el resto.'
-        }
-      >
-        <Texto value={estudio} placeholder="Estudio" onChange={(e) => setEstudio(e.target.value)} />
-      </Campo>
-
-      {estudio.trim() !== '' && (
-        <Campo etiqueta="Dirección de ese lugar">
-          <Texto value={direccion} onChange={(e) => setDireccion(e.target.value)} />
+      <div className="grid grid-cols-2 gap-3">
+        <Campo etiqueta="Hora">
+          <Texto type="time" value={hora} onChange={(e) => setHora(e.target.value)} />
         </Campo>
+        <Campo etiqueta="Duración (min)" ayuda={duracionEnPalabras(Number(duracion)) ?? undefined}>
+          <Texto
+            type="number" min="15" step="15" value={duracion} placeholder="60"
+            onChange={(e) => setDuracion(e.target.value)}
+          />
+        </Campo>
+      </div>
+      <Campo etiqueta="Título (opcional)" ayuda="Lo que vieron se anota después, al tomar asistencia.">
+        <Texto value={titulo} placeholder="Recupero" onChange={(e) => setTitulo(e.target.value)} />
+      </Campo>
+
+      {/* Una clase online no tiene lugar que cambiar. */}
+      {!grupo.online && (
+        <>
+          <Pregunta etiqueta="Dónde">
+            <Opciones<'siempre' | 'otro'>
+              valor={enOtroLado ? 'otro' : 'siempre'}
+              alElegir={(v) => setEnOtroLado(v === 'otro')}
+              opciones={[
+                { valor: 'siempre', texto: grupo.venue ?? 'Donde siempre' },
+                { valor: 'otro', texto: 'En otro lugar' },
+              ]}
+            />
+          </Pregunta>
+          {enOtroLado && (
+            <>
+              <Campo etiqueta="Nombre del lugar">
+                <Texto required value={estudio} placeholder="Sala Norte" onChange={(e) => setEstudio(e.target.value)} />
+              </Campo>
+              <Campo etiqueta="Dirección (opcional)" ayuda="Con esto tus alumnos abren el mapa y llegan.">
+                <Texto value={direccion} placeholder="Av. Corrientes 1234, CABA" onChange={(e) => setDireccion(e.target.value)} />
+              </Campo>
+            </>
+          )}
+        </>
       )}
 
       {error && <Aviso>{error}</Aviso>}
-
-      <div className="flex gap-2">
-        <Boton type="submit" disabled={guardando}>
-          {guardando ? 'Cargando…' : 'Cargar clase'}
-        </Boton>
-        <BotonSecundario type="button" onClick={alCerrar}>Cancelar</BotonSecundario>
-      </div>
+      <Acciones
+        texto={clase ? 'Guardar' : 'Agregar clase'} haciendo="Guardando…"
+        trabajando={guardando} alCancelar={alCerrar}
+      />
     </form>
   );
 }
@@ -928,10 +919,11 @@ function HojaDeClase({
   if (editando) {
     return (
       <Hoja titulo="Editar la clase" alCerrar={alCerrar}>
-        <FormularioEditarClase
+        <FormularioDeClase
+          grupo={grupo}
           clase={clase}
           alCerrar={() => setEditando(false)}
-          alGuardar={alCambiar}
+          alGuardar={async (datos) => { await editarClase(clase.id, datos); alCambiar(); }}
         />
       </Hoja>
     );
@@ -962,7 +954,7 @@ function HojaDeClase({
 
         {clase.recap && (
           <div className="mt-5 rounded-2xl bg-fondo p-4">
-            <p className="text-sm font-semibold text-tinta">Qué se vio</p>
+            <p className="text-sm font-semibold text-tinta">Lo que vimos</p>
             <p className="mt-1 whitespace-pre-line leading-relaxed text-tinta">{clase.recap}</p>
           </div>
         )}
@@ -1019,89 +1011,6 @@ function HojaDeClase({
   );
 }
 
-function FormularioEditarClase({
-  clase,
-  alCerrar,
-  alGuardar,
-}: {
-  clase: Clase;
-  alCerrar: () => void;
-  alGuardar: () => void;
-}) {
-  const [dia, setDia] = useState(clase.date);
-  const [hora, setHora] = useState(clase.start_time?.slice(0, 5) ?? '');
-  const [duracion, setDuracion] = useState(clase.duration_min?.toString() ?? '');
-  const [titulo, setTitulo] = useState(clase.title ?? '');
-  const [estudio, setEstudio] = useState(clase.venue ?? '');
-  const [direccion, setDireccion] = useState(clase.address ?? '');
-  const [error, setError] = useState<string | null>(null);
-  const [guardando, setGuardando] = useState(false);
-
-  async function guardar(e: FormEvent) {
-    e.preventDefault();
-    setGuardando(true);
-    setError(null);
-    try {
-      await editarClase(clase.id, {
-        date: dia,
-        start_time: hora || null,
-        duration_min: duracion ? Number(duracion) : null,
-        title: titulo.trim() || null,
-        venue: estudio.trim() || null,
-        address: direccion.trim() || null,
-      });
-      alGuardar();
-    } catch (err) {
-      setError((err as Error).message);
-      setGuardando(false);
-    }
-  }
-
-  return (
-    <form
-      onSubmit={guardar}
-      className="flex flex-col gap-3"
-    >
-      <p className="text-tinta">Editar clase</p>
-
-      <Campo etiqueta="Día">
-        <Texto type="date" required value={dia} onChange={(e) => setDia(e.target.value)} />
-      </Campo>
-      <Campo etiqueta="Hora">
-        <Texto type="time" value={hora} onChange={(e) => setHora(e.target.value)} />
-      </Campo>
-      <Campo
-        etiqueta="Duración"
-        ayuda={(() => {
-          const p = duracionEnPalabras(Number(duracion));
-          return p ? `Son ${p}.` : 'En minutos.';
-        })()}
-      >
-        <Texto type="number" min="15" step="15" value={duracion} onChange={(e) => setDuracion(e.target.value)} />
-      </Campo>
-      <Campo etiqueta="Título">
-        <Texto value={titulo} onChange={(e) => setTitulo(e.target.value)} />
-      </Campo>
-      <Campo etiqueta="Otro lugar" ayuda="Vacío = donde siempre, el lugar del grupo.">
-        <Texto value={estudio} onChange={(e) => setEstudio(e.target.value)} />
-      </Campo>
-      <Campo etiqueta="Dirección de ese lugar">
-        <Texto value={direccion} onChange={(e) => setDireccion(e.target.value)} />
-      </Campo>
-
-      {error && <Aviso>{error}</Aviso>}
-
-      <div className="flex gap-2">
-        <Boton type="submit" disabled={guardando}>
-          {guardando ? 'Guardando…' : 'Guardar'}
-        </Boton>
-        <BotonSecundario type="button" onClick={alCerrar}>Cancelar</BotonSecundario>
-      </div>
-    </form>
-  );
-}
-
-
 // ----------------------------------------------------------------------------
 // AGREGAR VARIAS FECHAS DE UNA
 //
@@ -1137,6 +1046,8 @@ function FormularioFechas({
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
 
+  const todas = dia && !fechas.includes(dia) ? [...fechas, dia].sort() : fechas;
+
   function agregar() {
     if (!dia) return;
     if (yaCargadas.includes(dia)) {
@@ -1151,8 +1062,9 @@ function FormularioFechas({
 
   async function guardar(e: FormEvent) {
     e.preventDefault();
-    if (fechas.length === 0) {
-      setError('Agregá al menos una fecha a la lista.');
+    // La que quedó escrita sin agregar también cuenta.
+    if (dia && yaCargadas.includes(dia)) {
+      setError('Ese día ya tiene una clase cargada en este grupo.');
       return;
     }
     setGuardando(true);
@@ -1160,7 +1072,7 @@ function FormularioFechas({
     try {
       await crearClases(
         espacio.id,
-        fechas.map((f) => ({
+        todas.map((f) => ({
           group_id: grupo.id,
           date: f,
           start_time: hora || null,
@@ -1186,15 +1098,9 @@ function FormularioFechas({
         <Campo etiqueta="Hora">
           <Texto type="time" value={hora} onChange={(e) => setHora(e.target.value)} />
         </Campo>
-        <Campo
-          etiqueta="Duración"
-          ayuda={(() => {
-            const p = duracionEnPalabras(Number(duracion));
-            return p ? `Son ${p}.` : 'En minutos.';
-          })()}
-        >
+        <Campo etiqueta="Duración (min)" ayuda={duracionEnPalabras(Number(duracion)) ?? undefined}>
           <Texto
-            type="number" min="15" step="15" value={duracion}
+            type="number" min="15" step="15" value={duracion} placeholder="60"
             onChange={(e) => setDuracion(e.target.value)}
           />
         </Campo>
@@ -1220,29 +1126,20 @@ function FormularioFechas({
       {fechas.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {fechas.map((f) => (
-            <button
-              key={f}
-              type="button"
-              onClick={() => setFechas((xs) => xs.filter((x) => x !== f))}
-              className="inline-flex items-center gap-1.5 rounded-full bg-acento-suave px-3 py-1.5 text-sm font-medium text-acento transition hover:brightness-[0.97]"
-            >
+            <Agregado key={f} alSacar={() => setFechas((xs) => xs.filter((x) => x !== f))}>
               {fecha(f)}
-              <span aria-hidden="true" className="text-base leading-none">×</span>
-            </button>
+            </Agregado>
           ))}
         </div>
       )}
 
       {error && <Aviso>{error}</Aviso>}
 
-      <div className="flex gap-2">
-        <Boton type="submit" disabled={guardando || fechas.length === 0}>
-          {guardando
-            ? 'Creando…'
-            : `Crear ${fechas.length} ${fechas.length === 1 ? 'clase' : 'clases'}`}
-        </Boton>
-        <BotonSecundario type="button" onClick={alCerrar}>Cancelar</BotonSecundario>
-      </div>
+      <Acciones
+        texto={todas.length === 0 ? 'Crear clases' : `Crear ${todas.length} ${todas.length === 1 ? 'clase' : 'clases'}`}
+        haciendo="Creando…" trabajando={guardando}
+        deshabilitado={todas.length === 0} alCancelar={alCerrar}
+      />
     </form>
   );
 }
@@ -1398,16 +1295,14 @@ function FilaAlumno({
             {error && <Aviso>{error}</Aviso>}
 
             {cobrado && (
-              <p className="rounded-xl bg-acento-suave px-4 py-3 text-sm leading-snug text-tinta">
-                {cobrado}
-              </p>
+              <Nota>{cobrado}</Nota>
             )}
 
             {confirmandoEscuela ? (
               <div>
                 <p className="mb-3 text-sm text-tenue">
                   Sale de <span className="text-tinta">todos</span> los grupos de la
-                  escuela, no solo de este, y dejan de generársele cargos. Lo que ya
+                  escuela, no solo de este, y no se le genera nada más para pagar. Lo que ya
                   debe lo sigue debiendo: irse no borra una deuda.
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -1425,7 +1320,7 @@ function FilaAlumno({
             ) : confirmando ? (
               <div>
                 <p className="mb-3 text-sm text-tenue">
-                  Quitar borra la inscripción como si nunca hubiera existido. Si el
+                  Quitar lo borra del grupo como si nunca hubiera estado. Si el
                   alumno cursó, lo que corresponde es darlo de baja.
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -1508,7 +1403,7 @@ function FilaAlumno({
                     )}
                     <Accion
                       titulo="Quitar del grupo"
-                      detalle="Sólo si lo anotaste por error: borra la inscripción."
+                      detalle="Sólo si lo anotaste por error: lo borra del grupo."
                       onClick={() => setConfirmando(true)}
                     />
                     {/* SE FUE DE LA ESCUELA, NO DE ESTE GRUPO. Última porque se
@@ -1551,7 +1446,6 @@ function FilaAlumno({
         <Hoja titulo="Cobrar algo aparte" alCerrar={() => setCobrando(false)}>
           <FormularioCargo
             espacio={espacio}
-            grupo={grupo}
             inscripcion={inscripcion}
             alCerrar={() => setCobrando(false)}
             alCobrar={(texto) => { setCobrando(false); setCobrado(texto); }}
@@ -1563,43 +1457,33 @@ function FilaAlumno({
 }
 
 // ----------------------------------------------------------------------------
-// Agregarle un cargo a un alumno
+// Cobrarle algo aparte a un alumno
 //
 // OJO CON PARA QUÉ ES ESTO. La cuota del mes y la próxima clase las genera
-// asegurar_cargos() sola, todas las noches. Este formulario NO es para eso:
-// es para lo único que el automatismo no puede saber —una clase particular,
-// un pack, materiales, un recupero.
+// asegurar_cargos() sola, todas las noches. Este formulario NO es para eso: es
+// para lo único que el automatismo no puede saber —un recupero, un pack,
+// materiales—. Por eso arranca vacío: con el precio de la cuota ya puesto era una
+// invitación a cobrarla dos veces.
 //
-// Antes venía precargado con "Cuota septiembre" y el precio del grupo, o sea
-// proponiendo exactamente lo que ya existía. Ese valor por defecto era una
-// invitación a cobrar dos veces lo mismo, así que el concepto arranca vacío.
-//
-// El concepto viene escrito según cómo paga: no es lo mismo "Cuota septiembre
-// 2026" que "Clase 08/09". El monto viene con el precio que se le acordó a esa
-// inscripción, que puede no ser el de su compañero.
+// Y NO LLEVA MES. Lo llevaba, y con el mes puesto la base lo tomaba por LA cuota
+// de ese mes: unos materiales cargados en enero antes de que naciera la cuota
+// hacían que la cuota no se generara nunca, y además entraban en la cuenta de lo
+// que el alumno ahorra.
 // ----------------------------------------------------------------------------
 function FormularioCargo({
   espacio,
-  grupo,
   inscripcion,
   alCerrar,
   alCobrar,
 }: {
   espacio: Espacio;
-  grupo: Grupo;
   inscripcion: Inscripcion;
   alCerrar: () => void;
   alCobrar: (texto: string) => void;
 }) {
-  const mesActual = hoyISO().slice(0, 7);
-  const esMensual = inscripcion.billing_mode === 'per_period';
-
-  const [periodo, setPeriodo] = useState(mesActual);
   const [concepto, setConcepto] = useState('');
-  const [monto, setMonto] = useState(precioDe(grupo, inscripcion)?.toString() ?? '');
-  // La cuota vence al EMPEZAR el mes, no al terminarlo: si venciera al final,
-  // el alumno cursa las cuatro clases y recién ahí se ve que no pagó.
-  const [vence, setVence] = useState(esMensual ? inicioDelMes(mesActual) : hoyISO());
+  const [monto, setMonto] = useState('');
+  const [vence, setVence] = useState(hoyISO());
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
 
@@ -1613,10 +1497,10 @@ function FormularioCargo({
         student_id: inscripcion.alumno!.id,
         concept: concepto.trim(),
         amount: Number(monto),
-        period: esMensual ? periodo : null,
+        period: null,
         due_date: vence || null,
       });
-      alCobrar(`Cargo de ${plata(Number(monto))} creado: ${concepto.trim()}.`);
+      alCobrar(`Listo: ${plata(Number(monto))} de ${concepto.trim()}. Ya le aparece en su cuenta.`);
     } catch (err) {
       setError((err as Error).message);
       setGuardando(false);
@@ -1624,43 +1508,29 @@ function FormularioCargo({
   }
 
   return (
-    <form onSubmit={guardar} className="flex flex-col gap-3 rounded-2xl bg-fondo p-4">
-      {esMensual && (
-        <Campo etiqueta="Mes">
-          <Texto
-            type="month" required value={periodo}
-            onChange={(e) => {
-              setPeriodo(e.target.value);
-              setConcepto(`Cuota ${mesEnPalabras(e.target.value)}`);
-              setVence(inicioDelMes(e.target.value));
-            }}
-          />
-        </Campo>
-      )}
+    <form onSubmit={guardar} className="flex flex-col gap-4">
+      <Nota>La cuota y las clases se cobran solas. Esto es para lo que queda afuera.</Nota>
 
-      <Campo etiqueta="Concepto">
-        <Texto required value={concepto} onChange={(e) => setConcepto(e.target.value)} />
-      </Campo>
-
-      <Campo etiqueta="Monto">
+      <Campo etiqueta="Qué le cobrás">
         <Texto
-          type="number" min="0" step="any" required value={monto}
-          onChange={(e) => setMonto(e.target.value)}
+          required value={concepto} placeholder="Materiales, un recupero…"
+          onChange={(e) => setConcepto(e.target.value)}
         />
       </Campo>
-
-      <Campo etiqueta="Vence (opcional)">
-        <Texto type="date" value={vence} onChange={(e) => setVence(e.target.value)} />
-      </Campo>
+      <div className="grid grid-cols-2 gap-3">
+        <Campo etiqueta="Cuánto">
+          <Texto
+            type="number" min="1" step="any" required value={monto} placeholder="5000"
+            onChange={(e) => setMonto(e.target.value)}
+          />
+        </Campo>
+        <Campo etiqueta="Vence">
+          <Texto type="date" required value={vence} onChange={(e) => setVence(e.target.value)} />
+        </Campo>
+      </div>
 
       {error && <Aviso>{error}</Aviso>}
-
-      <div className="flex gap-2">
-        <Boton type="submit" disabled={guardando}>
-          {guardando ? 'Creando…' : 'Crear cargo'}
-        </Boton>
-        <BotonSecundario type="button" onClick={alCerrar}>Cancelar</BotonSecundario>
-      </div>
+      <Acciones texto="Cobrar" haciendo="Guardando…" trabajando={guardando} alCancelar={alCerrar} />
     </form>
   );
 }
@@ -1738,35 +1608,21 @@ function FormularioFicha({
   const yaEntro = ficha.datos?.user_id != null;
 
   return (
-    <form onSubmit={guardar} className="flex flex-col gap-3 rounded-2xl bg-fondo p-4">
-      <p className="text-tinta">Ficha de {ficha.datos?.full_name}</p>
-
-      <Campo etiqueta="Cómo lo anotás" ayuda="El nombre con el que aparece en tu lista.">
+    <form onSubmit={guardar} className="flex flex-col gap-4">
+      <Campo etiqueta="Nombre">
         <Texto required value={nombre} onChange={(e) => setNombre(e.target.value)} />
       </Campo>
-
       <Campo
         etiqueta="Correo"
-        ayuda={
-          yaEntro
-            ? 'Ya entró a la app. Cambiar el correo acá no le saca el acceso: su cuenta quedó enlazada a esta ficha.'
-            : 'Con esto entra al portal a ver sus clases y su cuenta. Sin correo no puede entrar.'
-        }
+        ayuda={yaEntro
+          ? 'Ya entró a la app: cambiarlo acá no le saca el acceso.'
+          : 'Con este correo entra a ver sus clases y su cuenta.'}
       >
-        <Texto
-          type="email" required value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
+        <Texto type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
       </Campo>
 
       {error && <Aviso>{error}</Aviso>}
-
-      <div className="flex gap-2">
-        <Boton type="submit" disabled={guardando}>
-          {guardando ? 'Guardando…' : 'Guardar'}
-        </Boton>
-        <BotonSecundario type="button" onClick={alCerrar}>Cancelar</BotonSecundario>
-      </div>
+      <Acciones texto="Guardar" haciendo="Guardando…" trabajando={guardando} alCancelar={alCerrar} />
     </form>
   );
 }

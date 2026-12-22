@@ -118,7 +118,7 @@ export default function Asistencia({
       {error && <div className="mb-4"><Aviso>{error}</Aviso></div>}
       {!inscriptos && !error && <Cargando>Buscando…</Cargando>}
       {inscriptos?.length === 0 && (
-        <Vacio>No hay nadie inscripto activo en este grupo.</Vacio>
+        <Vacio>No hay nadie anotado en este grupo.</Vacio>
       )}
 
       {inscriptos && inscriptos.length > 0 && (
@@ -140,7 +140,7 @@ export default function Asistencia({
                   nombre={alumno.full_name}
                   foto={alumno.avatar_url}
                   debe={(cuenta?.saldo ?? 0) > 0 ? plata(cuenta.saldo) : null}
-                  aviso={cuenta?.pendiente > 0 ? `declaró ${plata(cuenta.pendiente)}` : null}
+                  aviso={cuenta?.pendiente > 0 ? `avisó ${plata(cuenta.pendiente)}` : null}
                   opciones={OPCIONES}
                   elegida={marcas[alumno.id]}
                   alElegir={(e) => marcar(alumno.id, e)}
@@ -185,10 +185,10 @@ function Recap({ clase }: { clase: Clase }) {
 
   return (
     <>
-      <Rotulo>Qué se vio en esta clase</Rotulo>
+      <Rotulo>Lo que vimos</Rotulo>
       <Panel>
         <Area
-          aria-label="Qué se vio en esta clase"
+          aria-label="Lo que vimos en esta clase"
           value={texto}
           placeholder="Los temas, los ejercicios, lo que queda para practicar"
           onChange={(e) => { setTexto(e.target.value); setGuardado(false); }}
@@ -204,7 +204,7 @@ function Recap({ clase }: { clase: Clase }) {
         <div className="mt-4 grid">
           <Boton type="button" onClick={guardar} disabled={guardando}>
             <span aria-live="polite">
-              {guardando ? 'Guardando…' : guardado ? 'Guardado' : 'Guardar recap'}
+              {guardando ? 'Guardando…' : guardado ? 'Guardado' : 'Guardar'}
             </span>
           </Boton>
         </div>

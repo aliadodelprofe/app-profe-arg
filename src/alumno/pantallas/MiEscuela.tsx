@@ -26,6 +26,7 @@ import {
   Celebracion, Desplegable, EnEspera,
 } from '../../comun/ui';
 import { claseEnlace, Panel, PanelDeLista, PanelDeMes } from '../../comun/Tarjetas';
+import { vencidas, vencido } from '../../comun/palabras';
 import ComoPago from './ComoPago';
 import Perfil from './Perfil';
 import MiProgreso from './MiProgreso';
@@ -104,7 +105,9 @@ export default function MiEscuela({
         portada={
           <Portada
             titulo={escuela}
-            bajada={alCambiarEscuela ? 'Cambiar de escuela' : queEnsena(ficha)}
+            // Dice adónde lleva y no qué se hace: con "Cambiar de escuela" nadie
+            // imaginaba que ahí también estaban su perfil y el botón de salir.
+            bajada={alCambiarEscuela ? 'Mis escuelas y mi perfil' : queEnsena(ficha)}
             principal={<Avatar nombre={escuela} foto={ficha.escuela?.avatar_url} />}
             alTocar={alCambiarEscuela}
           />
@@ -486,11 +489,9 @@ function MiCuenta({
                 <path d="M12 8v4M12 16h.01" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
               <span>
-                {atrasados.length === 1
-                  ? atrasados[0].due_date
-                    ? `1 cuota vencida el ${fecha(atrasados[0].due_date)}`
-                    : '1 cuota vencida'
-                  : `${atrasados.length} cuotas vencidas`}
+                {vencidas(atrasados.map((c) => c.concept), 'pago')}
+                {atrasados.length === 1 && atrasados[0].due_date
+                  && ` el ${fecha(atrasados[0].due_date)}`}
               </span>
             </p>
           )}
@@ -616,7 +617,7 @@ function MiCuenta({
           // Cada número con su palabra: decía "3 · $42.000".
           resumen={
             `${plata(porVenir.reduce((s, c) => s + (c.amount - c.pagado), 0))} en `
-            + `${porVenir.length} ${porVenir.length === 1 ? 'vencimiento' : 'vencimientos'}`
+            + `${porVenir.length} ${porVenir.length === 1 ? 'pago' : 'pagos'}`
           }
         >
           <Lista enPanel>
@@ -744,7 +745,7 @@ function FilaCargo({
   // en tinta, como cualquier otro dato. La fila dice lo mismo y grita una
   // sola vez.
   const estado = atrasado
-    ? { tono: 'alerta' as const, texto: 'Vencida' }
+    ? { tono: 'alerta' as const, texto: vencido(cargo.concept) }
     : esHoy
       ? { tono: 'espera' as const, texto: 'Vence hoy' }
       : null;
@@ -904,7 +905,7 @@ function MisClases({
                   cancelada
                     ? 'cancelada'
                     : cual === 'vimos'
-                      ? (c.recap ?? 'sin resumen todavía')
+                      ? (c.recap ?? 'tu profe todavía no anotó nada')
                       : lugarDe(c)
                 }
                 // En las que pasaron la hora ya no dice nada, y el resumen
@@ -1007,9 +1008,9 @@ function DetalleClase({ clase }: { clase: MiClase }) {
       {/* En una que todavía no fue no hay nada que haber visto. */}
       {(clase.recap || (yaFue && !cancelada)) && (
         <div className="mt-5 rounded-2xl bg-fondo p-4">
-          <p className="text-sm font-semibold text-tinta">Qué se vio</p>
+          <p className="text-sm font-semibold text-tinta">Lo que vimos</p>
           <p className={'mt-1 whitespace-pre-line leading-relaxed ' + (clase.recap ? 'text-tinta' : 'text-tenue')}>
-            {clase.recap ?? 'Todavía no hay resumen de esta clase.'}
+            {clase.recap ?? 'Tu profe todavía no anotó lo que vieron.'}
           </p>
         </div>
       )}

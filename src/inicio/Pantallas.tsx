@@ -154,13 +154,13 @@ export function PantallaAsistencia() {
           nombre="Martín Sosa" debe={null} opciones={opciones} elegida="Ausente" alElegir={nada}
         />
       </Lista>
-      <Rotulo>Qué se vio en esta clase</Rotulo>
+      <Rotulo>Lo que vimos</Rotulo>
       <Panel>
         <p className="rounded-xl border border-linea bg-campo px-3.5 py-2.5 leading-snug text-tinta">
           Saludo al sol completo y equilibrio en una pierna. Para casa: respirar en cuatro tiempos.
         </p>
         <div className="mt-3 grid">
-          <Boton type="button">Guardar recap</Boton>
+          <Boton type="button">Guardar</Boton>
         </div>
       </Panel>
     </Telefono>

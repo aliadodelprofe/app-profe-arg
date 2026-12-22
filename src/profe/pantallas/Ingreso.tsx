@@ -55,7 +55,7 @@ export default function Ingreso() {
       else {
         setAviso(
           'Te mandamos un correo para confirmar tu cuenta. Abrilo, confirmá, y volvé ' +
-          'a entrar acá. Cuando entres, lo primero que vas a hacer es crear tu espacio.',
+          'a entrar acá. Cuando entres, lo primero que vas a hacer es crear tu escuela.',
         );
       }
     } else {
@@ -99,7 +99,7 @@ export default function Ingreso() {
       {error && <div className="mt-4"><Aviso>{error}</Aviso></div>}
 
       {aviso && (
-        <p className="mt-4 rounded-xl border border-acento/25 bg-acento-suave px-3 py-2 text-sm text-acento">
+        <p className="mt-4 rounded-2xl bg-acento-suave px-4 py-3.5 text-sm leading-snug text-tinta">
           {aviso}
         </p>
       )}

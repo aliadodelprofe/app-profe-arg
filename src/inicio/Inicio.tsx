@@ -213,7 +213,7 @@ function Seccion({
 type Paso = { titulo: string; texto: string };
 
 const ARRANCA_PROFE: Paso[] = [
-  { titulo: 'Creás tu espacio', texto: 'Con el nombre con el que te conocen.' },
+  { titulo: 'Creás tu escuela', texto: 'Con el nombre con el que te conocen.' },
   { titulo: 'Cargás un grupo', texto: 'Día, hora y precio. Las fechas se arman solas.' },
   { titulo: 'Anotás a tus alumnos', texto: 'Con nombre y correo. Les pasás tadan.app y entran con ese correo.' },
 ];

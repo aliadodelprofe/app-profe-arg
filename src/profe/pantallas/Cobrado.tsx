@@ -89,7 +89,7 @@ export default function Cobrado({ cobros }: { cobros: Cobro[] }) {
               {/* Que el comprobante no esté no es lo mismo que no haberlo
                   mandado. A los 6 meses se borra solo. */}
               {c.comprobante_borrado && (
-                <p className="text-xs text-tenue/70">
+                <p className="text-xs text-tenue">
                   El comprobante se borró por antigüedad.
                 </p>
               )}

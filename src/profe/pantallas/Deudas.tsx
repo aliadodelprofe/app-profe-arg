@@ -12,9 +12,11 @@ import { useState } from 'react';
 import { plata, fecha } from '../datos';
 import type { FilaDeuda, CargoVencido } from '../datos';
 import {
+  Avatar,
   Aviso, Vacio, Dato, Lista, Fila, Esqueleto, EnEspera, Hoja, Medidor,
 } from '../../comun/ui';
 import { Panel, PanelDeLista, Rotulo } from '../../comun/Tarjetas';
+import { vencidas } from '../../comun/palabras';
 
 // EL VENCIMIENTO SE DICE UNA SOLA VEZ.
 //
@@ -187,49 +189,54 @@ export default function QuienDebe({
       {mirando && (
         <Hoja titulo={mirando.alumno.full_name} alCerrar={() => setMirando(null)}>
           <div>
-            <p className="plata text-3xl font-bold leading-none tracking-[-0.02em] text-alerta">
-              {plata(mirando.saldo)}
-            </p>
-            <p className="mt-1.5 text-sm text-tenue">
-              {cargosDe(mirando).length === 1
-                ? 'en un cargo vencido'
-                : `en ${cargosDe(mirando).length} cargos vencidos`}
-            </p>
+            <div className="flex items-center gap-4">
+              <Avatar nombre={mirando.alumno.full_name} foto={mirando.alumno.avatar_url} tam="medio" />
+              <div className="min-w-0">
+                <p className="plata text-3xl font-bold leading-none tracking-[-0.03em] text-alerta">
+                  {plata(mirando.saldo)}
+                </p>
+                {cargosDe(mirando).length > 0 && (
+                  <p className="mt-1.5 text-sm leading-snug text-tenue">
+                    {vencidas(cargosDe(mirando).map((c) => c.concept), 'cobro')}
+                  </p>
+                )}
+              </div>
+            </div>
 
             {mirando.pendiente > 0 && (
               <div className="mt-4">
-                <EnEspera titulo={`Declaró ${plata(mirando.pendiente)}`}>
+                <EnEspera titulo={`Avisó ${plata(mirando.pendiente)}`}>
                   Hasta que lo confirmes sigue contando como deuda.
                 </EnEspera>
               </div>
             )}
 
-            <ul className="mt-5 divide-y divide-linea">
-              {cargosDe(mirando).map((c) => {
-                const vence = cuandoVence(c);
-                return (
-                  <li key={c.id} className="flex items-baseline justify-between gap-4 py-3">
-                    <span className="min-w-0">
-                      <span className="block text-sm text-tinta">{c.concept}</span>
-                      {vence && <span className="block text-xs text-tenue">{vence}</span>}
-                      {c.falta < c.amount && (
-                        <span className="block text-xs text-tenue">
-                          pagó {plata(c.amount - c.falta)} de {plata(c.amount)}
-                        </span>
-                      )}
-                    </span>
-                    <span className="plata shrink-0 text-sm font-medium text-tinta">
-                      {plata(c.falta)}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+            {cargosDe(mirando).length > 0 && (
+              <ul className="mt-5 divide-y divide-linea overflow-hidden rounded-2xl border border-linea">
+                {cargosDe(mirando).map((c) => {
+                  const vence = cuandoVence(c);
+                  return (
+                    <li key={c.id} className="flex items-center justify-between gap-4 px-4 py-3">
+                      <span className="min-w-0">
+                        <span className="block font-medium leading-snug text-tinta">{c.concept}</span>
+                        {vence && <span className="mt-0.5 block text-sm leading-snug text-tenue">{vence}</span>}
+                        {c.falta < c.amount && (
+                          <span className="plata mt-0.5 block text-sm leading-snug text-tenue">
+                            pagó {plata(c.amount - c.falta)} de {plata(c.amount)}
+                          </span>
+                        )}
+                      </span>
+                      <span className="plata shrink-0 font-semibold text-tinta">{plata(c.falta)}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
 
             {cargosDe(mirando).length === 0 && (
               <p className="mt-5 text-sm text-tenue">
-                No hay cargos vencidos cargados. El saldo puede venir de un
-                arreglo viejo.
+                No encontramos de qué es esta deuda. Puede venir de un arreglo
+                viejo.
               </p>
             )}
           </div>

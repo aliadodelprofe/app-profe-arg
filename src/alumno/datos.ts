@@ -276,7 +276,10 @@ export async function misCuotasPagadas(ficha: MiFicha): Promise<MiCuotaPagada[]>
     .eq('tenant_id', ficha.tenant_id)
     .eq('student_id', ficha.id)
     .eq('status', 'active')
-    .not('session_price', 'is', null);
+    .not('session_price', 'is', null)
+    // Hasta el 22/12/2026 un cobro aparte —unos materiales— llevaba mes, y la base
+    // le anotaba precio como si fuera una cuota. La app las nombra siempre así.
+    .like('concept', 'Cuota %');
   if (error) throw new Error(error.message);
   return ((data ?? []) as unknown as Record<string, unknown>[]).flatMap((r) => {
     const imputaciones = (r.imputaciones ?? []) as { amount: unknown }[];
