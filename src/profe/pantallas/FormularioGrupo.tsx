@@ -10,6 +10,7 @@ import type { FormEvent } from 'react';
 import {
   crearGrupo, editarGrupo, NOMBRE_DIA, plata,
   traerAlumnos, crearAlumno, inscribir, precioDelGrupo, crearClases, traerDisciplinas,
+  traerClases, editarClase, esDeUnSoloDia,
 } from '../datos';
 import type { Espacio, Grupo, Formato, DatosGrupo, DatosHorario, ModoCobro } from '../datos';
 import {
@@ -169,12 +170,37 @@ export default function FormularioGrupo({
 
   type Forma = 'unico' | 'varias';
   const formaInicial: Forma =
-    grupo && grupo.start_date && grupo.start_date === grupo.end_date ? 'unico' : 'varias';
+    grupo && esDeUnSoloDia(grupo) ? 'unico' : 'varias';
   const [forma, setForma] = useState<Forma>(formaInicial);
+
+  // --------------------------------------------------------------------
+  // LA CLASE DE UN SOLO DÍA
+  //
+  // Un taller de un día ES una clase, así que se crea con él. Antes se pedía el
+  // día y nada más: el grupo quedaba hecho y vacío, el alumno no veía a qué hora
+  // era y no había dónde tomar asistencia hasta que el profe se diera cuenta.
+  //
+  // Al editar se corrige ESA clase en vez de sumar otra. Si no tiene ninguna —los
+  // talleres creados antes de esto— se crea. Y si tiene varias, un taller de
+  // mañana y tarde, no se toca ninguna: no hay forma de saber cuál se quiso mover.
+  //
+  // La hora y la duración salen de la clase hasta que el profe las toca. No son las
+  // mismas de `hora` y `duracion`, que son el renglón del día fijo a medio escribir.
+  // --------------------------------------------------------------------
+  const yaCargadas = useCarga(
+    () => (grupo ? traerClases(grupo.id) : Promise.resolve([])), [grupo?.id],
+  );
+  const laUnica = yaCargadas.datos?.length === 1 ? yaCargadas.datos[0] : null;
+  const variasCargadas = (yaCargadas.datos?.length ?? 0) > 1;
+  const [horaTocada, setHoraTocada] = useState<string | null>(null);
+  const [duracionTocada, setDuracionTocada] = useState<string | null>(null);
+  const horaDelDia = horaTocada ?? laUnica?.start_time?.slice(0, 5) ?? '';
+  const duracionDelDia = duracionTocada ?? laUnica?.duration_min?.toString() ?? '';
 
   const esRegular = formato === 'regular';
   const esFormacion = formato === 'cycle';
   const esParticular = formato === 'private';
+  const esDeUnDia = esFormacion && forma === 'unico';
 
   // El día fijo lo pide el regular siempre, la formación solo si es semanal, y
   // la particular solo si elegiste que sea fija.
@@ -253,6 +279,9 @@ export default function FormularioGrupo({
     const falta = (() => {
       if (esFormacion && forma === 'unico' && !desde) {
         return 'Falta qué día es.';
+      }
+      if (esDeUnDia && !variasCargadas && !horaDelDia) {
+        return 'Falta a qué hora es.';
       }
       if (esFormacion && forma === 'varias' && !hasta) {
         return 'Falta cuándo termina.';
@@ -344,6 +373,25 @@ export default function FormularioGrupo({
           duration_min: duracion ? Number(duracion) : null,
           title: null,
         })));
+      }
+
+      if (esDeUnDia && !variasCargadas) {
+        const cuando = {
+          date: desde,
+          start_time: horaDelDia,
+          duration_min: duracionDelDia ? Number(duracionDelDia) : null,
+        };
+        if (!laUnica) {
+          await crearClases(espacio.id, [{ group_id: g.id, title: null, ...cuando }]);
+        } else if (
+          laUnica.date !== cuando.date
+          || laUnica.start_time?.slice(0, 5) !== cuando.start_time
+          || laUnica.duration_min !== cuando.duration_min
+        ) {
+          await editarClase(laUnica.id, {
+            title: laUnica.title, venue: laUnica.venue, address: laUnica.address, ...cuando,
+          });
+        }
       }
 
       if (!grupo && esParticular) {
@@ -577,10 +625,44 @@ export default function FormularioGrupo({
 
         {/* Las fechas de una formación definen el producto, y además son lo que hace
             que las clases dejen de generarse solas cuando termina. */}
-        {esFormacion && forma === 'unico' && (
-          <Campo etiqueta="Qué día es" ayuda="La hora la ponés después, al agregar la clase desde el grupo.">
-            <Texto type="date" required value={desde} onChange={(e) => setDesde(e.target.value)} />
-          </Campo>
+        {esDeUnDia && (
+          <>
+            <Campo etiqueta="Qué día es">
+              <Texto type="date" required value={desde} onChange={(e) => setDesde(e.target.value)} />
+            </Campo>
+            {variasCargadas ? (
+              <Nota>
+                Este grupo ya tiene {yaCargadas.datos?.length} clases cargadas. El día y la hora de
+                cada una se cambian desde la clase.
+              </Nota>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  <Campo etiqueta="Hora">
+                    <Texto
+                      type="time" required value={horaDelDia}
+                      onChange={(e) => setHoraTocada(e.target.value)}
+                    />
+                  </Campo>
+                  <Campo
+                    etiqueta="Duración (min)"
+                    ayuda={duracionEnPalabras(Number(duracionDelDia)) ?? undefined}
+                  >
+                    <Texto
+                      type="number" min="15" step="15" value={duracionDelDia} placeholder="120"
+                      onChange={(e) => setDuracionTocada(e.target.value)}
+                    />
+                  </Campo>
+                </div>
+                {!laUnica && (
+                  <p className="text-xs leading-relaxed text-tenue">
+                    La clase se crea sola, con ese día y esa hora.
+                  </p>
+                )}
+              </>
+            )}
+            {yaCargadas.error && <Aviso>{yaCargadas.error}</Aviso>}
+          </>
         )}
         {esFormacion && forma === 'varias' && (
           <div className="grid grid-cols-2 gap-3">
@@ -836,6 +918,8 @@ export default function FormularioGrupo({
       <Acciones
         texto={grupo ? 'Guardar cambios' : 'Crear grupo'} haciendo="Guardando…"
         trabajando={guardando} alCancelar={alCerrar}
+        // Sin saber qué clases tiene, guardar podría crearle una repetida.
+        deshabilitado={esDeUnDia && yaCargadas.datos === null}
       />
     </form>
   );

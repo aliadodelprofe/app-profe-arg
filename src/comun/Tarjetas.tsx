@@ -390,7 +390,7 @@ export function TarjetaGrupo({
 }: {
   nombre: string;
   dias: string | null;       // "mar", "mar · jue"; null si no tiene día fijo
-  hora: string | null;       // null si no tiene, o si cambia según el día
+  hora: string | null;       // la hora, o la fecha si es de un solo día; null si no hay una sola
   horario?: string | null;   // escrito entero, si la hojita no alcanza a decirlo
   detalle?: string | null;
   alumnos: number | null;    // null mientras no se sabe

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   traerInscripciones, traerClases, traerAlumnos, crearAlumno, inscribir, crearClase,
-  editarClase, cambiarEstadoClase, lugarDe, linkMapa, crearClases,
+  editarClase, esDeUnSoloDia, moverDeDia, cambiarEstadoClase, lugarDe, linkMapa, crearClases,
   sumarDias, diaSemana, mesDe, asegurarClases, asegurarImputaciones, primerHorario,
   hoyISO, horarioDe,
   darDeBaja, volverAAnotar, quitarInscripcion, crearCargo, dejarLaEscuela, volverALaEscuela,
@@ -252,7 +252,7 @@ export default function DetalleGrupo({
               clases={clases.datos}
               grupo={grupo}
               alTomarAsistencia={alTomarAsistencia}
-              alCambiar={clases.recargar}
+              alCambiar={(g) => { if (g) setGrupo(g); clases.recargar(); }}
             />
           )}
         </>
@@ -737,7 +737,7 @@ function ListaDeClases({
   clases: Clase[];
   grupo: Grupo;
   alTomarAsistencia: (clase: Clase) => void;
-  alCambiar: () => void;
+  alCambiar: (g?: Grupo) => void;
 }) {
   type Cual = 'proximas' | 'pasadas';
   const [cual, setCual] = useState<Cual>('proximas');
@@ -825,7 +825,8 @@ function ListaDeClases({
           grupo={grupo}
           alCerrar={() => setAbierta(null)}
           alTomarAsistencia={() => alTomarAsistencia(abierta)}
-          alCambiar={() => { setAbierta(null); alCambiar(); }}
+          esLaUnica={clases.length === 1}
+          alCambiar={(g) => { setAbierta(null); alCambiar(g); }}
         />
       )}
 
@@ -878,15 +879,18 @@ function FilaClase({
 function HojaDeClase({
   clase,
   grupo,
+  esLaUnica,
   alCerrar,
   alTomarAsistencia,
   alCambiar,
 }: {
   clase: Clase;
   grupo: Grupo;
+  esLaUnica: boolean;
   alCerrar: () => void;
   alTomarAsistencia: () => void;
-  alCambiar: () => void;
+  // Con el grupo, si también cambió: un taller de un día sigue a su clase.
+  alCambiar: (g?: Grupo) => void;
 }) {
   const [editando, setEditando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -923,7 +927,11 @@ function HojaDeClase({
           grupo={grupo}
           clase={clase}
           alCerrar={() => setEditando(false)}
-          alGuardar={async (datos) => { await editarClase(clase.id, datos); alCambiar(); }}
+          alGuardar={async (datos) => {
+            await editarClase(clase.id, datos);
+            const seMovio = esLaUnica && esDeUnSoloDia(grupo) && datos.date !== grupo.start_date;
+            alCambiar(seMovio ? await moverDeDia(grupo.id, datos.date) : undefined);
+          }}
         />
       </Hoja>
     );

@@ -839,6 +839,22 @@ export async function editarClase(
   if (error) throw new Error(error.message);
 }
 
+// Un taller de un solo día empieza y termina el día de su clase. Si la clase se mueve
+// desde la clase, el grupo la sigue: si no, la tarjeta mostraba el día viejo, y al
+// guardar el grupo por cualquier otra cosa la clase volvía a esa fecha.
+export const esDeUnSoloDia = (
+  g: { format: Formato; start_date: string | null; end_date: string | null },
+) => g.format === 'cycle' && g.start_date !== null && g.start_date === g.end_date;
+
+export async function moverDeDia(grupoId: string, dia: string): Promise<Grupo> {
+  const { error } = await supabase
+    .from('groups')
+    .update({ start_date: dia, end_date: dia })
+    .eq('id', grupoId);
+  if (error) throw new Error(error.message);
+  return traerGrupo(grupoId);
+}
+
 // Cancelar no borra: la clase estaba anunciada, y de ella cuelgan asistencias
 // y cargos. Se marca, y se puede volver atrás.
 export async function cambiarEstadoClase(
@@ -1632,6 +1648,12 @@ export function periodoDe(
 ): string | null {
   if (g.format !== 'cycle') return null;
   if (!g.end_date) return 'sin fecha de fin';
+  // La de un solo día. "del 16/01/2027 al 16/01/2027" era la misma fecha dos veces.
+  if (esDeUnSoloDia(g)) {
+    // La fecha ya está en la hojita; acá va lo que la hojita no dice.
+    if (g.end_date === hoy) return 'es hoy';
+    return g.end_date < hoy ? `fue el ${fecha(g.end_date)}` : 'un solo día';
+  }
   if (g.end_date < hoy) return `terminó el ${fecha(g.end_date)}`;
   if (g.start_date && g.start_date > hoy) {
     return `del ${fecha(g.start_date)} al ${fecha(g.end_date)}`;
