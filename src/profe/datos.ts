@@ -471,6 +471,23 @@ export async function traerAlumnos(espacioId: string): Promise<Alumno[]> {
   return (data ?? []) as Alumno[];
 }
 
+// Y los de la escuela más los que ya se fueron, para todo lo que sea PLATA.
+//
+// Irse no borra una deuda ni un pago. Con la lista de arriba, el que dejaba la escuela
+// debiendo desaparecía de "Te deben", y lo que había pagado quedaba en "Cobrado" a
+// nombre de "Alumno". Quien la usa tiene que decir quién se fue: el `status` viene.
+async function traerAlumnosDeSiempre(espacioId: string): Promise<Alumno[]> {
+  const { data, error } = await supabase
+    .from('students')
+    .select('id, full_name, avatar_url, status')
+    .eq('tenant_id', espacioId)
+    .order('full_name');
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Alumno[];
+}
+
+export const dejoLaEscuela = (a: Alumno): boolean => a.status === 'inactive';
+
 export async function traerCuentas(espacioId: string): Promise<Cuenta[]> {
   const { data, error } = await supabase
     .from('student_account')
@@ -522,7 +539,7 @@ export type FilaDeuda = {
 
 export async function traerDeudas(espacioId: string): Promise<FilaDeuda[]> {
   const [alumnos, cuentas, pagos] = await Promise.all([
-    traerAlumnos(espacioId),
+    traerAlumnosDeSiempre(espacioId),
     traerCuentas(espacioId),
     traerPagosPendientes(espacioId),
   ]);
@@ -604,7 +621,7 @@ export type PagoPorConfirmar = PagoPendiente & {
 export async function traerPagosPorConfirmar(espacioId: string): Promise<PagoPorConfirmar[]> {
   const [pagos, alumnos] = await Promise.all([
     traerPagosPendientes(espacioId),
-    traerAlumnos(espacioId),
+    traerAlumnosDeSiempre(espacioId),
   ]);
   const nombre = new Map(alumnos.map((a) => [a.id, a.full_name]));
   const foto = new Map(alumnos.map((a) => [a.id, a.avatar_url]));
@@ -1351,7 +1368,7 @@ async function pagosConfirmados(espacioId: string): Promise<Record<string, unkno
 export async function traerCobros(espacioId: string): Promise<Cobro[]> {
   const [pagos, alumnos] = await Promise.all([
     pagosConfirmados(espacioId),
-    traerAlumnos(espacioId),
+    traerAlumnosDeSiempre(espacioId),
   ]);
 
   const nombre = new Map(alumnos.map((a) => [a.id, a.full_name]));

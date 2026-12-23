@@ -9,7 +9,7 @@
 // muestran las dos cosas juntas y no una sola.
 // ============================================================================
 import { useState } from 'react';
-import { plata, fecha } from '../datos';
+import { dejoLaEscuela, hoyISO, plata, fecha } from '../datos';
 import type { FilaDeuda, CargoVencido } from '../datos';
 import {
   Avatar,
@@ -31,6 +31,11 @@ function cuandoVence(c: CargoVencido): string | null {
   const dia = fecha(c.due_date);
   return c.concept.includes(dia) ? null : `venció el ${dia}`;
 }
+
+// En la lista, sin el año si es este: "desde el 09/11/2026" no entraba en un renglón
+// del celular. Si es de otro año se escribe, que ahí es justo lo que importa.
+const diaCorto = (dia: string): string =>
+  dia.slice(0, 4) === hoyISO().slice(0, 4) ? fecha(dia).slice(0, 5) : fecha(dia);
 
 export default function QuienDebe({
   deudas: datos,
@@ -65,7 +70,10 @@ export default function QuienDebe({
   const cargosDe = (f: FilaDeuda) => porAlumno.get(f.alumno.id) ?? [];
 
   const deudores = datos?.filter((f) => f.saldo > 0) ?? [];
-  const alDia = datos?.filter((f) => f.saldo <= 0).length ?? 0;
+  // Los que se fueron se muestran si deben, pero no cuentan entre los que están al día:
+  // con ellos adentro, el dibujo mejoraba cada vez que alguien dejaba la escuela.
+  const alDia = datos?.filter((f) => f.saldo <= 0 && !dejoLaEscuela(f.alumno)).length ?? 0;
+  const deLaEscuela = alDia + deudores.filter((f) => !dejoLaEscuela(f.alumno)).length;
   // Quienes pagaron de más o por adelantado. Es plata que ya está en tu cuenta
   // y que se va a ir descontando de lo que les toque: conviene saber quiénes
   // son antes de reclamarles algo.
@@ -98,8 +106,8 @@ export default function QuienDebe({
               <div className="mt-3">
                 <Medidor
                   titulo="Al día"
-                  derecha={`${alDia} de ${alDia + deudores.length}`}
-                  porcentaje={Math.round((alDia / (alDia + deudores.length)) * 100)}
+                  derecha={`${alDia} de ${deLaEscuela}`}
+                  porcentaje={Math.round((alDia / deLaEscuela) * 100)}
                 />
               </div>
             )}
@@ -141,7 +149,8 @@ export default function QuienDebe({
                       <>
                         {/* Cortos los dos: en el celular la fila corta al segundo
                             renglón, y lo que se perdía era que ya avisó. */}
-                        {desde && <span className="block">desde el {fecha(desde)}</span>}
+                        {dejoLaEscuela(f.alumno) && <span className="block">dejó la escuela</span>}
+                        {desde && <span className="block">desde el {diaCorto(desde)}</span>}
                         {f.pendiente > 0 && (
                           <span className="block">
                             avisó {plata(f.pendiente)}
@@ -176,6 +185,9 @@ export default function QuienDebe({
                   avatar={f.alumno.full_name}
                   foto={f.alumno.avatar_url}
                   titulo={f.alumno.full_name}
+                  // Al que se fue no le vence nada más: esa plata hay que devolverla, o
+                  // arreglarlo entre ellos.
+                  detalle={dejoLaEscuela(f.alumno) ? 'dejó la escuela: no hay de qué descontarlo' : null}
                   // Verde, igual que en el resto de la app: tener plata a
                   // favor es un estado bueno, no el color de la marca.
                   valor={<span className="text-ok">{plata(f.aFavor)}</span>}
@@ -209,6 +221,7 @@ export default function QuienDebe({
                 {cargosDe(mirando).length > 0 && (
                   <p className="mt-1.5 text-sm leading-snug text-tenue">
                     {vencidas(cargosDe(mirando).map((c) => c.concept), 'cobro')}
+                    {dejoLaEscuela(mirando.alumno) && ' · dejó la escuela'}
                   </p>
                 )}
               </div>
