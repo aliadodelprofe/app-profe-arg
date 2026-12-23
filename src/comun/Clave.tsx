@@ -73,7 +73,11 @@ export function PedirClave({
         <>
           {LLEGADA.conEnlaceVencido && (
             <div className="mb-5">
-              <Nota>Ese enlace ya se usó o venció. Pedí uno nuevo acá.</Nota>
+              {/* Puede ser cualquiera de los dos correos, y no hay forma de saber cuál. */}
+              <Nota>
+                Ese enlace ya se usó o venció. Si era para confirmar tu cuenta, probá entrar: puede
+                que ya esté lista. Si era por la contraseña, pedí uno nuevo acá.
+              </Nota>
             </div>
           )}
           <form onSubmit={pedir} className="flex flex-col gap-3">

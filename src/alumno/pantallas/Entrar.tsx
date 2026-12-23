@@ -61,12 +61,18 @@ export default function Entrar() {
     setAviso(null);
 
     if (creando) {
-      const { error } = await supabase.auth.signUp({ email, password: clave });
+      // Sin decirle adónde volver, el enlace del correo dejaba en la portada: la cuenta
+      // quedaba confirmada y la persona no se enteraba de que ya estaba adentro.
+      const { error } = await supabase.auth.signUp({
+        email,
+        password: clave,
+        options: { emailRedirectTo: `${window.location.origin}/alumno` },
+      });
       if (error) setError(errorDeCuenta(error));
       else {
         setAviso(
-          'Te mandamos un correo para confirmar tu cuenta. Abrilo, confirmá, y volvé ' +
-          'a entrar acá. Sin ese paso no podemos saber que ese correo es tuyo.',
+          'Te mandamos un correo para confirmar tu cuenta. Abrilo y tocá el enlace: te trae ' +
+          'de vuelta acá, ya adentro. Sin ese paso no podemos saber que ese correo es tuyo.',
         );
       }
     } else {
