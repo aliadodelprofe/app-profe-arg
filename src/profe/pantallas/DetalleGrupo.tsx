@@ -1476,29 +1476,29 @@ function FilaAlumno({
                 >
                   Me pagó
                 </BotonSecundario>
-                {/* Solo mientras nadie la reclamó. Una vez que el alumno entró,
-                    el nombre y la foto son suyos (migración 0023) y la base
-                    rechaza el cambio igual: esconder el botón es para no
-                    ofrecer algo que no se puede hacer. El período sirve para
-                    corregir un correo mal tipeado, que es lo único que impide
-                    que el alumno entre. */}
+                {/* Las dos sólo mientras nadie la reclamó, y en renglones con su
+                    explicación: eran dos botones más, iguales a "Me pagó", para algo
+                    que se hace una vez o ninguna.
+
+                    Una vez que el alumno entró, el nombre y la foto son suyos
+                    (migración 0023) y cómo paga lo elige él (0050). La base rechaza
+                    los dos cambios igual: esconderlos es para no ofrecer algo que no
+                    se puede hacer. */}
                 {!persona.alumno.user_id && (
-                  <BotonSecundario
-                    type="button" className="w-full"
-                    onClick={() => setEditandoFicha(true)}
-                  >
-                    Corregir la ficha
-                  </BotonSecundario>
-                )}
-                {/* Cómo paga lo elige el alumno. Pero el que no entra nunca no elige, y
-                    arregla con su profe. Desde que acepta, este botón no está más. */}
-                {activa && !persona.alumno.user_id && formasDelGrupo(grupo).length > 1 && (
-                  <BotonSecundario
-                    type="button" className="w-full"
-                    onClick={() => { setError(null); setPoniendoComoPaga(true); }}
-                  >
-                    Cambiar cómo paga
-                  </BotonSecundario>
+                  <div className="mt-2 divide-y divide-linea overflow-hidden rounded-2xl border border-linea">
+                    {activa && formasDelGrupo(grupo).length > 1 && (
+                      <Accion
+                        titulo="Cambiar cómo paga"
+                        detalle="Si no usa la app. Cuando acepte, elige el alumno."
+                        onClick={() => { setError(null); setPoniendoComoPaga(true); }}
+                      />
+                    )}
+                    <Accion
+                      titulo="Corregir la ficha"
+                      detalle="Su nombre, o el correo si quedó mal escrito."
+                      onClick={() => setEditandoFicha(true)}
+                    />
+                  </div>
                 )}
                 {/* ACÁ NO SE CREA NINGUNA DEUDA A MANO: anotar un pago sí, un cobro no. Había un "Cobrar algo aparte", para
                     materiales o un recupero, y se sacó el 22/12/2026: el alumno paga
