@@ -2086,7 +2086,9 @@ export function CopiarDato({ etiqueta, valor }: { etiqueta: string; valor: strin
     <div className="flex items-center justify-between gap-3 border-b border-linea py-2.5 last:border-0">
       <div className="min-w-0">
         <p className="text-xs text-tenue">{etiqueta}</p>
-        <p className="truncate font-mono text-sm text-tinta">{valor}</p>
+        {/* Entero, aunque ocupe dos renglones: si no se puede copiar, hay que
+            poder leerlo, y con puntos suspensivos no se puede. */}
+        <p className="font-mono text-sm leading-snug text-tinta [overflow-wrap:anywhere]">{valor}</p>
       </div>
       <button
         type="button"

@@ -16,12 +16,13 @@ import { LLEGADA } from '../comun/llegada';
 import { supabase } from '../lib/supabase';
 import { invitacionesPendientes, laFichaQueMeRepresenta, misFichas, resumenDeMisEscuelas, sincronizarMiCorreo } from './datos';
 import type { MiFicha, Invitacion, ResumenEscuela } from './datos';
-import { Marco, Vacio, Cargando, Aviso } from '../comun/ui';
+import { Marco, Cargando, Aviso } from '../comun/ui';
 import { Recibidor } from '../comun/Recibidor';
 import Entrar from './pantallas/Entrar';
 import MiEscuela from './pantallas/MiEscuela';
 import MisEscuelas from './pantallas/MisEscuelas';
 import Invitaciones from './pantallas/Invitaciones';
+import SinClases from './pantallas/SinClases';
 import { Salir } from '../comun/CerrarSesion';
 
 export default function AppAlumno() {
@@ -94,6 +95,16 @@ function Adentro({ sesion }: { sesion: Session }) {
 
   const alResponder = () => setVuelta((v) => v + 1);
 
+  // Lo mismo, pero contando si apareció algo: lo usa la pantalla de "Todavía no
+  // tenés clases", que si no encuentra nada lo tiene que decir. Un error acá
+  // tampoco reemplaza la pantalla: se avisa al lado del botón y se reintenta.
+  const buscarDeNuevo = async () => {
+    const [inv, f] = await Promise.all([invitacionesPendientes(), misFichas()]);
+    setInvitaciones(inv);
+    setFichas(f);
+    return inv.length > 0 || f.length > 0;
+  };
+
   const correo = sesion.user.email ?? '';
 
   // Las tres pantallas en las que todavía no se entró a ninguna escuela.
@@ -138,18 +149,15 @@ function Adentro({ sesion }: { sesion: Session }) {
   }
 
   // Nadie lo anotó todavía, o lo anotaron con otro correo. La diferencia entre
-  // esas dos cosas es invisible desde acá, así que la pantalla dice las dos.
+  // esas dos cosas es invisible desde acá, así que la pantalla dice las dos
+  // (ver SinClases).
   //
   // Es un alumno recién llegado, sin nada que mirar todavía, y no hay ninguna
   // escuela compitiendo por la atención: la marca va arriba, en la franja.
   if (fichas.length === 0) {
     return (
       <Marco sinPie portada={recibidor('Todavía no tenés clases.')}>
-        <Vacio>
-          Ningún profe te anotó todavía con este correo. Pedile que te anote
-          usando <span className="text-tinta">{correo}</span> — si te anotó con
-          otro, con ese otro vas a tener que entrar.
-        </Vacio>
+        <SinClases correo={correo} alBuscar={buscarDeNuevo} />
       </Marco>
     );
   }
