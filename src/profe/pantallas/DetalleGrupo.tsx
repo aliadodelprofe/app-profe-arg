@@ -129,8 +129,10 @@ export default function DetalleGrupo({
   return (
     <Marco
       conAccion
+      apoya
       portada={
         <Portada
+          apoya
           titulo={grupo.name}
           bajada={[grupo.disciplina?.name, grupo.level, nombreFormato[grupo.format]]
             .filter(Boolean).join(' · ')}

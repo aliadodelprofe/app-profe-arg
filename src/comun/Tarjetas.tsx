@@ -10,7 +10,7 @@
 // No saben nada de la base: reciben texto y números. Por eso las usa también la
 // portada de entrada, y lo que se muestra ahí es exactamente lo de adentro.
 // ============================================================================
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Avatar, Hojita, Lista, Medidor, Selector } from './ui';
 
@@ -51,10 +51,6 @@ export function Rotulo({
 // paneles más abajo, seguía haciendo falta saber de qué mes se hablaba. En
 // computadora se corre para no quedar tapado por la barra de secciones.
 //
-// El fondo lo lleva SÓLO MIENTRAS ESTÁ PEGADO, que es cuando le pasan cosas por atrás.
-// Arriba de todo está sobre el celeste del encabezado, y ahí era una franja color crema
-// cortándolo.
-//
 // EL AÑO VA APARTE DEL MES. En una sola lista, a los dos años son veinticuatro
 // renglones para encontrar "diciembre", y hay dos. Mirando todos los años no hay
 // mes que elegir: sin `children`, ese selector no se dibuja.
@@ -73,55 +69,36 @@ export function ElegirPeriodo({
   // ES la pantalla de esa pestaña. Y no queda pegado, porque la hoja es corta.
   enHoja?: boolean;
 }) {
-  // Una marca invisible justo donde se pega: cuando sale de la pantalla por arriba, está
-  // pegado.
-  const marca = useRef<HTMLSpanElement>(null);
-  const [pegado, setPegado] = useState(false);
-  useEffect(() => {
-    if (!marca.current) return;
-    const ojo = new IntersectionObserver(([e]) => setPegado(!e.isIntersecting && e.boundingClientRect.top < 0));
-    ojo.observe(marca.current);
-    return () => ojo.disconnect();
-  }, []);
-
   return (
-    <>
-      {!enHoja && (
-        <div className="relative">
-          <span ref={marca} aria-hidden="true" className="absolute left-0 top-0 h-px w-px sm:-top-14" />
-        </div>
-      )}
-      <div
-        className={enHoja
-          ? 'mb-5'
-          : 'sticky top-0 z-20 -mx-5 mb-2 px-5 py-2 transition-colors duration-150 sm:top-14 '
-            + (pegado ? 'bg-fondo/90 backdrop-blur-md' : '')}
-      >
-        <div className="flex items-center gap-2">
-          <span className="mr-1 shrink-0 text-sm font-semibold text-tinta">Período</span>
-          {anio && (
-            <div className={children ? 'w-24 shrink-0' : 'min-w-0 flex-1'}>
-              <Selector
-                aria-label="Año" value={anio.valor} className="font-semibold"
-                onChange={(e) => anio.alElegir(e.target.value)}
-              >
-                {anio.children}
-              </Selector>
-            </div>
-          )}
-          {children && (
-            <div className="min-w-0 flex-1">
-              <Selector
-                aria-label="Mes" value={valor} className="font-semibold"
-                onChange={(e) => alElegir(e.target.value)}
-              >
-                {children}
-              </Selector>
-            </div>
-          )}
-        </div>
+    <div
+      className={enHoja
+        ? 'mb-5'
+        : 'sticky top-0 z-20 -mx-5 mb-2 bg-fondo/90 px-5 py-2 backdrop-blur-md sm:top-14'}
+    >
+      <div className="flex items-center gap-2">
+        <span className="mr-1 shrink-0 text-sm font-semibold text-tinta">Período</span>
+        {anio && (
+          <div className={children ? 'w-24 shrink-0' : 'min-w-0 flex-1'}>
+            <Selector
+              aria-label="Año" value={anio.valor} className="font-semibold"
+              onChange={(e) => anio.alElegir(e.target.value)}
+            >
+              {anio.children}
+            </Selector>
+          </div>
+        )}
+        {children && (
+          <div className="min-w-0 flex-1">
+            <Selector
+              aria-label="Mes" value={valor} className="font-semibold"
+              onChange={(e) => alElegir(e.target.value)}
+            >
+              {children}
+            </Selector>
+          </div>
+        )}
       </div>
-    </>
+    </div>
   );
 }
 

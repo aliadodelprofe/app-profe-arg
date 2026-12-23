@@ -71,8 +71,9 @@ export default function Hoy({
   return (
     <Marco
       conBarra
+      apoya
       portada={
-        <PortadaDelEspacio titulo="Hoy" espacio={espacio} alCambiarEspacio={alCambiarEspacio} />
+        <PortadaDelEspacio titulo="Hoy" espacio={espacio} alCambiarEspacio={alCambiarEspacio} apoya />
       }
     >
       {error && <Aviso>{error}</Aviso>}

@@ -116,9 +116,9 @@ export default function Asistencia({
       }
     >
       {error && <div className="mb-4"><Aviso>{error}</Aviso></div>}
-      {!inscriptos && !error && <Panel><Cargando>Buscando…</Cargando></Panel>}
+      {!inscriptos && !error && <Cargando>Buscando…</Cargando>}
       {inscriptos?.length === 0 && (
-        <Vacio enPanel>No hay nadie anotado en este grupo.</Vacio>
+        <Vacio>No hay nadie anotado en este grupo.</Vacio>
       )}
 
       {inscriptos && inscriptos.length > 0 && (

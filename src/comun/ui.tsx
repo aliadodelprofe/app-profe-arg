@@ -56,6 +56,7 @@ export function Marco({
   conBarra = false,
   conAccion = false,
   sinPie = false,
+  apoya = false,
   portada,
 }: {
   children: ReactNode;
@@ -65,6 +66,8 @@ export function Marco({
   // de paso —"Cargando…", un error— tampoco: ahí el pie quedaría flotando en
   // una pantalla vacía.
   sinPie?: boolean;
+  // Lo primero va apoyado sobre el celeste. Junto con el `apoya` de la Portada.
+  apoya?: boolean;
   // La franja de arriba, a todo el ancho. Va afuera del contenedor que
   // centra el contenido, porque una franja que no llega a los bordes no es
   // una franja: es otra tarjeta.
@@ -80,16 +83,16 @@ export function Marco({
   return (
     <div className={'min-h-screen bg-fondo ' + abajo}>
       {portada}
-      {/* `relative` para quedar arriba del encabezado, que sigue por atrás. */}
+      {/* `relative` para quedar arriba del encabezado, que a veces sigue por atrás. */}
       <div
         className={
           'relative mx-auto w-full max-w-2xl px-5 '
-          + (portada ? 'pt-2' : 'pt-7')
+          + (apoya ? 'pt-2' : portada ? 'pt-6' : 'pt-7')
         }
       >
         {/* Con el alto del celeste como mínimo: en una pantalla con un renglón solo, el
             pie quedaba montado justo donde termina el color. */}
-        <div className={portada ? 'min-h-40' : undefined}>{children}</div>
+        <div className={apoya ? 'min-h-40' : undefined}>{children}</div>
         {!sinPie && <PieDeMarca />}
       </div>
     </div>
@@ -122,13 +125,13 @@ export function Marco({
 // de la entrada y el recibidor, que son de Tadán. Acá adentro manda la escuela, y el
 // celeste deja que su nombre y su logo se lean primero.
 //
-// SIGUE POR ATRÁS DE LO PRIMERO, en todas las pantallas. El color baja hasta la mitad de
-// la primera tarjeta, que queda apoyada encima. Empezó siendo sólo de las pantallas con
-// pestañas, y al pasar de Cobros a Hoy el encabezado se achicaba de golpe.
+// CON `apoya` SIGUE POR ATRÁS DE LO PRIMERO, que queda apoyado encima. Es sólo para las
+// pestañas de carpeta, que necesitan color atrás, y para la clase de Hoy, que es una sola
+// cosa. Se probó en todas y se sacó: una lista, o un título con su tarjeta, parecía
+// corrida para arriba. Ahí el celeste termina y el contenido empieza abajo.
 //
-// De ahí sale una regla: LO PRIMERO DE CADA PANTALLA VA EN BLANCO. Una tarjeta celeste
-// acá arriba no se ve, y un texto suelto —un vacío, una carga— queda mitad en un color y
-// mitad en el otro. Un título de sección sí puede ir directo sobre el celeste.
+// Donde apoya, lo primero va en blanco: una tarjeta celeste ahí no se ve, y un texto
+// suelto —un vacío, una carga— queda mitad en un color y mitad en el otro.
 // ============================================================================
 export function Portada({
   titulo,
@@ -136,8 +139,10 @@ export function Portada({
   derecha,
   principal,
   volver,
+  apoya = false,
 }: {
   titulo: ReactNode;
+  apoya?: boolean;
   bajada?: ReactNode;
   derecha?: ReactNode;
   // Un nivel más adentro —un grupo, una asistencia— la franja es la misma, con
@@ -148,7 +153,11 @@ export function Portada({
 }) {
   return (
     <div className="relative">
-      <div className="absolute inset-x-0 -bottom-40 top-0 overflow-hidden bg-acento-suave">
+      <div
+        className={
+          'absolute inset-x-0 top-0 overflow-hidden bg-acento-suave ' + (apoya ? '-bottom-40' : 'bottom-0')
+        }
+      >
         <Mosaico chico className="text-acento/[0.22]" />
       </div>
 
@@ -175,8 +184,8 @@ export function Portada({
         )}
         <div
           className={
-            'relative mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-5 pb-4 '
-            + (volver ? 'pt-2' : 'pt-6')
+            'relative mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-5 '
+            + (apoya ? 'pb-4 ' : 'pb-6 ') + (volver ? 'pt-2' : 'pt-6')
           }
         >
           <div className="flex min-w-0 items-center gap-3">
@@ -663,7 +672,7 @@ export function Vacio({
 }: {
   children: ReactNode;
   accion?: ReactNode;
-  // Es lo primero de la pantalla, así que va en blanco (ver `Portada`). Los pasos, que
+  // Apoyado sobre el celeste, así que va en blanco (ver `Portada`). Los pasos, que
   // sueltos llevan su tarjeta, ahí van sin ella.
   enPanel?: boolean;
   // Qué hacer, en orden. Una pantalla vacía que solo dice que está vacía le
@@ -2303,7 +2312,7 @@ export function Esqueleto({ filas = 3 }: { filas?: number }) {
 // cada una. Acá es un solo papel.
 //
 // Necesitan color atrás, porque blanco sobre el fondo de la app no se ve. Se lo da el
-// encabezado, que sigue para abajo por atrás de la hoja (ver `Portada`).
+// encabezado, que con `apoya` sigue para abajo por atrás de la hoja.
 //
 // LA PESTAÑA SE DESLIZA de una a otra: es lo que dice que son hermanas. Se mide porque
 // cada nombre tiene su ancho, y de nuevo cuando llega un número o carga la letra.

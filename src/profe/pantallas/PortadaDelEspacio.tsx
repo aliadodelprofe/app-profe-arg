@@ -26,12 +26,14 @@ export default function PortadaDelEspacio({
   espacio,
   alCambiarEspacio,
   derecha,
+  apoya,
 }: {
   titulo: string;
   espacio: Espacio;
   // Solo viene cuando el profesor tiene más de un espacio.
   alCambiarEspacio?: () => void;
   derecha?: ReactNode;
+  apoya?: boolean;           // ver `Portada`
 }) {
   const [enMiCuenta, setEnMiCuenta] = useState(false);
   return (
@@ -39,6 +41,7 @@ export default function PortadaDelEspacio({
       <Portada
         titulo={titulo}
         bajada={espacio.name}
+        apoya={apoya}
         derecha={
           <div className="flex items-center gap-2.5">
             {derecha}

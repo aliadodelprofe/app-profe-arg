@@ -62,9 +62,11 @@ function Telefono({
   escuela,
   titulo,
   solapas,
+  apoya = solapas !== undefined,
   children,
 }: {
   escuela: string;
+  apoya?: boolean;           // igual que en su pantalla (ver `Portada`)
   titulo?: string;
   solapas?: ReactNode;       // las pestañas de carpeta, pegadas al encabezado
   children: ReactNode;
@@ -80,22 +82,25 @@ function Telefono({
       aria-hidden="true"
       className="relative flex h-[35rem] select-none flex-col overflow-hidden rounded-[2.25rem] border-[6px] border-tinta bg-fondo text-left shadow-flota"
     >
-      {/* El encabezado de la app: celeste, con el mosaico, y sigue por atrás de lo
-          primero (ver `Portada`). */}
-      <div className="absolute inset-x-0 top-0 h-60 overflow-hidden bg-acento-suave">
-        <Mosaico chico className="text-acento/[0.22]" />
-      </div>
-      <div className="relative flex h-[3.75rem] shrink-0 items-center gap-2.5 px-4">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[26%] bg-tinta text-[0.6875rem] font-bold text-panel">
-          {iniciales}
-        </span>
-        <span className="truncate text-sm font-semibold text-tinta">{escuela}</span>
-      </div>
-      <div className={'relative min-h-0 flex-1 overflow-hidden px-4 ' + (solapas ? '' : 'pt-2')}>
-        {solapas}
+      {/* El encabezado de la app: celeste, con el mosaico y el título adentro. */}
+      <div className="relative shrink-0 px-4">
+        <div
+          className={'absolute inset-x-0 top-0 overflow-hidden bg-acento-suave ' + (apoya ? '-bottom-32' : 'bottom-0')}
+        >
+          <Mosaico chico className="text-acento/[0.22]" />
+        </div>
+        <div className="relative flex h-[3.75rem] items-center gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[26%] bg-tinta text-[0.6875rem] font-bold text-panel">
+            {iniciales}
+          </span>
+          <span className="truncate text-sm font-semibold text-tinta">{escuela}</span>
+        </div>
         {titulo && (
-          <p className="mb-3 text-2xl font-bold tracking-[-0.03em] text-tinta">{titulo}</p>
+          <p className="relative pb-3 pt-1 text-2xl font-bold tracking-[-0.03em] text-tinta">{titulo}</p>
         )}
+      </div>
+      <div className={'relative min-h-0 flex-1 overflow-hidden px-4 ' + (apoya ? '' : 'pt-4')}>
+        {solapas}
         {children}
       </div>
     </div>
@@ -105,7 +110,7 @@ function Telefono({
 // ---------------------------------------------------------------- del profe
 export function PantallaHoy() {
   return (
-    <Telefono escuela={DEL_PROFE} titulo="Hoy">
+    <Telefono escuela={DEL_PROFE} titulo="Hoy" apoya>
       <Destacada
         etiqueta="Tu clase de hoy" iso={hoy}
         titulo="Yoga principiantes" hora="19:00" detalle="Sala Norte"
@@ -179,7 +184,7 @@ export function PantallaAsistencia() {
 // verdad, "A confirmar" se parte en dos. El título dice en cuál de las tres está.
 export function PantallaCobros() {
   return (
-    <Telefono escuela={DEL_PROFE} titulo="Te deben">
+    <Telefono escuela={DEL_PROFE} titulo="Te deben" apoya>
       <Panel>
         <Dato valor={plata(36000)} al="te deben 2 alumnos" tono="alerta" />
         <div className="mt-3">
@@ -206,7 +211,7 @@ export function PantallaCobros() {
 
 export function PantallaConfirmar() {
   return (
-    <Telefono escuela={DEL_PROFE} titulo="A confirmar">
+    <Telefono escuela={DEL_PROFE} titulo="A confirmar" apoya>
       <div className="flex flex-col gap-3">
         {([['Nicolás Paz', -1], ['Lucía Moreno', -2]] as const).map(([nombre, n]) => (
           <TarjetaPago
