@@ -190,7 +190,7 @@ export function Portada({
             <div className="min-w-0">
               {/* Con el logo a la izquierda y la foto a la derecha, el nombre de la
                   escuela al tamaño de siempre se partía en dos. */}
-              <Titulo chico={principal !== undefined}>{titulo}</Titulo>
+              <Titulo chico={principal !== undefined} adentro={volver !== undefined}>{titulo}</Titulo>
               {bajada && <p className="mt-1 truncate text-sm text-tenue">{bajada}</p>}
             </div>
           </div>
@@ -1249,12 +1249,20 @@ export function Marca({
 // tamaño de un encabezado de página web; una app usa un título que ocupa el
 // ancho con confianza y letras juntas. El `text-balance` evita que un nombre
 // largo deje una palabra sola colgando en la segunda línea.
-export function Titulo({ children, chico = false }: { children: ReactNode; chico?: boolean }) {
+export function Titulo({
+  children,
+  chico = false,
+  adentro = false,
+}: {
+  children: ReactNode;
+  chico?: boolean;
+  adentro?: boolean;         // la pantalla se abrió desde otra: pesa menos que la madre
+}) {
   return (
     <h1
       className={
-        'text-pretty font-bold leading-[1.1] tracking-[-0.03em] text-tinta sm:text-[1.75rem] '
-        + (chico ? 'text-2xl' : 'text-[2rem]')
+        'text-pretty font-bold leading-[1.1] tracking-[-0.03em] text-tinta '
+        + (adentro ? 'text-2xl' : chico ? 'text-2xl sm:text-[1.75rem]' : 'text-[2rem] sm:text-[1.75rem]')
       }
     >
       {children}
@@ -2429,12 +2437,96 @@ export function Interior({ children }: { children: ReactNode }) {
   );
 }
 
-// Varias partes adentro de la hoja, separadas por una línea de borde a borde.
+// Varias partes adentro de la hoja, o de un panel, separadas por una línea de borde a borde.
 export function Partes({ children }: { children: ReactNode }) {
   return (
     // El primer mes no necesita su aire de arriba: ya está el de la hoja.
-    <div className="-mx-5 -mb-5 divide-y divide-linea overflow-hidden rounded-b-[1.375rem] [&>section:first-child>button]:pt-0">
+    <div className="-mx-5 -mb-5 divide-y divide-linea overflow-hidden rounded-b-[inherit] [&>section:first-child>button]:pt-0">
       {children}
+    </div>
+  );
+}
+
+
+// ----------------------------------------------------------------------------
+// SUBRAYADAS — las solapas de una pantalla de adentro
+//
+// Lo mismo que `Segmentos`, con menos presencia. La carpeta sobre el celeste es para las
+// pantallas madre, como Cobros. Adentro de un grupo llamaba más la atención que la lista
+// de la que se venía, y dejaba de verse que uno había ENTRADO a algo. Acá son títulos con
+// una raya que se desliza de uno a otro, sobre el fondo común.
+// ----------------------------------------------------------------------------
+export function Subrayadas<T extends string>({
+  valor,
+  opciones,
+  alElegir,
+}: {
+  valor: T;
+  opciones: { id: T; texto: string; cuantos?: number }[];
+  alElegir: (id: T) => void;
+}) {
+  const fila = useRef<HTMLDivElement>(null);
+  const [raya, setRaya] = useState<{ x: number; ancho: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const caja = fila.current;
+    if (!caja) return;
+    const medir = () => {
+      const activa = caja.querySelector<HTMLElement>('[aria-current="true"]');
+      if (!activa) return;
+      const x = activa.offsetLeft;
+      const ancho = activa.offsetWidth;
+      setRaya((r) => (r && r.x === x && r.ancho === ancho ? r : { x, ancho }));
+    };
+    medir();
+    const ojo = new ResizeObserver(medir);
+    for (const b of Array.from(caja.querySelectorAll('button'))) ojo.observe(b);
+    return () => ojo.disconnect();
+  }, [valor, opciones.length]);
+
+  return (
+    <div className="-mt-3 mb-5 border-b-2 border-linea">
+      {/* Dos píxeles más abajo, para que la raya pise la línea y no quede apoyada arriba. */}
+      <div
+        ref={fila}
+        className="relative -mb-0.5 flex gap-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-8"
+      >
+        {opciones.map((o) => {
+          const activa = o.id === valor;
+          return (
+            <button
+              key={o.id}
+              type="button"
+              aria-current={activa ? 'true' : undefined}
+              onClick={() => alElegir(o.id)}
+              className={
+                'flex min-h-12 shrink-0 items-center gap-2 whitespace-nowrap pb-1 text-[1.0625rem] font-bold tracking-[-0.02em] '
+                + 'transition-colors duration-150 sm:text-lg '
+                + (activa ? 'text-acento' : 'text-tenue hover:text-tinta')
+              }
+            >
+              {o.texto}
+              {o.cuantos !== undefined && o.cuantos > 0 && (
+                <span
+                  className={
+                    'inline-flex h-[1.375rem] min-w-[1.375rem] items-center justify-center rounded-full px-1.5 text-xs leading-none tracking-normal tabular-nums transition-colors duration-150 '
+                    + (activa ? 'bg-acento text-sobre-acento' : 'bg-linea/70 text-tenue')
+                  }
+                >
+                  {o.cuantos}
+                </span>
+              )}
+            </button>
+          );
+        })}
+        {raya && (
+          <span
+            aria-hidden="true"
+            className="absolute bottom-0 left-0 h-1 rounded-t-full bg-acento transition-[transform,width] duration-250 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
+            style={{ width: raya.ancho, transform: `translateX(${raya.x}px)` }}
+          />
+        )}
+      </div>
     </div>
   );
 }

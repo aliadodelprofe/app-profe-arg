@@ -266,63 +266,6 @@ export function LaQueToca({
 }
 
 // ----------------------------------------------------------------------------
-// EN QUÉ MOMENTO DEL MES VIENEN MÁS
-//
-// La idea es la de los horarios concurridos de Google: cuatro barras, la más alta
-// encendida, y arriba la conclusión escrita.
-//
-// SON SEMANAS DE SIETE DÍAS Y NO "PRINCIPIO, MITAD Y FIN". Del 1 al 7 entra cada
-// día de la semana una sola vez, y del 8 al 14 también: se comparan las mismas
-// clases. La última llega hasta fin de mes, con dos o tres días de más.
-//
-// SE MIDE EL PRESENTISMO Y NO CUÁNTA GENTE FUE, que subiría sola en la semana con
-// más clases. Y con menos de cinco puntos de diferencia no se elige una ganadora:
-// 88 contra 90 no es un patrón, es una persona que faltó.
-// ----------------------------------------------------------------------------
-const SEMANAS = ['1 al 7', '8 al 14', '15 al 21', '22 a fin'];
-const EN_FRASE = ['del 1 al 7', 'del 8 al 14', 'del 15 al 21', 'del 22 a fin de mes'];
-
-export function SemanasDelMes({ porcentajes }: { porcentajes: (number | null)[] }) {
-  const con = porcentajes.flatMap((p, i) => (p === null ? [] : [{ p, i }]));
-  const orden = [...con].sort((a, b) => b.p - a.p);
-  const mas = orden[0];
-  const menos = orden[orden.length - 1];
-  const hayPatron = mas.p - menos.p >= 5;
-  return (
-    <div>
-      <p className="text-lg font-bold leading-tight tracking-[-0.02em] text-tinta">
-        {hayPatron ? `Vienen más ${EN_FRASE[mas.i]}` : 'Vienen parejo todo el mes'}
-      </p>
-      {hayPatron && (
-        <p className="mt-1 text-sm leading-snug text-tenue">Donde más aflojan es {EN_FRASE[menos.i]}.</p>
-      )}
-      <div className="mt-5 grid grid-cols-4 gap-2">
-        {porcentajes.map((p, i) => {
-          const encendida = !hayPatron || p === mas.p;
-          return (
-            <div key={SEMANAS[i]} className="text-center">
-              <div className="flex h-28 flex-col justify-end">
-                <p className={'plata mb-1.5 text-sm font-semibold ' + (p !== null && encendida ? 'text-tinta' : 'text-tenue')}>
-                  {p === null ? '—' : `${p}%`}
-                </p>
-                <div
-                  className={'rounded-t-lg ' + (encendida ? 'bg-acento' : 'bg-linea')}
-                  // Sobre 80 y no 100: lo de arriba es para el número.
-                  style={{ height: p === null ? 2 : `${Math.max(p * 0.8, 2)}%` }}
-                />
-              </div>
-              <p className={'mt-2 text-xs leading-tight ' + (encendida ? 'font-semibold text-tinta' : 'text-tenue')}>
-                {SEMANAS[i]}
-              </p>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-// ----------------------------------------------------------------------------
 // CUÁNTO LLEVA DE CADA DISCIPLINA
 //
 // LA BARRA ES UNA PARTE DEL TOTAL, Y LO DICE. Antes medía contra la disciplina
@@ -533,58 +476,90 @@ export function TarjetaGrupo({
 // ----------------------------------------------------------------------------
 // TOMARLE ASISTENCIA A UNO
 //
-// Se usa parado en la sala, con el celular en una mano: los tres botones se
-// reparten el ancho y tienen el alto de un pulgar. La cara va porque se está
-// mirando a la gente y no a una planilla, y la deuda porque es el momento en que
-// se la puede preguntar.
+// Se usa parado en la sala, con el celular en una mano: el renglón entero es el botón. La
+// cara va porque se está mirando a la gente y no a una planilla, y la deuda porque es el
+// momento en que se la puede preguntar.
+//
+// "Justificar" es otro botón y no va adentro del renglón: un botón adentro de otro no se
+// sabe cuál responde. Por eso son dos, uno al lado del otro.
 // ----------------------------------------------------------------------------
-export function FilaAsistencia<E extends string>({
+export function FilaAsistencia({
   nombre,
   foto,
   debe,
   aviso,
-  opciones,
-  elegida,
-  alElegir,
+  estado,
+  alTocar,
+  alJustificar,
 }: {
   nombre: string;
   foto?: string | null;
   debe: string | null;       // el monto escrito, o null si está al día
   aviso?: string | null;
-  opciones: { id: E; texto: string }[];
-  elegida?: E;
-  alElegir: (e: E) => void;
+  estado?: 'vino' | 'falto' | 'justificado';   // sin nada, todavía no se marcó
+  alTocar: () => void;
+  alJustificar: () => void;
 }) {
+  const noVino = estado === 'falto' || estado === 'justificado';
   return (
-    <li className="px-5 py-4">
-      <div className="flex items-center gap-3">
-        <Avatar nombre={nombre} foto={foto} />
-        <p className="line-clamp-2 min-w-0 flex-1 font-medium leading-snug text-tinta">{nombre}</p>
-        <div className="shrink-0 text-right">
-          {debe
-            ? <p className="plata text-sm font-semibold text-alerta">debe {debe}</p>
-            : <p className="text-sm text-tenue">al día</p>}
-          {aviso && <p className="plata text-xs text-tenue">{aviso}</p>}
-        </div>
-      </div>
-      <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label={`Asistencia de ${nombre}`}>
-        {opciones.map((o) => (
-          <button
-            key={o.id}
-            type="button"
-            aria-pressed={o.id === elegida}
-            onClick={() => alElegir(o.id)}
+    <li className="flex items-center">
+      <button
+        type="button"
+        aria-pressed={estado === 'vino'}
+        aria-label={`${nombre}: ${estado === 'vino' ? 'vino' : noVino ? 'faltó' : 'sin marcar'}`}
+        onClick={alTocar}
+        className={
+          'flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2.5 pl-5 text-left transition-colors active:bg-acento-suave '
+          + (noVino ? 'pr-2' : 'pr-5')
+        }
+      >
+        <span className={'shrink-0 transition-opacity ' + (noVino ? 'opacity-50' : '')}>
+          <Avatar nombre={nombre} foto={foto} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className={'line-clamp-2 font-medium leading-snug ' + (noVino ? 'text-tenue' : 'text-tinta')}>
+            {nombre}
+          </span>
+          {/* Si no entra, baja un dato entero: "debe" en un renglón y el monto en el otro
+              se leía mal. "Faltó" va acá y no al costado, que partía el nombre en dos. */}
+          <span className="plata flex flex-wrap gap-x-2 text-sm leading-snug text-tenue [&>span]:whitespace-nowrap">
+            {estado === 'falto' && <span>Faltó</span>}
+            {debe
+              ? <span className="font-semibold text-alerta">debe {debe}</span>
+              : estado !== 'falto' && <span>al día</span>}
+            {aviso && <span>{aviso}</span>}
+          </span>
+        </span>
+        {!noVino && (
+          <span
+            aria-hidden="true"
             className={
-              'min-h-11 rounded-xl border px-1 text-sm font-medium transition active:scale-[0.97] '
-              + (o.id === elegida
-                ? 'border-acento bg-acento text-sobre-acento shadow-apoyo'
-                : 'border-linea bg-panel text-tenue hover:border-acento/40 hover:text-tinta')
+              'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-150 '
+              + (estado === 'vino' ? 'border-acento bg-acento text-sobre-acento' : 'border-tenue/35')
             }
           >
-            {o.texto}
-          </button>
-        ))}
-      </div>
+            {estado === 'vino' && (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="h-[1.125rem] w-[1.125rem]">
+                <path d="M5 12.5l4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            )}
+          </span>
+        )}
+      </button>
+      {noVino && (
+        <button
+          type="button"
+          aria-pressed={estado === 'justificado'}
+          aria-label={`${estado === 'justificado' ? 'Justificado' : 'Justificar'} a ${nombre}`}
+          onClick={alJustificar}
+          className={
+            'mr-5 min-h-10 shrink-0 rounded-full px-3.5 text-sm font-semibold text-acento ring-1 ring-inset transition active:scale-[0.97] '
+            + (estado === 'justificado' ? 'bg-acento-suave ring-transparent' : 'ring-linea hover:ring-acento/40')
+          }
+        >
+          {estado === 'justificado' ? 'Justificado' : 'Justificar'}
+        </button>
+      )}
     </li>
   );
 }

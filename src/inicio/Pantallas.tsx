@@ -23,9 +23,10 @@
 // ============================================================================
 import type { ReactNode } from 'react';
 import {
-  Barritas, Boton, BotonSecundario, ChipFecha, CopiarDato, Dato, Destacada,
+  Barritas, Boton, BotonSecundario, ChipFecha, claseOpcion, CopiarDato, Dato, Destacada,
   EnEspera, Etiqueta, Fila, Indicador, Interior, Medidor, Partes, Segmentos,
 } from '../comun/ui';
+import { Elegir } from '../comun/Formulario';
 import { Mosaico } from '../comun/Isotipo';
 import {
   Avance, claseEnlace, FilaAsistencia, IconoComprobante, LaQueToca, MesPlegable, Panel,
@@ -154,17 +155,19 @@ export function PantallaGrupos() {
 }
 
 export function PantallaAsistencia() {
-  const opciones = ['Presente', 'Ausente', 'Justificado'].map((texto) => ({ id: texto, texto }));
   return (
     <Telefono escuela={DEL_PROFE} titulo="Asistencia">
       <PanelConAvance
-        avance={<Avance va="2 marcados" listo="Asistencia completa" parte={1} />}
+        avance={<Avance va="Vinieron 2" listo="Asistencia completa" parte={1} />}
       >
         <FilaAsistencia
-          nombre="Lucía Moreno" debe={plata(24000)} opciones={opciones} elegida="Presente" alElegir={nada}
+          nombre="Lucía Moreno" debe={plata(24000)} estado="vino" alTocar={nada} alJustificar={nada}
         />
         <FilaAsistencia
-          nombre="Martín Sosa" debe={null} opciones={opciones} elegida="Ausente" alElegir={nada}
+          nombre="Martín Sosa" debe={null} estado="vino" alTocar={nada} alJustificar={nada}
+        />
+        <FilaAsistencia
+          nombre="Paula Ibáñez" debe={null} estado="falto" alTocar={nada} alJustificar={nada}
         />
       </PanelConAvance>
       <Rotulo>Lo que vimos</Rotulo>
@@ -230,6 +233,40 @@ export function PantallaConfirmar() {
         ))}
       </div>
     </Telefono>
+  );
+}
+
+// Lo que se abre desde un alumno que debe: el monto ya viene puesto. Es una hoja, y acá
+// va en una tarjeta porque atrás no hay nada que tapar.
+export function PantallaMePago() {
+  return (
+    <Telefono escuela={DEL_PROFE} titulo="Me pagó Lucía">
+      <Panel>
+        <Renglon etiqueta="Cuánto te pagó" ayuda={`Debe ${plata(24000)}. Si te pagó otra cosa, cambialo.`}>
+          24000
+        </Renglon>
+        <div className="mt-3"><Renglon etiqueta="Qué día">{fecha(hoy)}</Renglon></div>
+        <p className="mb-1.5 mt-3 text-sm text-tenue">Cómo</p>
+        <div className="flex flex-wrap gap-2">
+          <span className={claseOpcion(true)}>En efectivo</span>
+          <span className={claseOpcion(false)}>Por transferencia</span>
+        </div>
+        <div className="mt-5 grid">
+          <Boton type="button">Anotar {plata(24000)}</Boton>
+        </div>
+      </Panel>
+    </Telefono>
+  );
+}
+
+// Un campo con algo escrito, sin ser un campo.
+function Renglon({ etiqueta, ayuda, children }: { etiqueta: string; ayuda?: string; children: ReactNode }) {
+  return (
+    <div>
+      <p className="mb-1 text-sm text-tenue">{etiqueta}</p>
+      <p className="rounded-xl border border-linea bg-campo px-3.5 py-2.5 text-tinta">{children}</p>
+      {ayuda && <p className="mt-1.5 text-xs leading-relaxed text-tenue">{ayuda}</p>}
+    </div>
   );
 }
 
@@ -338,6 +375,33 @@ export function PantallaVimos() {
   );
 }
 
+// Los precios de la invitación. En la app no viene ninguno marcado; acá sí, para que se
+// vea que se elige.
+export function PantallaElegir() {
+  return (
+    <Telefono escuela={DEL_ALUMNO}>
+      <Panel>
+        <h2 className="text-balance text-xl font-bold leading-tight tracking-[-0.025em] text-tinta">
+          Te anotaron en Guitarra inicial
+        </h2>
+        <p className="mb-4 mt-1.5 text-sm leading-snug text-tenue">
+          Hasta que elijas, se te cobra por clase.
+        </p>
+        <Elegir
+          etiqueta="Cómo querés pagar" valor="mes" alElegir={nada}
+          opciones={[
+            { valor: 'clase', titulo: 'Por clase', detalle: `${plata(4000)} cada clase.` },
+            { valor: 'mes', titulo: 'Por mes', detalle: `${plata(14000)} todos los meses.` },
+          ]}
+        />
+        <div className="mt-4 grid">
+          <Boton type="button">Pagar así</Boton>
+        </div>
+      </Panel>
+    </Telefono>
+  );
+}
+
 export function PantallaCuenta() {
   const vencio = dia(-8);
   return (
@@ -382,10 +446,7 @@ export function PantallaTransferir() {
           ['Cuándo transferiste', fecha(hoy)],
           ['Comprobante (opcional)', 'comprobante.pdf'],
         ].map(([etiqueta, valor]) => (
-          <div key={etiqueta} className="mt-3">
-            <p className="mb-1 text-sm text-tenue">{etiqueta}</p>
-            <p className="rounded-xl border border-linea bg-campo px-3.5 py-2.5 text-tinta">{valor}</p>
-          </div>
+          <div key={etiqueta} className="mt-3"><Renglon etiqueta={etiqueta}>{valor}</Renglon></div>
         ))}
         <div className="mt-4 grid">
           <Boton type="button">Avisar</Boton>

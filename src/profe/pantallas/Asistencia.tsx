@@ -5,15 +5,23 @@
 // se usa parado en el medio de una sala, con el celular en una mano. Un
 // formulario que hay que confirmar es un formulario que se pierde.
 //
+// SE TOCA A LOS QUE VINIERON (23/12/2026). Eran tres botones por alumno, y con doce
+// anotados la lista medía dos pantallas y media. Ahora el renglón entero es el botón, y
+// los que quedan sin tocar se marcan juntos abajo. Justificar es para después: aparece
+// sólo en el que faltó.
+//
+// NO SE VUELVE A "SIN MARCAR". Tocar de nuevo al que vino lo pasa a "Faltó", que es la
+// única corrección que tiene sentido, y si al final llegó, se lo toca otra vez.
+//
 // Al lado de cada nombre va la deuda. Es lo que evita que alguien tome la
 // clase y se vaya sin pagar: no porque la app lo impida —no puede, la persona
 // está parada en la sala— sino porque en el momento exacto en que le tomás
 // asistencia tenés el número adelante y preguntás.
 // ============================================================================
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   traerInscripciones, traerAsistencias, marcarAsistencia, traerDeudas, guardarRecap,
-  nombreAsistencia, fecha, plata, porAlumno, diaSemana,
+  fecha, plata, porAlumno, diaSemana,
 } from '../datos';
 import type {
   Espacio, Grupo, Clase, Inscripcion, FilaDeuda, AlumnoDelGrupo,
@@ -21,11 +29,10 @@ import type {
 } from '../datos';
 
 type Cuenta = { saldo: number; pendiente: number };
-import { Marco, Portada, Aviso, Vacio, Cargando, Area, Boton } from '../../comun/ui';
+import { Marco, Portada, Aviso, Vacio, Cargando, Area, BarraAccion, Boton } from '../../comun/ui';
 import { Avance, FilaAsistencia, Panel, PanelConAvance, Rotulo } from '../../comun/Tarjetas';
 
-const OPCIONES = (['present', 'absent', 'excused'] as EstadoAsistencia[])
-  .map((id) => ({ id, texto: nombreAsistencia[id] }));
+const COMO = { present: 'vino', absent: 'falto', excused: 'justificado' } as const;
 
 export default function Asistencia({
   espacio,
@@ -74,35 +81,45 @@ export default function Asistencia({
     return () => { vivo = false; };
   }, [grupo.id, clase.id, espacio.id]);
 
-  async function marcar(alumnoId: string, estado: EstadoAsistencia) {
-    const anterior = marcas[alumnoId];
-    setMarcas((m) => ({ ...m, [alumnoId]: estado }));
+  // Los guardados van en fila, uno atrás del otro. Como ahora el mismo renglón se toca
+  // para los dos lados, dos toques seguidos salían casi juntos y podían llegar a la base
+  // al revés: la pantalla decía una cosa y quedaba guardada la otra.
+  const fila = useRef<Promise<void>>(Promise.resolve());
+
+  function marcar(alumnos: string[], estado: EstadoAsistencia) {
+    const antes = marcas;
+    setMarcas((m) => ({ ...m, ...Object.fromEntries(alumnos.map((id) => [id, estado])) }));
     setError(null);
-    try {
-      await marcarAsistencia({
-        espacioId: espacio.id,
-        claseId: clase.id,
-        alumnoId,
-        estado,
-      });
-    } catch (e) {
-      // No entró: dejar la pantalla diciendo la verdad.
-      setMarcas((m) => {
-        const copia = { ...m };
-        if (anterior) copia[alumnoId] = anterior;
-        else delete copia[alumnoId];
-        return copia;
-      });
-      setError((e as Error).message);
-    }
+    fila.current = fila.current.then(async () => {
+      try {
+        await marcarAsistencia({ espacioId: espacio.id, claseId: clase.id, alumnos, estado });
+      } catch (e) {
+        // No entró: dejar la pantalla diciendo la verdad. Salvo que ya lo haya tocado de
+        // nuevo, que entonces manda ese toque.
+        setMarcas((m) => {
+          const copia = { ...m };
+          for (const id of alumnos) {
+            if (copia[id] !== estado) continue;
+            if (antes[id]) copia[id] = antes[id];
+            else delete copia[id];
+          }
+          return copia;
+        });
+        setError((e as Error).message);
+      }
+    });
   }
 
-  const marcados = inscriptos?.filter((i) => i.alumno && marcas[i.alumno.id]).length ?? 0;
-
-  const faltan = (inscriptos?.length ?? 0) - marcados;
+  const gente = inscriptos ?? [];
+  const sinMarcar = gente.filter(({ alumno }) => !marcas[alumno.id]);
+  const vinieron = gente.filter(({ alumno }) => marcas[alumno.id] === 'present').length;
+  const marcados = gente.length - sinMarcar.length;
+  // Recién cuando tocó a alguno: antes, "Los otros 12 faltaron" era lo primero que se veía.
+  const puedeCerrar = marcados > 0 && sinMarcar.length > 0;
 
   return (
     <Marco
+      conAccion={puedeCerrar}
       portada={
         <Portada
           titulo="Asistencia"
@@ -126,15 +143,18 @@ export default function Asistencia({
         <PanelConAvance
           avance={
             <Avance
-              va={`${marcados} ${marcados === 1 ? 'marcado' : 'marcados'}`}
-              falta={faltan === 1 ? 'falta 1' : `faltan ${faltan}`}
-              listo={faltan === 0 ? 'Asistencia completa' : null}
+              va={marcados === 0
+                ? 'Tocá a los que vinieron'
+                : vinieron === 1 ? 'Vino 1' : `Vinieron ${vinieron}`}
+              falta={marcados === 0 ? `son ${inscriptos.length}` : `${sinMarcar.length} sin marcar`}
+              listo={sinMarcar.length === 0 ? 'Asistencia completa' : null}
               parte={marcados / inscriptos.length}
             />
           }
         >
           {inscriptos.map(({ alumno }) => {
             const cuenta = cuentas[alumno.id];
+            const marca = marcas[alumno.id];
             return (
               <FilaAsistencia
                 key={alumno.id}
@@ -142,9 +162,9 @@ export default function Asistencia({
                 foto={alumno.avatar_url}
                 debe={(cuenta?.saldo ?? 0) > 0 ? plata(cuenta.saldo) : null}
                 aviso={cuenta?.pendiente > 0 ? `avisó ${plata(cuenta.pendiente)}` : null}
-                opciones={OPCIONES}
-                elegida={marcas[alumno.id]}
-                alElegir={(e) => marcar(alumno.id, e)}
+                estado={marca ? COMO[marca] : undefined}
+                alTocar={() => marcar([alumno.id], marca === 'present' ? 'absent' : 'present')}
+                alJustificar={() => marcar([alumno.id], marca === 'excused' ? 'absent' : 'excused')}
               />
             );
           })}
@@ -152,6 +172,16 @@ export default function Asistencia({
       )}
 
       <Recap clase={clase} />
+
+      {puedeCerrar && (
+        <BarraAccion>
+          <Boton type="button" onClick={() => marcar(sinMarcar.map((g) => g.alumno.id), 'absent')}>
+            {sinMarcar.length === 1
+              ? `${sinMarcar[0].alumno.full_name.split(' ')[0]} faltó`
+              : `Los otros ${sinMarcar.length} faltaron`}
+          </Boton>
+        </BarraAccion>
+      )}
     </Marco>
   );
 }

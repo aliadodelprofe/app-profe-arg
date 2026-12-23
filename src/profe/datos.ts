@@ -359,12 +359,6 @@ export type Asistencia = {
   status: EstadoAsistencia;
 };
 
-export const nombreAsistencia: Record<EstadoAsistencia, string> = {
-  present: 'Presente',
-  absent: 'Ausente',
-  excused: 'Justificado',
-};
-
 export async function traerAsistencias(claseId: string): Promise<Asistencia[]> {
   const { data, error } = await supabase
     .from('attendance')
@@ -374,7 +368,8 @@ export async function traerAsistencias(claseId: string): Promise<Asistencia[]> {
   return (data ?? []) as Asistencia[];
 }
 
-// Marca (o corrige) la asistencia de un alumno en una clase.
+// Marca (o corrige) la asistencia de uno o de varios alumnos en una clase. Varios de una,
+// para "Los otros 4 faltaron": o quedan todos, o no queda ninguno.
 //
 // Es un "upsert": si ya existe la fila la pisa, si no la crea. Puede hacerlo
 // porque la migración 0003 declara que no puede haber dos asistencias del
@@ -383,16 +378,16 @@ export async function traerAsistencias(claseId: string): Promise<Asistencia[]> {
 export async function marcarAsistencia(params: {
   espacioId: string;
   claseId: string;
-  alumnoId: string;
+  alumnos: string[];
   estado: EstadoAsistencia;
 }): Promise<void> {
   const { error } = await supabase.from('attendance').upsert(
-    {
+    params.alumnos.map((id) => ({
       tenant_id: params.espacioId,
       session_id: params.claseId,
-      student_id: params.alumnoId,
+      student_id: id,
       status: params.estado,
-    },
+    })),
     { onConflict: 'session_id,student_id' },
   );
   if (error) throw new Error(error.message);
@@ -1761,30 +1756,4 @@ export async function traerPresentismoPorGrupo(
       computadas: num(r.computadas),
     };
   });
-}
-
-// En qué semana del mes vienen más. Sale de la vista de la 0047.
-export type PresentismoDeSemana = {
-  mes: string;
-  semana: 1 | 2 | 3 | 4;       // del 1 al 7, 8 al 14, 15 al 21, 22 a fin de mes
-  presentes: number;
-  computadas: number;
-};
-
-export async function traerPresentismoPorSemana(
-  espacioId: string,
-): Promise<PresentismoDeSemana[]> {
-  const { data, error } = await supabase
-    .from('tenant_week_attendance')
-    .select('mes, semana, presentes, computadas')
-    .eq('tenant_id', espacioId);
-  if (error) throw new Error(error.message);
-
-  const filas = (data ?? []) as unknown as Record<string, unknown>[];
-  return filas.map((r) => ({
-    mes: String(r.mes),
-    semana: num(r.semana) as PresentismoDeSemana['semana'],
-    presentes: num(r.presentes),
-    computadas: num(r.computadas),
-  }));
 }

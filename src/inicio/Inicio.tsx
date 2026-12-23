@@ -29,7 +29,8 @@ import { Logotipo } from '../comun/Logotipo';
 import { Recorrido } from './Recorrido';
 import type { Punto } from './Recorrido';
 import {
-  PantallaAsistencia, PantallaCobros, PantallaConfirmar, PantallaCuenta,
+  PantallaAsistencia, PantallaCobros, PantallaConfirmar, PantallaCuenta, PantallaElegir,
+  PantallaMePago,
   PantallaGrupos, PantallaHoy, PantallaProgreso, PantallaProxima,
   PantallaResumen, PantallaTransferir, PantallaVimos,
 } from './Pantallas';
@@ -126,6 +127,11 @@ const PROFE: Punto[] = [
     pantalla: <PantallaConfirmar />,
   },
   {
+    titulo: 'Te pagó en la mano: lo anotás',
+    texto: 'En efectivo, o alguien que no usa la app. Su deuda baja igual.',
+    pantalla: <PantallaMePago />,
+  },
+  {
     titulo: 'Cómo viene el mes',
     texto: 'Cuánto entró, cuánto falta cobrar, cuántas clases diste y si estás sumando alumnos.',
     pantalla: <PantallaResumen />,
@@ -142,6 +148,11 @@ const ALUMNO: Punto[] = [
     titulo: 'Qué vieron la última vez',
     texto: 'Lo que tu profe anotó de cada clase, para repasar cuando quieras.',
     pantalla: <PantallaVimos />,
+  },
+  {
+    titulo: 'Elegís cómo pagar',
+    texto: 'Si tu profe tiene más de una forma, la elegís vos, con los precios a la vista.',
+    pantalla: <PantallaElegir />,
   },
   {
     titulo: 'Cuánto debés, sin preguntar',

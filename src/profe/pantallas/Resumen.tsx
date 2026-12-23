@@ -28,7 +28,7 @@
 import { useState } from 'react';
 import type { Espacio, ResumenDelMes } from '../datos';
 import {
-  traerResumen, traerPresentismoPorGrupo, traerPresentismoPorSemana, traerCobros, traerGrupos,
+  traerResumen, traerPresentismoPorGrupo, traerCobros, traerGrupos,
   plata, mesDe, mesEnPalabras, hoyISO, NOMBRE_MES,
 } from '../datos';
 import { mesCorto } from '../../comun/fechas';
@@ -36,17 +36,13 @@ import {
   Marco, Dato, Indicador, Medidor, Barritas,
   Aviso, Esqueleto, useCarga,
 } from '../../comun/ui';
-import { ElegirPeriodo, Panel, Rotulo, SemanasDelMes } from '../../comun/Tarjetas';
+import { ElegirPeriodo, Panel, Rotulo } from '../../comun/Tarjetas';
 import PortadaDelEspacio from './PortadaDelEspacio';
 
 // UN PERÍODO ES UN TEXTO: '2026-11' es un mes, '2026' un año entero y 'todos',
 // todo. Un mes está en el período si empieza con él, y con eso filtra la pantalla
 // completa: no hay tres formas de preguntar lo mismo.
 const TODOS = 'todos';
-
-// ESCONDIDO DESDE EL 22/12/2026, mientras se decide si sirve. Con `true` vuelve
-// entero: el panel, sus datos y la migración 0047 siguen en su lugar.
-const MOSTRAR_SEMANAS: boolean = false;
 
 export default function Resumen({
   espacio,
@@ -59,12 +55,6 @@ export default function Resumen({
   const porGrupo = useCarga(() => traerPresentismoPorGrupo(espacio.id), [espacio.id]);
   const cobros = useCarga(() => traerCobros(espacio.id), [espacio.id]);
   const grupos = useCarga(() => traerGrupos(espacio.id), [espacio.id]);
-
-  // Va aparte de las otras: si falla, se pierde ese panel y no la pantalla.
-  const porSemana = useCarga(
-    () => (MOSTRAR_SEMANAS ? traerPresentismoPorSemana(espacio.id) : Promise.resolve([])),
-    [espacio.id],
-  );
 
   const esteMes = mesDe(hoyISO());
   const [periodo, setPeriodo] = useState<string>(esteMes);
@@ -186,12 +176,6 @@ export default function Resumen({
       computadas: v.computadas,
     }))
     .sort((a, b) => a.porcentaje - b.porcentaje);
-
-  const semanas = ([1, 2, 3, 4] as const).map((n) => {
-    const suyas = (porSemana.datos ?? []).filter((x) => x.semana === n && enPeriodo(x.mes));
-    const total = suyas.reduce((s, x) => s + x.computadas, 0);
-    return total === 0 ? null : Math.round((suyas.reduce((s, x) => s + x.presentes, 0) / total) * 100);
-  });
 
   const enPalabras = todos ? 'todos los años' : unMes ? mesEnPalabras(periodo) : periodo;
 
@@ -321,32 +305,6 @@ export default function Resumen({
               Y {clasesCanceladas}{' '}
               {clasesCanceladas === 1 ? 'clase cancelada' : 'clases canceladas'}.
             </p>
-          )}
-
-          {/* ------------------------------------- en qué semana vienen más */}
-          {MOSTRAR_SEMANAS && (
-            <>
-              <Rotulo>En qué momento del mes vienen</Rotulo>
-              <Panel>
-                {porSemana.error ? (
-                  <p className="text-tenue">No pudimos traer este dato. El resto del resumen está bien.</p>
-                ) : !porSemana.datos ? (
-                  <p className="text-tenue">Calculando…</p>
-                ) : semanas.filter((p) => p !== null).length < 2 ? (
-                  <p className="text-tenue">
-                    Hace falta asistencia tomada en al menos dos semanas para poder comparar.
-                  </p>
-                ) : (
-                  <>
-                    <SemanasDelMes porcentajes={semanas} />
-                    <p className="mt-4 text-sm leading-snug text-tenue">
-                      De los que tenían clase esos días, cuántos fueron.
-                      {unMes && ' Es un mes solo: elegí "Todo el año" para ver si se repite.'}
-                    </p>
-                  </>
-                )}
-              </Panel>
-            </>
           )}
 
           {/* ------------------------------------- presentismo grupo a grupo */}

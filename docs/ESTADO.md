@@ -96,7 +96,7 @@ publica.
 | Poner el Site URL en el dominio nuevo | Supabase, mismo lugar |
 | Agregar `https://<dominio>` a *Authorized JavaScript origins* | Google Cloud → Clients |
 | **Sacar `http://localhost:3000`** de esos orígenes | Google Cloud, mismo lugar |
-| Correr las migraciones 0001 → 0052 en `aliado-prod` | SQL Editor |
+| Correr las migraciones 0001 → 0053 en `aliado-prod` | SQL Editor |
 | Encender `Confirm email` en `aliado-prod` | Supabase → Authentication |
 | **Configurar el correo propio (SMTP) también en `aliado-prod`**, con otra clave de Resend. En `aliado-dev` ya está, y tadan.app quedó verificado en Resend el 23/12/2026: el de Supabase sólo le escribe a los miembros del equipo y manda 2 por hora. Sin esto, nadie de afuera puede confirmar su cuenta ni recuperar la contraseña | Supabase → Authentication → Emails → SMTP Settings |
 | Pegar los textos de `supabase/correos/`, cambiando la dirección del logo por `https://tadan.app/logo-tadan-correo.png` (hoy sale del depósito `marca` de `aliado-dev`, porque la web no está publicada) | Supabase → Authentication → Emails |
@@ -159,6 +159,7 @@ publica.
 | `0050_el_alumno_elige_al_aceptar.sql` | El profe anota sólo con el correo. Al aceptar, el alumno pone su nombre y elige cómo paga; hasta entonces corre por clase (`enrollments.billing_chosen_at` vacío). `elegir_forma_de_pago()`, `mis_formas_por_elegir()`, y `aceptar_invitacion()` recibe nombre y elección. Corrige el cobro doble de `cambiar_forma_de_pago()`: la clase del mes que viene ya cobrada se sumaba a la cuota | Aplicada |
 | `0051_el_profe_pone_como_paga.sql` | El profe puede poner cómo paga un alumno que todavía no aceptó (`poner_forma_de_pago()`); cuando entra, elige él igual. Y corrige dos funciones de la 0050, que con dos tramos seguidos miraban el que ya había terminado | Aplicada |
 | `0052_me_pago_en_mano.sql` | "Me pagó": el profe anota un pago en efectivo o de quien no usa la app (`anotar_pago()`), ya confirmado, y lo borra si se equivocó (`borrar_pago_anotado()`). `payments.recorded_by_teacher` dice cuáles son | Aplicada |
+| `0053_se_va_en_que_semana_vienen.sql` | Borra la vista de la 0047: el panel "En qué momento del mes vienen" se sacó del Resumen el 23/12/2026. No toca datos | Aplicada |
 
 **Nada se aplicó todavía en `aliado-prod`.**
 
@@ -205,7 +206,6 @@ publica.
 | `supabase/tests/lo_que_ensena.sql` | Las actividades (0037, 0038, 0039): que el catálogo se lea y no se escriba, que cada escuela solo toque las suyas, que el alumno vea las de su escuela y no las de otra, que la nota no entre vacía ni larga, y que un grupo no apunte a una actividad que no existe. En una transacción que se deshace. Repetible |
 | `supabase/tests/grupo_online.sql` | Una clase online (0032) en cualquier formato: que el enlace y la dirección no convivan, y que el alumno vea el enlace de su grupo y no el de otro. En una transacción que se deshace. Repetible |
 | `supabase/tests/dejar_la_escuela.sql` | `dejar_la_escuela()` (0040): que cierre todas las inscripciones activas, que no toque las ya cerradas, que el alumno archivado no aparezca en el listado, que volver **no** reabra las inscripciones, y que nadie archive una ficha de un espacio ajeno. En una transacción que se deshace. Repetible |
-| `supabase/tests/presentismo_por_semana.sql` | La vista de la 0047: que el 7 y el 8, el 21 y el 22 y el 31 caigan en su semana, que no cuenten las justificadas, las canceladas ni las que no pasaron, y que otro profesor no la vea. En una transacción que se deshace. Repetible |
 | `supabase/tests/precio_de_la_clase.sql` | El precio anotado en la cuota (0048): que se complete solo, que cambiar el precio no toque las anteriores, que no se lo ponga a otros cargos, que un grupo sin precio por clase genere la cuota igual, y que el alumno lo lea pero no lo cambie. En una transacción que se deshace. Repetible |
 | `supabase/tests/archivos_sueltos.sql` | El barrido de fotos (0041 y 0049): que la que volvió a usarse no se borre, que un borrado que no salió se vuelva a pedir, que anote la huérfana, que no anote la que está en uso, que contar de nuevo sume sin duplicar la fila, que no borre antes de los siete días, y que ningún profesor pueda ejecutarla. Correr como `postgres`. Repetible. El paso de los siete días se mide sobre el archivo propio y no sobre `pedidos`, que cuenta toda la tabla: los sueltos reales van sumando noches y en cuanto alguno pasa las siete, esa cuenta deja de medir lo que la prueba quiere medir |
 | `npm run prueba:fechas` | Las cuentas de fechas y de precios del front (`src/comun/fechas.ts`, `src/comun/precios.ts`). **56 casos.** No toca la base ni el navegador. Correr después de cualquier cambio ahí |
@@ -292,7 +292,7 @@ esto necesita el SQL Editor.
 | Qué | Tamaño | Nota |
 |---|---|---|
 | **Publicar** | Mediano | Vercel, dominio, y los cinco ajustes de Supabase y Google Cloud de la sección "Dos apps, dos despliegues" |
-| Correr 0001 → 0052 en `aliado-prod` | Mediano | En orden, una por una, con `control_general.sql` después de cada una |
+| Correr 0001 → 0053 en `aliado-prod` | Mediano | En orden, una por una, con `control_general.sql` después de cada una |
 | El logo y la paleta | Chico | El nombre ya está: **Tadán**, desde el 11/11/2026. Falta la identidad visual, que trabaja Astrid, y presentar la marca en INPI |
 | Imputación dirigida | Chico | Elegir a qué cuota va un pago, en vez del orden automático |
 | El `limit` que le falta a `cambiar_forma_de_pago` | Chico | Si un alumno llegara a tener dos fichas reclamadas en la misma escuela, el `select` de la ficha devuelve dos filas y la función tira un error de Postgres sin explicación. No pasa hoy, pero no está atado |
