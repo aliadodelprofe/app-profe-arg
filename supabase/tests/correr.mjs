@@ -33,6 +33,7 @@ const PRUEBAS = [
   'aislamiento_alumno.sql',
   'aislamiento_cargos.sql',
   'confirmar_pago.sql',
+  'me_pago.sql',
   'cargos_automaticos.sql',
   'pago_unico.sql',
   'clases_automaticas.sql',

@@ -640,6 +640,55 @@ export async function confirmarPago(pagoId: string): Promise<ResultadoConfirmaci
   };
 }
 
+// ---------------------------------------------------------------------------
+// ME PAGÓ  (migración 0052)
+//
+// El pago que anota el profe: ya viene confirmado y se reparte solo entre lo que ese
+// alumno debe, del cobro más viejo al más nuevo.
+// ---------------------------------------------------------------------------
+export type MetodoDePago = 'cash' | 'transfer';
+
+export async function anotarPago(
+  alumnoId: string, monto: number, dia: string, metodo: MetodoDePago,
+): Promise<ResultadoConfirmacion> {
+  const { data, error } = await supabase.rpc('anotar_pago', {
+    p_student_id: alumnoId,
+    p_monto: monto,
+    p_fecha: dia,
+    p_metodo: metodo,
+  });
+  if (error) throw new Error(error.message);
+  const fila = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null;
+  return {
+    imputado: num(fila?.imputado),
+    sinImputar: num(fila?.sin_imputar),
+  };
+}
+
+// Sólo los que anotó el profe. La base rechaza borrar uno que avisó el alumno.
+export async function borrarPagoAnotado(pagoId: string): Promise<void> {
+  const { error } = await supabase.rpc('borrar_pago_anotado', { p_pago_id: pagoId });
+  if (error) throw new Error(error.message);
+}
+
+// Lo que hay que saber de UN alumno para anotarle un pago.
+export async function traerCuentaDe(alumnoId: string): Promise<{
+  saldo: number; porVencer: number; pendiente: number;
+}> {
+  const [cuenta, avisos] = await Promise.all([
+    supabase.from('student_account').select('saldo, por_vencer').eq('student_id', alumnoId).maybeSingle(),
+    supabase.from('payments').select('amount').eq('student_id', alumnoId).eq('status', 'declared'),
+  ]);
+  if (cuenta.error) throw new Error(cuenta.error.message);
+  if (avisos.error) throw new Error(avisos.error.message);
+  const c = cuenta.data as Record<string, unknown> | null;
+  return {
+    saldo: num(c?.saldo),
+    porVencer: num(c?.por_vencer),
+    pendiente: ((avisos.data ?? []) as { amount: unknown }[]).reduce((s, p) => s + num(p.amount), 0),
+  };
+}
+
 // Rechazar es un solo paso, así que va directo: no hace falta una función.
 // El .eq('status','declared') es una red: si el pago ya se confirmó mientras
 // mirabas la pantalla, esto no lo toca en vez de pisarlo.
@@ -1269,6 +1318,8 @@ export type Cobro = {
   fecha: string;                  // cuándo entró la plata, YYYY-MM-DD
   note: string | null;
   comprobante_borrado: boolean;   // se borró por antigüedad, no es que no lo mandó
+  metodo: string;                 // 'cash' es efectivo
+  loAnoteYo: boolean;             // lo anotó el profe, y no un aviso del alumno
 };
 
 // TODOS, Y DE A MIL.
@@ -1285,7 +1336,7 @@ async function pagosConfirmados(espacioId: string): Promise<Record<string, unkno
   for (;;) {
     const { data, error } = await supabase
       .from('payments')
-      .select('id, student_id, amount, paid_on, confirmed_at, note, receipt_deleted_at')
+      .select('id, student_id, amount, method, paid_on, confirmed_at, note, receipt_deleted_at, recorded_by_teacher')
       .eq('tenant_id', espacioId)
       .eq('status', 'confirmed')
       .order('confirmed_at', { ascending: false })
@@ -1316,6 +1367,8 @@ export async function traerCobros(espacioId: string): Promise<Cobro[]> {
       fecha: (r.paid_on as string) ?? diaLocal(String(r.confirmed_at)),
       note: (r.note as string) ?? null,
       comprobante_borrado: r.receipt_deleted_at != null,
+      metodo: String(r.method),
+      loAnoteYo: r.recorded_by_teacher === true,
     };
   });
 }

@@ -12,11 +12,26 @@
 // ============================================================================
 import { useState } from 'react';
 import type { Cobro } from '../datos';
-import { fecha, plata, mesDe, mesEnPalabras, hoyISO } from '../datos';
-import { Vacio, Dato, Fila } from '../../comun/ui';
+import { borrarPagoAnotado, fecha, plata, mesDe, mesEnPalabras, hoyISO } from '../datos';
+import { Aviso, Boton, BotonSecundario, Vacio, Dato, Fila, Hoja } from '../../comun/ui';
 import { ElegirPeriodo, Panel, PanelDeLista } from '../../comun/Tarjetas';
 
-export default function Cobrado({ cobros }: { cobros: Cobro[] }) {
+// De dónde salió, cuando no es una transferencia que avisó el alumno —que es lo común y
+// no hace falta decirlo—.
+function deDonde(c: Cobro): string | null {
+  if (!c.loAnoteYo) return null;
+  return c.metodo === 'cash' ? 'efectivo' : 'lo anotaste vos';
+}
+
+export default function Cobrado({
+  cobros,
+  alBorrar,
+}: {
+  cobros: Cobro[];
+  alBorrar: () => void;
+}) {
+  // Sólo se tocan los que anotó el profe, que son los que se pueden borrar.
+  const [mirando, setMirando] = useState<Cobro | null>(null);
   const [mes, setMes] = useState(mesDe(hoyISO()));
 
   // Los meses que existen en los datos, más el actual aunque esté vacío: si
@@ -83,8 +98,9 @@ export default function Cobrado({ cobros }: { cobros: Cobro[] }) {
               avatar={c.alumno}
               foto={c.foto}
               titulo={c.alumno}
-              detalle={[fecha(c.fecha), c.note].filter(Boolean).join(' · ')}
+              detalle={[fecha(c.fecha), deDonde(c), c.note].filter(Boolean).join(' · ')}
               valor={plata(c.amount)}
+              alTocar={c.loAnoteYo ? () => setMirando(c) : undefined}
             >
               {/* Que el comprobante no esté no es lo mismo que no haberlo
                   mandado. A los 6 meses se borra solo. */}
@@ -97,7 +113,78 @@ export default function Cobrado({ cobros }: { cobros: Cobro[] }) {
           ))}
         </PanelDeLista>
       )}
+
+      {mirando && (
+        <Hoja titulo={mirando.alumno} alCerrar={() => setMirando(null)}>
+          <PagoAnotado pago={mirando} alBorrar={alBorrar} alCerrar={() => setMirando(null)} />
+        </Hoja>
+      )}
     </>
+  );
+}
+
+// ----------------------------------------------------------------------------
+// Un pago que anotó el profe, para borrarlo si se equivocó. Pregunta antes, y dice qué
+// pasa: el alumno vuelve a deber.
+// ----------------------------------------------------------------------------
+function PagoAnotado({
+  pago,
+  alBorrar,
+  alCerrar,
+}: {
+  pago: Cobro;
+  alBorrar: () => void;
+  alCerrar: () => void;
+}) {
+  const [preguntando, setPreguntando] = useState(false);
+  const [borrando, setBorrando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function borrar() {
+    setBorrando(true);
+    setError(null);
+    try {
+      await borrarPagoAnotado(pago.id);
+      alCerrar();
+      alBorrar();
+    } catch (e) {
+      setError((e as Error).message);
+      setBorrando(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Dato
+        valor={plata(pago.amount)}
+        al={`${pago.metodo === 'cash' ? 'en efectivo' : 'por transferencia'}, el ${fecha(pago.fecha)}`}
+      />
+      {error && <Aviso>{error}</Aviso>}
+      {preguntando ? (
+        <>
+          <p className="leading-snug text-tinta">
+            Si lo borrás, {plata(pago.amount)} dejan de contar como cobrados y lo que cubrían se
+            vuelve a deber.
+          </p>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+            <Boton type="button" disabled={borrando} onClick={borrar}>
+              {borrando ? 'Borrando…' : 'Sí, borrarlo'}
+            </Boton>
+            <BotonSecundario type="button" onClick={() => setPreguntando(false)}>No</BotonSecundario>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="text-sm leading-snug text-tenue">Lo anotaste vos con "Me pagó".</p>
+          <div className="grid grid-cols-2 gap-2">
+            <BotonSecundario type="button" onClick={() => setPreguntando(true)}>
+              Borrar este pago
+            </BotonSecundario>
+            <Boton type="button" onClick={alCerrar}>Cerrar</Boton>
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 

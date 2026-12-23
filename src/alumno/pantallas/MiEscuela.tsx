@@ -667,7 +667,10 @@ function MiCuenta({
               <Fila
                 key={p.id}
                 titulo={diaYMes(p.cuando, hoy)}
-                detalle={p.note}
+                // Si no lo avisó él, se dice de dónde salió: si no, parece un error.
+                detalle={p.loAnotoSuProfe
+                  ? `${p.metodo === 'cash' ? 'en efectivo, ' : ''}lo anotó tu profe`
+                  : p.note}
                 valor={plata(p.amount)}
                 bajoValor="confirmado"
               />

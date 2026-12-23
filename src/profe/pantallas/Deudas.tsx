@@ -13,8 +13,9 @@ import { plata, fecha } from '../datos';
 import type { FilaDeuda, CargoVencido } from '../datos';
 import {
   Avatar,
-  Aviso, Vacio, Dato, Lista, Fila, Esqueleto, EnEspera, Hoja, Medidor,
+  Aviso, Boton, Vacio, Dato, Lista, Fila, Esqueleto, EnEspera, Hoja, Medidor,
 } from '../../comun/ui';
+import MePago from './MePago';
 import { Panel, PanelDeLista, Rotulo } from '../../comun/Tarjetas';
 import { vencidas } from '../../comun/palabras';
 
@@ -35,10 +36,12 @@ export default function QuienDebe({
   deudas: datos,
   cargos,
   error,
+  alAnotar,
 }: {
   deudas: FilaDeuda[] | null;
   cargos: CargoVencido[] | null;
   error: string | null;
+  alAnotar: () => void;
 }) {
   // Los cargos de cada uno, del más viejo al más nuevo. Vienen ordenados por
   // vencimiento desde la base, así que el primero con fecha es desde cuándo
@@ -57,6 +60,8 @@ export default function QuienDebe({
   // es la segunda pregunta, la de "¿y esto de dónde viene?", y se hace de a un
   // alumno por vez.
   const [mirando, setMirando] = useState<FilaDeuda | null>(null);
+  const [anotando, setAnotando] = useState(false);
+  const cerrar = () => { setMirando(null); setAnotando(false); };
   const cargosDe = (f: FilaDeuda) => porAlumno.get(f.alumno.id) ?? [];
 
   const deudores = datos?.filter((f) => f.saldo > 0) ?? [];
@@ -186,8 +191,14 @@ export default function QuienDebe({
           acumulando". Tres cuotas seguidas es una conversación distinta que
           una suelta, y eso se ve en la forma de la lista antes que en la
           suma. */}
-      {mirando && (
-        <Hoja titulo={mirando.alumno.full_name} alCerrar={() => setMirando(null)}>
+      {mirando && anotando && (
+        <Hoja titulo={`Me pagó ${mirando.alumno.full_name}`} alCerrar={cerrar}>
+          <MePago alumnoId={mirando.alumno.id} alAnotar={alAnotar} alCerrar={cerrar} />
+        </Hoja>
+      )}
+
+      {mirando && !anotando && (
+        <Hoja titulo={mirando.alumno.full_name} alCerrar={cerrar}>
           <div>
             <div className="flex items-center gap-4">
               <Avatar nombre={mirando.alumno.full_name} foto={mirando.alumno.avatar_url} tam="medio" />
@@ -239,6 +250,13 @@ export default function QuienDebe({
                 viejo.
               </p>
             )}
+
+            <div className="mt-5 grid">
+              <Boton type="button" onClick={() => setAnotando(true)}>Me pagó</Boton>
+              <p className="mt-2 text-center text-sm leading-snug text-tenue">
+                Para efectivo, o si no usa la app.
+              </p>
+            </div>
           </div>
         </Hoja>
       )}

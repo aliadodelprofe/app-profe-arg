@@ -14,6 +14,7 @@ import {
 } from '../datos';
 import FormularioGrupo from './FormularioGrupo';
 import Invitacion from './Invitacion';
+import MePago from './MePago';
 import type { Invitado } from './Invitacion';
 import { cuandoEntero } from '../cuando';
 import { diaYMes, duracionEnPalabras } from '../../comun/fechas';
@@ -1296,6 +1297,7 @@ function FilaAlumno({
   const [confirmando, setConfirmando] = useState(false);
   const [editandoFicha, setEditandoFicha] = useState(false);
   const [poniendoComoPaga, setPoniendoComoPaga] = useState(false);
+  const [mePago, setMePago] = useState(false);
   // La hoja del alumno. Las acciones viven adentro: en la fila eran cuatro
   // botones por persona, y seis personas hacían veinticuatro botones iguales.
   const [abierto, setAbierto] = useState(false);
@@ -1467,6 +1469,13 @@ function FilaAlumno({
                     />
                   </div>
                 )}
+                {/* También con el que ya no cursa: irse no borra lo que debía. */}
+                <BotonSecundario
+                  type="button" className="w-full"
+                  onClick={() => { setAbierto(false); setMePago(true); }}
+                >
+                  Me pagó
+                </BotonSecundario>
                 {/* Solo mientras nadie la reclamó. Una vez que el alumno entró,
                     el nombre y la foto son suyos (migración 0023) y la base
                     rechaza el cambio igual: esconder el botón es para no
@@ -1491,7 +1500,7 @@ function FilaAlumno({
                     Cambiar cómo paga
                   </BotonSecundario>
                 )}
-                {/* ACÁ NO SE COBRA NADA A MANO. Había un "Cobrar algo aparte", para
+                {/* ACÁ NO SE CREA NINGUNA DEUDA A MANO: anotar un pago sí, un cobro no. Había un "Cobrar algo aparte", para
                     materiales o un recupero, y se sacó el 22/12/2026: el alumno paga
                     su clase, su cuota o su taller, y eso lo genera asegurar_cargos()
                     sola. Un cobro escrito a mano es una deuda que nadie puede
@@ -1545,6 +1554,12 @@ function FilaAlumno({
       {/* La hoja que abre el botón de arriba. Va afuera de la hoja del
           alumno y no adentro: una hoja dentro de otra deja dos capas oscuras
           encima de la pantalla y un "cerrar" que no se sabe qué cierra. */}
+      {mePago && (
+        <Hoja titulo={`Me pagó ${nombre}`} alCerrar={() => setMePago(false)}>
+          <MePago alumnoId={persona.alumno.id} alCerrar={() => setMePago(false)} />
+        </Hoja>
+      )}
+
       {editandoFicha && (
         <Hoja titulo="Corregir la ficha" alCerrar={() => setEditandoFicha(false)}>
           <FormularioFicha

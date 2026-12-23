@@ -128,6 +128,14 @@ export default function Cobros({
           deudas={deudas.datos}
           cargos={cargos.datos}
           error={deudas.error ?? cargos.error}
+          alAnotar={() => {
+            // Se queda en esta solapa: si era el último que debía, la pantalla saltaba
+            // a otra y se llevaba el "Anotado" antes de que lo leyera.
+            setElegida('deben');
+            deudas.recargar();
+            cargos.recargar();
+            cobros.recargar();
+          }}
         />
       )}
 
@@ -135,7 +143,17 @@ export default function Cobros({
         <>
           {cobros.error && <Aviso>{cobros.error}</Aviso>}
           {!cobros.datos && !cobros.error && <Esqueleto />}
-          {cobros.datos && <Cobrado cobros={cobros.datos} />}
+          {cobros.datos && (
+            <Cobrado
+              cobros={cobros.datos}
+              alBorrar={() => {
+                setElegida('cobrado');
+                deudas.recargar();
+                cargos.recargar();
+                cobros.recargar();
+              }}
+            />
+          )}
         </>
       )}
 

@@ -73,6 +73,8 @@ export type MiPago = {
   paid_on: string | null;
   confirmed_at: string | null;
   note: string | null;
+  metodo: string;                // 'cash' es efectivo
+  loAnotoSuProfe: boolean;       // no lo avisó él: lo anotó el profe (migración 0052)
 };
 
 const num = (v: unknown): number => Number(v ?? 0);
@@ -361,7 +363,7 @@ export async function miSaldo(ficha: MiFicha): Promise<MiSaldo> {
 export async function misPagos(ficha: MiFicha): Promise<MiPago[]> {
   const { data, error } = await supabase
     .from('payments')
-    .select('id, amount, status, declared_at, paid_on, confirmed_at, note')
+    .select('id, amount, method, status, declared_at, paid_on, confirmed_at, note, recorded_by_teacher')
     .eq('tenant_id', ficha.tenant_id)
     .eq('student_id', ficha.id)
     .order('declared_at', { ascending: false });
@@ -376,6 +378,8 @@ export async function misPagos(ficha: MiFicha): Promise<MiPago[]> {
       paid_on: (r.paid_on as string) ?? null,
       confirmed_at: (r.confirmed_at as string) ?? null,
       note: (r.note as string) ?? null,
+      metodo: String(r.method),
+      loAnotoSuProfe: r.recorded_by_teacher === true,
     };
   });
 }
