@@ -419,7 +419,9 @@ export default function Inicio() {
                 <div className="absolute -left-32 top-24 hidden w-64 xl:block">
                   <TarjetaDeHoy />
                 </div>
-                <div className="relative mx-2.5 -mt-24 sm:mx-auto sm:w-80 lg:absolute lg:-left-10 lg:bottom-9 lg:mx-0 lg:mt-0 xl:-left-32">
+                {/* En el celular, más chica entera, con la letra y todo: del ancho de la foto
+                    se llevaba media profe. */}
+                <div className="relative mx-auto -mt-24 w-[19.5rem] max-sm:[zoom:0.76] sm:w-80 lg:absolute lg:-left-10 lg:bottom-9 lg:mx-0 lg:mt-0 xl:-left-32">
                   <TarjetaParaConfirmar />
                 </div>
               </div>
