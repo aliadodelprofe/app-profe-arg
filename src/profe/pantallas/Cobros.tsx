@@ -106,7 +106,7 @@ export default function Cobros({
           // "A confirmar" y no "Para confirmar": con el contador al lado,
           // la etiqueta larga se partia en dos renglones y desalineaba las
           // tres solapas. Dice lo mismo con cuatro letras menos.
-          { id: 'confirmar', texto: 'A confirmar', cuantos: porConfirmar },
+          { id: 'confirmar', texto: 'A confirmar', cuantos: porConfirmar, espera: true },
           { id: 'deben', texto: 'Te deben', cuantos: deudores },
           { id: 'cobrado', texto: 'Cobrado' },
         ]}

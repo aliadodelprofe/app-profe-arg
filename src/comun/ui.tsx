@@ -2259,6 +2259,10 @@ export function Esqueleto({ filas = 3 }: { filas?: number }) {
 // Arrancan contra la izquierda, en la misma línea que todo lo demás, y no se reparten
 // el ancho: estiradas, "Próximas" y "Ya vimos" quedaban flotando cada una en su mitad.
 //
+// PESAN COMO UN TÍTULO. La primera versión tenía la letra de un texto común y la activa
+// en negro, y pasaban de largo. La elegida va en petróleo, con su número lleno: es lo
+// único de ese color en ese renglón, y se encuentra sin buscarla.
+//
 // LA RAYA SE DESLIZA de una a otra. Es lo que dice que las tres son hermanas y que
 // cambió lo de abajo, no la pantalla. Se mide porque cada nombre tiene su ancho, y se
 // vuelve a medir cuando llega un número o termina de cargar la letra.
@@ -2269,7 +2273,9 @@ export function Segmentos<T extends string>({
   alElegir,
 }: {
   valor: T;
-  opciones: { id: T; texto: string; cuantos?: number }[];
+  // `espera`: lo que cuenta está esperando que alguien haga algo. El número va en
+  // ámbar, que en toda la app quiere decir eso, y se ve aunque la solapa no esté abierta.
+  opciones: { id: T; texto: string; cuantos?: number; espera?: boolean }[];
   alElegir: (id: T) => void;
 }) {
   const fila = useRef<HTMLDivElement>(null);
@@ -2292,16 +2298,16 @@ export function Segmentos<T extends string>({
   }, [valor, opciones.length]);
 
   return (
-    <div className="mb-5 border-b border-linea">
-      {/* Un píxel más abajo, para que la raya pise la línea y no quede apoyada arriba.
+    <div className="mb-6 border-b-2 border-linea">
+      {/* Dos píxeles más abajo, para que la raya pise la línea y no quede apoyada arriba.
 
-          Con tres, en el celular van más juntas: "A confirmar 12" y "Te deben 10" no
+          Con tres, en el celular van más juntas y apenas más chicas: "A confirmar 12" y "Te deben 10" no
           entraban. Y en el que ni así entra, la fila se desliza con el dedo en vez de
           ensanchar la página entera. */}
       <div
         ref={fila}
         className={
-          'relative -mb-px flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-8 '
+          'relative -mb-0.5 flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-8 '
           + (opciones.length > 2 ? 'gap-4' : 'gap-6')
         }
       >
@@ -2314,9 +2320,10 @@ export function Segmentos<T extends string>({
               aria-current={activa ? 'true' : undefined}
               onClick={() => alElegir(o.id)}
               className={
-                'flex min-h-12 shrink-0 items-center gap-2 whitespace-nowrap text-[0.9375rem] font-semibold tracking-[-0.01em] '
-                + 'transition-colors duration-150 sm:text-base '
-                + (activa ? 'text-tinta' : 'text-tenue hover:text-tinta')
+                'flex min-h-13 shrink-0 items-center whitespace-nowrap pb-1 font-bold tracking-[-0.02em] '
+                + 'transition-colors duration-150 sm:gap-2 sm:text-xl '
+                + (opciones.length > 2 ? 'gap-1.5 text-base ' : 'gap-2 text-[1.0625rem] ')
+                + (activa ? 'text-acento' : 'text-tenue hover:text-tinta')
               }
             >
               {o.texto}
@@ -2325,8 +2332,10 @@ export function Segmentos<T extends string>({
               {o.cuantos !== undefined && o.cuantos > 0 && (
                 <span
                   className={
-                    'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs leading-none tabular-nums transition-colors duration-150 '
-                    + (activa ? 'bg-acento-suave text-acento' : 'bg-linea/60 text-tenue')
+                    'inline-flex h-[1.375rem] min-w-[1.375rem] items-center justify-center rounded-full px-1.5 text-xs leading-none tracking-normal tabular-nums transition-colors duration-150 sm:h-6 sm:min-w-6 sm:text-[0.8125rem] '
+                    + (activa ? 'bg-acento text-sobre-acento'
+                      : o.espera ? 'bg-espera-suave text-espera ring-1 ring-inset ring-espera/25'
+                      : 'bg-linea/70 text-tenue')
                   }
                 >
                   {o.cuantos}
@@ -2338,7 +2347,7 @@ export function Segmentos<T extends string>({
         {raya && (
           <span
             aria-hidden="true"
-            className="absolute bottom-0 left-0 h-[3px] rounded-t-full bg-acento transition-[transform,width] duration-250 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
+            className="absolute bottom-0 left-0 h-1 rounded-t-full bg-acento transition-[transform,width] duration-250 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
             style={{ width: raya.ancho, transform: `translateX(${raya.x}px)` }}
           />
         )}
