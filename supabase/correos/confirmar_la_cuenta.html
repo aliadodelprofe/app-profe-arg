@@ -1,0 +1,11 @@
+<!-- Supabase → Authentication → Emails → Confirm sign up
+     Asunto: Confirmá tu cuenta de Tadán -->
+<div style="background:#fffcf7;padding:32px 16px;font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#23201c">
+  <div style="max-width:440px;margin:0 auto;background:#ffffff;border:1px solid #e9e2d5;border-radius:16px;padding:28px">
+    <p style="margin:0 0 20px;font-size:20px;font-weight:700;color:#23627d">tadán</p>
+    <p style="margin:0 0 12px;font-size:22px;font-weight:700;line-height:1.2">Un toque y estás adentro</p>
+    <p style="margin:0 0 24px;font-size:16px;line-height:1.5">Alguien creó una cuenta en Tadán con {{ .Email }}. Si fuiste vos, confirmá que este correo es tuyo.</p>
+    <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#23627d;color:#f6f1e8;text-decoration:none;font-size:16px;font-weight:600;padding:14px 22px;border-radius:12px">Confirmar mi cuenta</a>
+    <p style="margin:24px 0 0;font-size:14px;line-height:1.5;color:#6a6358">El enlace sirve una sola vez. Si no fuiste vos, no hagas nada: sin confirmar, la cuenta no se puede usar.</p>
+  </div>
+</div>
