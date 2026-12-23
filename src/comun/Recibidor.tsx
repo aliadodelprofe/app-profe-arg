@@ -39,7 +39,7 @@ export function Recibidor({
   }, []);
 
   return (
-    <header className="relative" style={enPetroleo as CSSProperties}>
+    <header className="relative mb-4" style={enPetroleo as CSSProperties}>
       {/* El color termina un poco antes que la franja: lo que falta ya lo pinta
           el corte, y si llegara hasta el borde asomaría una rayita. */}
       <div className="absolute inset-x-0 bottom-1 top-0 overflow-hidden bg-acento">

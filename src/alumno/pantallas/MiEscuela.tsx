@@ -120,11 +120,9 @@ export default function MiEscuela({
 
       <Marco
         conBarra
-        conCarpeta={tab === 'clases'}
         conAccion={tab === 'cuenta' && faltaAvisar(saldo.datos, pagos.datos) !== null}
         portada={
           <Portada
-            conCarpeta={tab === 'clases'}
             titulo={escuela}
             principal={<Avatar nombre={escuela} foto={ficha.escuela?.avatar_url} escuela />}
             bajada={queEnsena(ficha)}

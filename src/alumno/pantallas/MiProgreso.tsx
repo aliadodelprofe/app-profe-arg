@@ -43,7 +43,7 @@ export default function MiProgreso({
   error: string | null;
 }) {
   if (error) return <Aviso>{error}</Aviso>;
-  if (!clases || !asistencias) return <Esqueleto filas={4} />;
+  if (!clases || !asistencias) return <Panel><Esqueleto filas={4} /></Panel>;
 
   const estado = new Map(asistencias.map((a) => [a.session_id, a.status]));
 
@@ -123,7 +123,7 @@ export default function MiProgreso({
   const llevaAhorrado = acumulado && acumulado.desde < esteMes && acumulado.total > 0 ? acumulado : null;
 
   if (dadas.length === 0) {
-    return <Vacio>Todavía no tuviste ninguna clase acá.</Vacio>;
+    return <Vacio enPanel>Todavía no tuviste ninguna clase acá.</Vacio>;
   }
 
   return (

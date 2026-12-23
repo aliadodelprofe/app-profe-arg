@@ -203,7 +203,7 @@ export default function Resumen({
       }
     >
       {error && <Aviso>{error}</Aviso>}
-      {!error && cargando && <Esqueleto filas={5} />}
+      {!error && cargando && <Panel><Esqueleto filas={5} /></Panel>}
 
       {!error && !cargando && (
         <>

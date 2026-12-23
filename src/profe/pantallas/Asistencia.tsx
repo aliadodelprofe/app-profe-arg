@@ -21,8 +21,8 @@ import type {
 } from '../datos';
 
 type Cuenta = { saldo: number; pendiente: number };
-import { Marco, Portada, Aviso, Vacio, Cargando, Area, Boton, Lista } from '../../comun/ui';
-import { Avance, FilaAsistencia, Panel, Rotulo } from '../../comun/Tarjetas';
+import { Marco, Portada, Aviso, Vacio, Cargando, Area, Boton } from '../../comun/ui';
+import { Avance, FilaAsistencia, Panel, PanelConAvance, Rotulo } from '../../comun/Tarjetas';
 
 const OPCIONES = (['present', 'absent', 'excused'] as EstadoAsistencia[])
   .map((id) => ({ id, texto: nombreAsistencia[id] }));
@@ -116,39 +116,39 @@ export default function Asistencia({
       }
     >
       {error && <div className="mb-4"><Aviso>{error}</Aviso></div>}
-      {!inscriptos && !error && <Cargando>Buscando…</Cargando>}
+      {!inscriptos && !error && <Panel><Cargando>Buscando…</Cargando></Panel>}
       {inscriptos?.length === 0 && (
-        <Vacio>No hay nadie anotado en este grupo.</Vacio>
+        <Vacio enPanel>No hay nadie anotado en este grupo.</Vacio>
       )}
 
       {inscriptos && inscriptos.length > 0 && (
-        <>
-          <div className="mb-4">
+        // Cuánto va, en la misma tarjeta que la lista: es su encabezado.
+        <PanelConAvance
+          avance={
             <Avance
               va={`${marcados} ${marcados === 1 ? 'marcado' : 'marcados'}`}
               falta={faltan === 1 ? 'falta 1' : `faltan ${faltan}`}
               listo={faltan === 0 ? 'Asistencia completa' : null}
               parte={marcados / inscriptos.length}
             />
-          </div>
-          <Lista enPanel>
-            {inscriptos.map(({ alumno }) => {
-              const cuenta = cuentas[alumno.id];
-              return (
-                <FilaAsistencia
-                  key={alumno.id}
-                  nombre={alumno.full_name}
-                  foto={alumno.avatar_url}
-                  debe={(cuenta?.saldo ?? 0) > 0 ? plata(cuenta.saldo) : null}
-                  aviso={cuenta?.pendiente > 0 ? `avisó ${plata(cuenta.pendiente)}` : null}
-                  opciones={OPCIONES}
-                  elegida={marcas[alumno.id]}
-                  alElegir={(e) => marcar(alumno.id, e)}
-                />
-              );
-            })}
-          </Lista>
-        </>
+          }
+        >
+          {inscriptos.map(({ alumno }) => {
+            const cuenta = cuentas[alumno.id];
+            return (
+              <FilaAsistencia
+                key={alumno.id}
+                nombre={alumno.full_name}
+                foto={alumno.avatar_url}
+                debe={(cuenta?.saldo ?? 0) > 0 ? plata(cuenta.saldo) : null}
+                aviso={cuenta?.pendiente > 0 ? `avisó ${plata(cuenta.pendiente)}` : null}
+                opciones={OPCIONES}
+                elegida={marcas[alumno.id]}
+                alElegir={(e) => marcar(alumno.id, e)}
+              />
+            );
+          })}
+        </PanelConAvance>
       )}
 
       <Recap clase={clase} />

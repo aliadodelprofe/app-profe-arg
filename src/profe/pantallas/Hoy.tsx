@@ -18,14 +18,14 @@
 // ============================================================================
 import {
   traerClasesDelEspacio, traerDeudas, traerPagosPorConfirmar,
-  fecha, plata, hoyISO, sumarDias,
+  plata, hoyISO, sumarDias,
 } from '../datos';
 import type { Espacio, ClaseDelEspacio } from '../datos';
 import {
-  Marco, Aviso, Vacio, Cargando, Celebracion, Destacada, AgendaDeHoy, Lista, Fila,
+  Marco, Aviso, Vacio, Cargando, Celebracion, Destacada, AgendaDeHoy, ChipFecha, Lista, Fila,
   useCarga,
 } from '../../comun/ui';
-import { Rotulo, TarjetaPlata } from '../../comun/Tarjetas';
+import { Panel, Rotulo, TarjetaPlata } from '../../comun/Tarjetas';
 import type { SolapaDeCobros } from './Cobros';
 import PortadaDelEspacio from './PortadaDelEspacio';
 
@@ -75,14 +75,15 @@ export default function Hoy({
         <PortadaDelEspacio titulo="Hoy" espacio={espacio} alCambiarEspacio={alCambiarEspacio} />
       }
     >
-      {error && <div className="mt-4"><Aviso>{error}</Aviso></div>}
-      {cargando && !error && <div className="mt-4"><Cargando>Buscando…</Cargando></div>}
+      {error && <Aviso>{error}</Aviso>}
+      {cargando && !error && <Panel><Cargando>Buscando…</Cargando></Panel>}
 
       {!cargando && !error && (
         <>
           {/* ------------------------------------------------- la clase que viene */}
           {!hayClase && (
             <Vacio
+              enPanel
               pasos={[
                 ['Creá un grupo', 'Con su día y su hora.'],
                 ['Las clases aparecen solas', 'Hasta fin del mes que viene.'],
@@ -94,45 +95,44 @@ export default function Hoy({
           )}
 
           {deHoy.length > 0 && (
-            <div className="mt-2">
-              <AgendaDeHoy
-                clases={deHoy}
-                tarjeta={(c) => ({
-                  iso: c.date,
-                  titulo: c.grupo?.name ?? 'Clase',
-                  hora: c.start_time?.slice(0, 5),
-                  detalle: c.venue,
-                  accion: { texto: 'Tomar asistencia', alTocar: () => alTomarAsistencia(c) },
-                })}
-              />
-            </div>
+            <AgendaDeHoy
+              clases={deHoy}
+              tarjeta={(c) => ({
+                iso: c.date,
+                titulo: c.grupo?.name ?? 'Clase',
+                hora: c.start_time?.slice(0, 5),
+                detalle: c.venue,
+                accion: { texto: 'Tomar asistencia', alTocar: () => alTomarAsistencia(c) },
+              })}
+            />
           )}
 
+          {/* Las que siguen van en la misma tarjeta: son la continuación, y sueltas
+              abajo el título caía justo donde termina el celeste. */}
           {deHoy.length === 0 && proxima && (
-            <div className="mt-2">
-              <Destacada
-                etiqueta="Tu próxima clase"
-                iso={proxima.date}
-                titulo={proxima.grupo?.name ?? 'Clase'}
-                hora={proxima.start_time?.slice(0, 5)}
-                detalle={proxima.venue}
-              />
-            </div>
-          )}
-
-          {deHoy.length === 0 && despues.length > 0 && (
-            <>
-              <Rotulo>Después</Rotulo>
-              <Lista enPanel>
-                {despues.map((c) => (
-                  <Fila
-                    key={c.id}
-                    titulo={c.grupo?.name ?? 'Clase'}
-                    detalle={[fecha(c.date), c.start_time?.slice(0, 5), c.venue].filter(Boolean).join(' · ')}
-                  />
-                ))}
-              </Lista>
-            </>
+            <Destacada
+              etiqueta="Tu próxima clase"
+              iso={proxima.date}
+              titulo={proxima.grupo?.name ?? 'Clase'}
+              hora={proxima.start_time?.slice(0, 5)}
+              detalle={proxima.venue}
+              abajo={despues.length > 0 && (
+                <>
+                  <p className="px-5 pt-4 text-sm font-semibold text-acento">Después</p>
+                  <Lista enHoja>
+                    {despues.map((c) => (
+                      <Fila
+                        key={c.id}
+                        principal={<ChipFecha iso={c.date} />}
+                        titulo={c.grupo?.name ?? 'Clase'}
+                        detalle={c.venue}
+                        valor={c.start_time?.slice(0, 5)}
+                      />
+                    ))}
+                  </Lista>
+                </>
+              )}
+            />
           )}
 
           {/* ------------------------------------------------ lo que espera decisión */}

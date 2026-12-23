@@ -98,11 +98,8 @@ export default function Cobros({
   return (
     <Marco
       conBarra
-      conCarpeta
       portada={
-        <PortadaDelEspacio
-          titulo="Cobros" espacio={espacio} alCambiarEspacio={alCambiarEspacio} conCarpeta
-        />
+        <PortadaDelEspacio titulo="Cobros" espacio={espacio} alCambiarEspacio={alCambiarEspacio} />
       }
     >
       <Segmentos<Cual>

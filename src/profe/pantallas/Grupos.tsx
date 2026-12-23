@@ -6,7 +6,7 @@ import type { Espacio, Formato, Grupo } from '../datos';
 import {
   Marco, Aviso, Vacio, useCarga, Boton, Hoja, Esqueleto,
 } from '../../comun/ui';
-import { Rotulo, TarjetaGrupo } from '../../comun/Tarjetas';
+import { Panel, Rotulo, TarjetaGrupo } from '../../comun/Tarjetas';
 import { cuando } from '../cuando';
 import FormularioGrupo from './FormularioGrupo';
 import PortadaDelEspacio from './PortadaDelEspacio';
@@ -70,9 +70,10 @@ export default function Grupos({
       }
     >
       {error && <Aviso>{error}</Aviso>}
-      {!datos && !error && <Esqueleto />}
+      {!datos && !error && <Panel><Esqueleto /></Panel>}
       {datos?.length === 0 && (
         <Vacio
+          enPanel
           pasos={[
             ['Ponele nombre', '"Bachata principiantes, martes".'],
             ['Elegí el día y la hora', 'Las clases del mes se crean solas.'],

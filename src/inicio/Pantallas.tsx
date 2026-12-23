@@ -24,12 +24,12 @@
 import type { ReactNode } from 'react';
 import {
   Barritas, Boton, BotonSecundario, ChipFecha, CopiarDato, Dato, Destacada,
-  EnEspera, Etiqueta, Fila, Indicador, Interior, Lista, Medidor, Partes, Segmentos,
+  EnEspera, Etiqueta, Fila, Indicador, Interior, Medidor, Partes, Segmentos,
 } from '../comun/ui';
 import { Mosaico } from '../comun/Isotipo';
 import {
   Avance, claseEnlace, FilaAsistencia, IconoComprobante, LaQueToca, MesPlegable, Panel,
-  PanelDeDisciplinas, PanelDeLista, Rotulo,
+  PanelConAvance, PanelDeDisciplinas, PanelDeLista, Rotulo,
   TarjetaGrupo, TarjetaPago, TarjetaPlata,
 } from '../comun/Tarjetas';
 import {
@@ -66,7 +66,7 @@ function Telefono({
 }: {
   escuela: string;
   titulo?: string;
-  solapas?: ReactNode;       // las pestañas de carpeta: el celeste sigue por atrás
+  solapas?: ReactNode;       // las pestañas de carpeta, pegadas al encabezado
   children: ReactNode;
 }) {
   const iniciales = escuela
@@ -80,10 +80,9 @@ function Telefono({
       aria-hidden="true"
       className="relative flex h-[35rem] select-none flex-col overflow-hidden rounded-[2.25rem] border-[6px] border-tinta bg-fondo text-left shadow-flota"
     >
-      {/* El encabezado de la app: celeste, con el mosaico (ver `Portada`). */}
-      <div
-        className={'absolute inset-x-0 top-0 overflow-hidden bg-acento-suave ' + (solapas ? 'h-60' : 'h-[3.75rem]')}
-      >
+      {/* El encabezado de la app: celeste, con el mosaico, y sigue por atrás de lo
+          primero (ver `Portada`). */}
+      <div className="absolute inset-x-0 top-0 h-60 overflow-hidden bg-acento-suave">
         <Mosaico chico className="text-acento/[0.22]" />
       </div>
       <div className="relative flex h-[3.75rem] shrink-0 items-center gap-2.5 px-4">
@@ -92,7 +91,7 @@ function Telefono({
         </span>
         <span className="truncate text-sm font-semibold text-tinta">{escuela}</span>
       </div>
-      <div className={'relative min-h-0 flex-1 overflow-hidden px-4 ' + (solapas ? '' : 'pt-4')}>
+      <div className={'relative min-h-0 flex-1 overflow-hidden px-4 ' + (solapas ? '' : 'pt-2')}>
         {solapas}
         {titulo && (
           <p className="mb-3 text-2xl font-bold tracking-[-0.03em] text-tinta">{titulo}</p>
@@ -153,17 +152,16 @@ export function PantallaAsistencia() {
   const opciones = ['Presente', 'Ausente', 'Justificado'].map((texto) => ({ id: texto, texto }));
   return (
     <Telefono escuela={DEL_PROFE} titulo="Asistencia">
-      <div className="mb-3">
-        <Avance va="2 marcados" listo="Asistencia completa" parte={1} />
-      </div>
-      <Lista enPanel>
+      <PanelConAvance
+        avance={<Avance va="2 marcados" listo="Asistencia completa" parte={1} />}
+      >
         <FilaAsistencia
           nombre="Lucía Moreno" debe={plata(24000)} opciones={opciones} elegida="Presente" alElegir={nada}
         />
         <FilaAsistencia
           nombre="Martín Sosa" debe={null} opciones={opciones} elegida="Ausente" alElegir={nada}
         />
-      </Lista>
+      </PanelConAvance>
       <Rotulo>Lo que vimos</Rotulo>
       <Panel>
         <p className="rounded-xl border border-linea bg-campo px-3.5 py-2.5 leading-snug text-tinta">
@@ -369,25 +367,25 @@ export function PantallaCuenta() {
 export function PantallaTransferir() {
   return (
     <Telefono escuela={DEL_ALUMNO} titulo="Avisar un pago">
-      <div className="rounded-2xl bg-panel p-4">
+      <Panel>
         <p className="mb-1 text-sm text-tenue">
           Transferile a <span className="text-tinta">Nicolás Ferro</span>
         </p>
         <CopiarDato etiqueta="Alias" valor="musica.con.nico" />
-      </div>
-      {[
-        ['Cuánto', plata(14000)],
-        ['Cuándo transferiste', fecha(hoy)],
-        ['Comprobante (opcional)', 'comprobante.pdf'],
-      ].map(([etiqueta, valor]) => (
-        <div key={etiqueta} className="mt-3">
-          <p className="mb-1 text-sm text-tenue">{etiqueta}</p>
-          <p className="rounded-xl border border-linea bg-campo px-3.5 py-2.5 text-tinta">{valor}</p>
+        {[
+          ['Cuánto', plata(14000)],
+          ['Cuándo transferiste', fecha(hoy)],
+          ['Comprobante (opcional)', 'comprobante.pdf'],
+        ].map(([etiqueta, valor]) => (
+          <div key={etiqueta} className="mt-3">
+            <p className="mb-1 text-sm text-tenue">{etiqueta}</p>
+            <p className="rounded-xl border border-linea bg-campo px-3.5 py-2.5 text-tinta">{valor}</p>
+          </div>
+        ))}
+        <div className="mt-4 grid">
+          <Boton type="button">Avisar</Boton>
         </div>
-      ))}
-      <div className="mt-4 grid">
-        <Boton type="button">Avisar</Boton>
-      </div>
+      </Panel>
     </Telefono>
   );
 }

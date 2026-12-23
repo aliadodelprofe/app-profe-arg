@@ -56,13 +56,9 @@ export function Marco({
   conBarra = false,
   conAccion = false,
   sinPie = false,
-  conCarpeta = false,
   portada,
 }: {
   children: ReactNode;
-  // Lo primero son las pestañas: van pegadas al encabezado. Va junto con el
-  // `conCarpeta` de la Portada.
-  conCarpeta?: boolean;
   conBarra?: boolean;
   conAccion?: boolean;
   // Las pantallas que ya muestran la marca arriba no la repiten abajo, y las
@@ -84,15 +80,16 @@ export function Marco({
   return (
     <div className={'min-h-screen bg-fondo ' + abajo}>
       {portada}
-      {/* `relative` para quedar arriba del encabezado, que con una carpeta sigue por
-          atrás del contenido. */}
+      {/* `relative` para quedar arriba del encabezado, que sigue por atrás. */}
       <div
         className={
           'relative mx-auto w-full max-w-2xl px-5 '
-          + (conCarpeta ? 'pt-1' : portada ? 'pt-6' : 'pt-7')
+          + (portada ? 'pt-2' : 'pt-7')
         }
       >
-        {children}
+        {/* Con el alto del celeste como mínimo: en una pantalla con un renglón solo, el
+            pie quedaba montado justo donde termina el color. */}
+        <div className={portada ? 'min-h-40' : undefined}>{children}</div>
         {!sinPie && <PieDeMarca />}
       </div>
     </div>
@@ -125,8 +122,13 @@ export function Marco({
 // de la entrada y el recibidor, que son de Tadán. Acá adentro manda la escuela, y el
 // celeste deja que su nombre y su logo se lean primero.
 //
-// CON UNA CARPETA, SIGUE. El color baja por atrás de las pestañas y de la primera mitad
-// de la hoja, que así queda apoyada encima.
+// SIGUE POR ATRÁS DE LO PRIMERO, en todas las pantallas. El color baja hasta la mitad de
+// la primera tarjeta, que queda apoyada encima. Empezó siendo sólo de las pantallas con
+// pestañas, y al pasar de Cobros a Hoy el encabezado se achicaba de golpe.
+//
+// De ahí sale una regla: LO PRIMERO DE CADA PANTALLA VA EN BLANCO. Una tarjeta celeste
+// acá arriba no se ve, y un texto suelto —un vacío, una carga— queda mitad en un color y
+// mitad en el otro. Un título de sección sí puede ir directo sobre el celeste.
 // ============================================================================
 export function Portada({
   titulo,
@@ -134,10 +136,8 @@ export function Portada({
   derecha,
   principal,
   volver,
-  conCarpeta = false,
 }: {
   titulo: ReactNode;
-  conCarpeta?: boolean;
   bajada?: ReactNode;
   derecha?: ReactNode;
   // Un nivel más adentro —un grupo, una asistencia— la franja es la misma, con
@@ -148,12 +148,7 @@ export function Portada({
 }) {
   return (
     <div className="relative">
-      <div
-        className={
-          'absolute inset-x-0 top-0 overflow-hidden bg-acento-suave '
-          + (conCarpeta ? '-bottom-40' : 'bottom-0')
-        }
-      >
+      <div className="absolute inset-x-0 -bottom-40 top-0 overflow-hidden bg-acento-suave">
         <Mosaico chico className="text-acento/[0.22]" />
       </div>
 
@@ -180,8 +175,8 @@ export function Portada({
         )}
         <div
           className={
-            'relative mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-5 '
-            + (conCarpeta ? 'pb-4 ' : 'pb-6 ') + (volver ? 'pt-2' : 'pt-6')
+            'relative mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-5 pb-4 '
+            + (volver ? 'pt-2' : 'pt-6')
           }
         >
           <div className="flex min-w-0 items-center gap-3">
@@ -376,8 +371,8 @@ export const enPetroleo = {
 // La primera versión era un rectángulo petróleo con las esquinas del tilde y el
 // tilde de fondo, y parecía una tarjeta de crédito: en una app que habla de
 // plata, eso se lee como una billetera. De ahí dos reglas. El color pleno va en
-// la hoja y en el botón, no en la caja. Y la caja es como todas las demás: se
-// distingue por el color y no por la forma.
+// la hoja y en el botón, no en la caja. Y la caja es blanca, como todas las demás: la
+// distinguen el lugar —arriba de todo, sobre el celeste del encabezado— y el tamaño.
 //
 // SI ES HOY, LA HOJA DICE LA HORA. La fecha ya se sabe; lo que se busca es a qué
 // hora, y en un día con tres clases es lo único que las distingue.
@@ -447,7 +442,12 @@ export function Destacada({
   alTocar,
   apagada = false,
   angosta = false,
-}: Tarjeta & { apagada?: boolean; angosta?: boolean }) {
+  abajo,
+}: Tarjeta & {
+  apagada?: boolean;
+  angosta?: boolean;
+  abajo?: ReactNode;         // en la misma tarjeta, después de una línea
+}) {
   const [a, m, d] = iso.split('-').map(Number);
   const dow = new Date(Date.UTC(a, m - 1, d)).getUTCDay();
   const horaEnLaHoja = Boolean(hora) && iso === hoyISO();
@@ -456,7 +456,7 @@ export function Destacada({
     'flex w-full flex-col rounded-2xl p-4 text-left transition-colors duration-300 sm:p-5 '
     // El alto parejo es sólo para la fila: sola, se estiraba hasta llenar la caja.
     + (angosta ? 'h-full ' : '')
-    + (apagada ? 'bg-panel ring-1 ring-linea ring-inset' : 'bg-acento-suave');
+    + (apagada ? 'bg-fondo ring-1 ring-linea ring-inset' : 'bg-panel shadow-apoyo');
 
   // Dos acomodos con las mismas piezas. Ancha, el nombre va al lado de la hoja;
   // angosta, abajo y a todo el ancho, porque al lado no le quedaban ni diez
@@ -541,6 +541,9 @@ export function Destacada({
           )}
         </div>
       )}
+      {abajo && (
+        <div className="-mx-4 -mb-4 mt-4 border-t border-linea sm:-mx-5 sm:-mb-5 sm:mt-5">{abajo}</div>
+      )}
     </div>
   );
 }
@@ -613,7 +616,7 @@ export function AgendaDeHoy<T extends { id: string; start_time: string | null; d
             .map(([lado, texto, trazo]) => (
               <button
                 key={texto} type="button" aria-label={texto} onClick={() => correr(lado)}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-acento-suave text-acento transition hover:bg-acento hover:text-sobre-acento active:scale-95"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-panel text-acento shadow-apoyo transition hover:bg-acento hover:text-sobre-acento active:scale-95"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true" className="h-4 w-4">
                   <path d={trazo} strokeLinecap="round" strokeLinejoin="round" />
@@ -626,7 +629,7 @@ export function AgendaDeHoy<T extends { id: string; start_time: string | null; d
           corta contra el margen parece mal puesta; contra el borde, que sigue. */}
       <ul
         ref={pista}
-        className="-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:scroll-px-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
+        className="-mx-5 -mb-3 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-3 [scrollbar-width:none] sm:mx-0 sm:scroll-px-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
       >
         {agenda.map(({ clase, estado }, i) => (
           <li
@@ -656,9 +659,13 @@ export function Vacio({
   children,
   accion,
   pasos,
+  enPanel = false,
 }: {
   children: ReactNode;
   accion?: ReactNode;
+  // Es lo primero de la pantalla, así que va en blanco (ver `Portada`). Los pasos, que
+  // sueltos llevan su tarjeta, ahí van sin ella.
+  enPanel?: boolean;
   // Qué hacer, en orden. Una pantalla vacía que solo dice que está vacía le
   // deja al usuario el trabajo de averiguar qué sigue; con los pasos, el
   // vacío pasa de ser un problema a ser el primer renglón de una receta.
@@ -667,7 +674,12 @@ export function Vacio({
   // Sin recuadro punteado. El recuadro decía "acá iba una caja que no está",
   // que es describir el hueco en vez de llenarlo. El aire y el dibujo alcanzan.
   return (
-    <div className="anim-aparecer flex flex-col items-center gap-4 px-2 py-12 text-center">
+    <div
+      className={
+        'anim-aparecer flex flex-col items-center gap-4 text-center '
+        + (enPanel ? 'rounded-2xl bg-panel px-5 py-10 shadow-apoyo' : 'px-2 py-12')
+      }
+    >
       {/* El dibujo trae aire alrededor: se compensa para que quede cerca. */}
       <Isotipo className="-my-4 h-28 w-28 text-tenue" />
       <p className="max-w-sm text-pretty leading-relaxed text-tenue">{children}</p>
@@ -675,7 +687,12 @@ export function Vacio({
       {/* Los pasos, iguales a los de la portada: números adentro del tilde y
           unidos por una línea, porque van en orden. */}
       {pasos && pasos.length > 0 && (
-        <ol className="mt-2 w-full max-w-sm rounded-2xl bg-panel px-6 pb-6 pt-7 text-left shadow-apoyo">
+        <ol
+          className={
+            'mt-2 w-full max-w-sm text-left '
+            + (enPanel ? 'pt-3' : 'rounded-2xl bg-panel px-6 pb-6 pt-7 shadow-apoyo')
+          }
+        >
           {pasos.map(([titulo, bajada], i) => (
             <li key={titulo} className="relative flex gap-4 pb-6 last:pb-0">
               {i < pasos.length - 1 && (
@@ -805,7 +822,7 @@ export function Celebracion({
   children?: ReactNode;
 }) {
   return (
-    <div className="anim-entrar rounded-2xl bg-acento-suave px-6 py-8 text-center">
+    <div className="anim-entrar rounded-2xl bg-panel px-6 py-8 text-center shadow-apoyo">
       <p className="text-2xl font-bold leading-tight tracking-[-0.02em] text-acento">{titulo}</p>
       {children && (
         <p className="mx-auto mt-2 max-w-xs text-[0.9375rem] leading-snug text-tenue">{children}</p>
@@ -2286,7 +2303,7 @@ export function Esqueleto({ filas = 3 }: { filas?: number }) {
 // cada una. Acá es un solo papel.
 //
 // Necesitan color atrás, porque blanco sobre el fondo de la app no se ve. Se lo da el
-// encabezado, que con `conCarpeta` sigue para abajo hasta la mitad de la hoja.
+// encabezado, que sigue para abajo por atrás de la hoja (ver `Portada`).
 //
 // LA PESTAÑA SE DESLIZA de una a otra: es lo que dice que son hermanas. Se mide porque
 // cada nombre tiene su ancho, y de nuevo cuando llega un número o carga la letra.
