@@ -9,14 +9,15 @@
 // muestran las dos cosas juntas y no una sola.
 // ============================================================================
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { dejoLaEscuela, hoyISO, plata, fecha } from '../datos';
 import type { FilaDeuda, CargoVencido } from '../datos';
 import {
   Avatar,
-  Aviso, Boton, Vacio, Dato, Lista, Fila, Esqueleto, EnEspera, Hoja, Medidor,
+  Aviso, Boton, Vacio, Dato, Lista, Fila, Esqueleto, EnEspera, Hoja, Interior, Medidor,
 } from '../../comun/ui';
 import MePago from './MePago';
-import { Panel, PanelDeLista, Rotulo } from '../../comun/Tarjetas';
+import { PanelDeLista, Rotulo } from '../../comun/Tarjetas';
 import { vencidas } from '../../comun/palabras';
 
 // EL VENCIMIENTO SE DICE UNA SOLA VEZ.
@@ -41,11 +42,13 @@ export default function QuienDebe({
   deudas: datos,
   cargos,
   error,
+  aviso,
   alAnotar,
 }: {
   deudas: FilaDeuda[] | null;
   cargos: CargoVencido[] | null;
   error: string | null;
+  aviso?: ReactNode;         // lo que Cobros tenga para decir, debajo de la hoja
   alAnotar: () => void;
 }) {
   // Los cargos de cada uno, del más viejo al más nuevo. Vienen ordenados por
@@ -85,16 +88,16 @@ export default function QuienDebe({
 
   return (
     <>
-      {error && <Aviso>{error}</Aviso>}
-      {!datos && !error && <Esqueleto />}
+      <Interior>
+        {error && <Aviso>{error}</Aviso>}
+        {!datos && !error && <Esqueleto />}
 
-      {datos && deudores.length === 0 && (
-        <Vacio>No te debe nadie.{alDia > 0 && ` ${alDia} alumnos al día.`}</Vacio>
-      )}
+        {datos && deudores.length === 0 && (
+          <Vacio>No te debe nadie.{alDia > 0 && ` ${alDia} alumnos al día.`}</Vacio>
+        )}
 
-      {deudores.length > 0 && (
-        <>
-          <Panel>
+        {deudores.length > 0 && (
+          <>
             <Dato
               valor={plata(total)}
               al={deudores.length === 1 ? 'te debe un alumno' : `te deben ${deudores.length} alumnos`}
@@ -111,8 +114,13 @@ export default function QuienDebe({
                 />
               </div>
             )}
-          </Panel>
+          </>
+        )}
+      </Interior>
+      {aviso}
 
+      {deudores.length > 0 && (
+        <>
           {/* ESTO NO ES UNA ACLARACIÓN, ES UNA TAREA.
               
               Era una línea de 14px colgada abajo del número, del mismo tamaño

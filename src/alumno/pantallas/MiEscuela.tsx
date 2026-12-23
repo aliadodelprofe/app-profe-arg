@@ -6,8 +6,8 @@
 // es importante para el profesor, no para el alumno — ponerlo primero sería
 // recibirlo con una factura.
 // ============================================================================
-import { useState } from 'react';
-import type { FormEvent } from 'react';
+import { useEffect, useState } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import {
   misClases, misCargos, miSaldo, misPagos, declararPago,
   subirComprobante, COMPROBANTE_MAX_MB, misArreglos, misMediosDePago, queEnsena,
@@ -18,14 +18,14 @@ import type {
 } from '../datos';
 import type { Pestana } from '../../comun/ui';
 import { fecha, diaLocal, plata, hoyISO, linkMapaDe, mesDeCorte, porMes } from '../formato';
-import { agendaDelDia, diaSemana, diaYMes, duracionEnPalabras, NOMBRE_MES } from '../../comun/fechas';
+import { agendaDelDia, cuantoFalta, diaSemana, diaYMes, duracionEnPalabras, NOMBRE_MES } from '../../comun/fechas';
 import {
-  Marco, Aviso, Vacio, Destacada, AgendaDeHoy, useCarga, Campo, Texto, Boton, BotonSecundario,
+  Marco, Aviso, Vacio, Interior, Partes, useCarga, Campo, Texto, Boton, BotonSecundario,
   Navegacion, IconoClases, IconoCobros, IconoResumen, Hoja, Esqueleto, Avatar, Portada,
   Lista, Fila, Segmentos, ChipFecha, Etiqueta, Dato, CopiarDato, BarraAccion,
   Celebracion, Desplegable, EnEspera, claseAccionTenue,
 } from '../../comun/ui';
-import { claseEnlace, Panel, PanelDeLista, PanelDeMes } from '../../comun/Tarjetas';
+import { claseEnlace, LaQueToca, MesPlegable, Panel, PanelDeLista } from '../../comun/Tarjetas';
 import { vencidas, vencido } from '../../comun/palabras';
 import ComoPago from './ComoPago';
 import ElegirComoPago from './ElegirComoPago';
@@ -74,6 +74,23 @@ export default function MiEscuela({
   const [tab, setTab] = useState<Tab>('clases');
   const escuela = ficha.escuela?.name ?? 'Mis clases';
 
+  // Arriba de todo en Clases y en Pagos: hasta que conteste corre una forma de pago que
+  // no eligió. En Progreso no, que no tiene nada que ver.
+  const porResponder = (enHoja: boolean) => (porElegir.datos ?? []).map((f) => (
+    <div key={f.grupo_id} className={enHoja ? undefined : 'mb-5'}>
+      <ElegirComoPago
+        forma={f}
+        enHoja={enHoja}
+        alElegir={() => {
+          porElegir.recargar();
+          arreglos.recargar();
+          cargos.recargar();
+          saldo.recargar();
+        }}
+      />
+    </div>
+  ));
+
   const pestanas: Pestana<Tab>[] = [
     { id: 'clases', texto: 'Clases', icono: IconoClases },
     // "Pagos" y no "Mi cuenta": en la app del profe "Mi cuenta" es el correo y cerrar
@@ -103,9 +120,11 @@ export default function MiEscuela({
 
       <Marco
         conBarra
+        conCarpeta={tab === 'clases'}
         conAccion={tab === 'cuenta' && faltaAvisar(saldo.datos, pagos.datos) !== null}
         portada={
           <Portada
+            conCarpeta={tab === 'clases'}
             titulo={escuela}
             principal={<Avatar nombre={escuela} foto={ficha.escuela?.avatar_url} escuela />}
             bajada={queEnsena(ficha)}
@@ -121,28 +140,15 @@ export default function MiEscuela({
         }
       >
 
-      {/* Arriba de todo en Clases y en Pagos: hasta que conteste corre una forma de
-          pago que no eligió. En Progreso no, que no tiene nada que ver. */}
-      {tab !== 'progreso' && (porElegir.datos ?? []).map((f) => (
-        <div key={f.grupo_id} className="mb-5">
-          <ElegirComoPago
-            forma={f}
-            alElegir={() => {
-              porElegir.recargar();
-              arreglos.recargar();
-              cargos.recargar();
-              saldo.recargar();
-            }}
-          />
-        </div>
-      ))}
-
       {tab === 'clases' && (
         <MisClases
           clases={clases.datos}
           error={clases.error}
+          antes={porResponder(true)}
         />
       )}
+
+      {tab === 'cuenta' && porResponder(false)}
 
       {tab === 'progreso' && (
         <MiProgreso
@@ -833,26 +839,37 @@ function FilaCargo({
 //
 // Ahora hay tres cosas, en el orden en que se necesitan:
 //
-//   1. La próxima clase, sola y grande. Es la pregunta que trae al alumno a
-//      la app. Si la contesta de un vistazo, no hace falta que lea nada más.
-//   2. Dos solapas, no dos listas apiladas: "Próximas" y "Ya vimos".
-//   3. Filas cortas con el chip de fecha adelante, de a ocho. El detalle
-//      completo —la dirección, el mapa, el resumen de lo que se vio— se abre
+//   1. Dos pestañas, no dos listas apiladas: "Próximas" y "Ya vimos".
+//   2. Lo primero de "Próximas" es la clase que toca, en negrita. Es la pregunta
+//      que trae al alumno a la app: contestada de un vistazo, no hace falta más.
+//   3. Abajo, los meses, que se abren y se cierran. Filas cortas con el chip de
+//      fecha adelante. El detalle completo —la dirección, el mapa, el resumen de lo que se vio— se abre
 //      tocando la fila, en una hoja. Una lista se recorre; un detalle se mira.
 // ----------------------------------------------------------------------------
-const DE_A = 8;
+// Los meses que se muestran de una. Cerrados son un renglón cada uno, así que entran
+// varios; con tres años de clases, treinta y seis no.
+const MESES_DE_A = 6;
 
 function MisClases({
   clases,
   error,
+  antes,
 }: {
   clases: MiClase[] | null;
   error: string | null;
+  antes?: ReactNode;         // lo que hay que contestar primero, si hay algo
 }) {
   type Cual = 'proximas' | 'vimos';
   const [cual, setCual] = useState<Cual>('proximas');
-  const [limite, setLimite] = useState(DE_A);
+  const [limite, setLimite] = useState(MESES_DE_A);
   const [abierta, setAbierta] = useState<MiClase | null>(null);
+
+  // Cuando termina la clase de hoy pasa a mandar la que sigue, sin recargar.
+  const [, refrescar] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => refrescar((n) => n + 1), 30_000);
+    return () => clearInterval(t);
+  }, []);
 
   const hoy = hoyISO();
   // La base las trae de la más nueva a la más vieja. Las que vienen hay que
@@ -866,107 +883,117 @@ function MisClases({
   const proxima = enPie.find((c) => c.date > hoy) ?? null;
   // Con las de hoy terminadas, lo que importa es cuándo vuelve. Al revés que el
   // profe, el alumno no tiene nada pendiente con la clase que ya pasó.
-  const quedaHoy = agendaDelDia(deHoy).some((x) => x.estado !== 'termino');
+  const agenda = agendaDelDia(deHoy);
+  const quedaHoy = agenda.some((x) => x.estado !== 'termino');
   const mostrarHoy = deHoy.length > 0 && (quedaHoy || !proxima);
 
-  // La lista sigue DESDE la destacada: la misma clase aparecía arriba grande y
-  // otra vez en el primer renglón.
-  const arriba = mostrarHoy ? deHoy : proxima ? [proxima] : [];
-  const proximas = queVienen.filter((c) => !arriba.includes(c));
-  const lista = cual === 'proximas' ? proximas : vimos;
+  // La lista sigue DESDE la que toca: la misma clase aparecía arriba y otra vez en
+  // el primer renglón.
+  const arriba = mostrarHoy ? agenda.map((x) => x.clase) : proxima ? [proxima] : [];
+  const lista = cual === 'proximas' ? queVienen.filter((c) => !arriba.includes(c)) : vimos;
+  const tramos = porMes(lista, (c) => c.date);
 
-  // De qué es, además del nombre del grupo: en una escuela que da bachata y
-  // salsa, "Regulares martes" no dice a cuál vas.
-  const tarjeta = (c: MiClase) => ({
-    iso: c.date,
-    titulo: c.grupo?.name ?? 'Clase',
-    hora: c.start_time?.slice(0, 5),
-    detalle: [c.grupo?.disciplina?.name, lugarDe(c)].filter(Boolean).join(' · '),
-    alTocar: () => setAbierta(c),
-  });
-
-  // Lo que efectivamente se dibuja, ya cortado por mes.
-  const tramos = porMes(lista.slice(0, limite), (c) => c.date);
+  const tituloDeArriba = !mostrarHoy ? 'Tu próxima clase'
+    : arriba.length === 1 ? 'Tu clase de hoy'
+    : `Hoy tenés ${arriba.length} clases`;
+  const cuandoEsArriba = !mostrarHoy ? proxima && cuantoFalta(proxima.date, hoy)
+    : arriba.length > 1 ? null
+    : agenda[0].estado === 'ahora' ? 'ahora'
+    : agenda[0].estado === 'termino' ? 'ya terminó'
+    : null;
 
   function elegir(c: Cual) {
     setCual(c);
-    setLimite(DE_A);
+    setLimite(MESES_DE_A);
   }
 
-  if (error) return <Aviso>{error}</Aviso>;
-  if (!clases) return <Esqueleto />;
-  if (clases.length === 0) return <Vacio>No hay clases cargadas todavía.</Vacio>;
+  const fila = (c: MiClase, fuerte = false) => {
+    const cancelada = c.status === 'cancelled';
+    const paso = cual === 'vimos';
+    return (
+      <Fila
+        key={c.id}
+        principal={<ChipFecha iso={c.date} apagado={cancelada || paso} />}
+        titulo={
+          <span className={cancelada ? 'line-through opacity-60' : fuerte ? 'font-bold' : undefined}>
+            {paso ? (c.title ?? c.grupo?.name ?? 'Clase') : (c.grupo?.name ?? 'Clase')}
+          </span>
+        }
+        detalle={
+          cancelada
+            ? 'cancelada'
+            : paso
+              ? (c.recap ?? 'tu profe todavía no anotó nada')
+              // En la que toca, además de qué es: en una escuela que da bachata y salsa,
+              // "Regulares martes" no dice a cuál vas.
+              : fuerte
+                ? [c.grupo?.disciplina?.name, lugarDe(c)].filter(Boolean).join(' · ')
+                : lugarDe(c)
+        }
+        // En las que pasaron la hora ya no dice nada, y el resumen necesita el ancho.
+        valor={!paso && c.start_time
+          ? <span className={fuerte ? 'font-bold' : undefined}>{c.start_time.slice(0, 5)}</span>
+          : undefined}
+        alTocar={() => setAbierta(c)}
+      />
+    );
+  };
 
   return (
     <>
-      {(mostrarHoy || proxima) && (
-        <div className="mb-6">
-          {mostrarHoy
-            ? <AgendaDeHoy clases={deHoy} tarjeta={tarjeta} />
-            : proxima && <Destacada {...tarjeta(proxima)} etiqueta="Tu próxima clase" />}
-        </div>
-      )}
-
       <Segmentos<Cual>
         valor={cual}
         alElegir={elegir}
         opciones={[
-          { id: 'proximas', texto: 'Próximas', cuantos: proximas.length },
+          { id: 'proximas', texto: 'Próximas', cuantos: queVienen.length },
           { id: 'vimos', texto: 'Ya vimos', cuantos: vimos.length },
         ]}
       />
 
-      {lista.length === 0 && (
-        cual === 'proximas' && arriba.length > 0 ? (
-          <p className="py-4 text-center text-tenue">
-            Por ahora no hay más clases cargadas después de {arriba.length === 1 ? 'esa' : 'esas'}.
-          </p>
-        ) : (
+      {/* `key` para que al cambiar de pestaña los meses vuelvan a como vienen: el primero
+          abierto y el resto cerrado. */}
+      <Interior key={cual}>
+        {antes}
+        {error && <Aviso>{error}</Aviso>}
+        {!clases && !error && <Esqueleto />}
+        {clases && arriba.length + lista.length === 0 && (
           <Vacio>
-            {cual === 'proximas'
-              ? 'No hay clases cargadas para adelante.'
-              : 'Todavía no pasó ninguna clase.'}
+            {clases.length === 0
+              ? 'No hay clases cargadas todavía.'
+              : cual === 'proximas'
+                ? 'No hay clases cargadas para adelante.'
+                : 'Todavía no pasó ninguna clase.'}
           </Vacio>
-        )
-      )}
+        )}
+        {clases && cual === 'vimos' && lista.length === 0 && arriba.length > 0 && (
+          <Vacio>Todavía no pasó ninguna clase.</Vacio>
+        )}
 
-      {tramos.map((t, i) => (
-        <PanelDeMes key={t.mes} mes={mesDeCorte(t.mes, hoy)} cuantas={t.items.length} primero={i === 0}>
-          {t.items.map((c) => {
-            const cancelada = c.status === 'cancelled';
-            return (
-              <Fila
-                key={c.id}
-                principal={<ChipFecha iso={c.date} apagado={cancelada || cual === 'vimos'} />}
-                titulo={
-                  <span className={cancelada ? 'line-through opacity-60' : undefined}>
-                    {cual === 'vimos' ? (c.title ?? c.grupo?.name ?? 'Clase') : (c.grupo?.name ?? 'Clase')}
-                  </span>
-                }
-                detalle={
-                  cancelada
-                    ? 'cancelada'
-                    : cual === 'vimos'
-                      ? (c.recap ?? 'tu profe todavía no anotó nada')
-                      : lugarDe(c)
-                }
-                // En las que pasaron la hora ya no dice nada, y el resumen
-                // necesita el ancho.
-                valor={cual === 'proximas' && c.start_time ? c.start_time.slice(0, 5) : undefined}
-                alTocar={() => setAbierta(c)}
-              />
-            );
-          })}
-        </PanelDeMes>
-      ))}
-
-      {lista.length > limite && (
-        <div className="mt-3 flex justify-center">
-          <BotonSecundario type="button" onClick={() => setLimite((n) => n + DE_A)}>
-            Ver {Math.min(DE_A, lista.length - limite)} más
-          </BotonSecundario>
-        </div>
-      )}
+        {(tramos.length > 0 || (cual === 'proximas' && arriba.length > 0)) && (
+          <Partes>
+            {cual === 'proximas' && arriba.length > 0 && (
+              <LaQueToca titulo={tituloDeArriba} cuando={cuandoEsArriba}>
+                {arriba.map((c) => fila(c, true))}
+              </LaQueToca>
+            )}
+            {tramos.slice(0, limite).map((t, i) => (
+              <MesPlegable
+                key={t.mes} mes={mesDeCorte(t.mes, hoy)} cuantas={t.items.length}
+                abiertoAlPrincipio={i === 0}
+              >
+                {t.items.map((c) => fila(c))}
+              </MesPlegable>
+            ))}
+            {tramos.length > limite && (
+              <div className="flex justify-center p-4">
+                <BotonSecundario type="button" onClick={() => setLimite((n) => n + MESES_DE_A)}>
+                  Ver más meses
+                </BotonSecundario>
+              </div>
+            )}
+          </Partes>
+        )}
+      </Interior>
 
       {abierta && (
         <Hoja titulo={diaLargo(abierta.date)} alCerrar={() => setAbierta(null)}>

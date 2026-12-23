@@ -10,6 +10,7 @@
 // No saben nada de la base: reciben texto y números. Por eso las usa también la
 // portada de entrada, y lo que se muestra ahí es exactamente lo de adentro.
 // ============================================================================
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Avatar, Hojita, Lista, Medidor, Selector } from './ui';
 
@@ -56,9 +57,24 @@ export function Rotulo({
 // ----------------------------------------------------------------------------
 type Eleccion = { valor: string; alElegir: (v: string) => void; children: ReactNode };
 
-export function ElegirPeriodo({ valor, alElegir, children, anio }: Eleccion & { anio?: Eleccion }) {
+export function ElegirPeriodo({
+  valor,
+  alElegir,
+  children,
+  anio,
+  enHoja = false,
+}: Eleccion & {
+  anio?: Eleccion;
+  // Adentro de la hoja de una carpeta. Ahí lo de "afuera de todo" ya no corre: la hoja
+  // ES la pantalla de esa pestaña. Y no queda pegado, porque la hoja es corta.
+  enHoja?: boolean;
+}) {
   return (
-    <div className="sticky top-0 z-20 -mx-5 mb-2 bg-fondo/90 px-5 py-2 backdrop-blur-md sm:top-14">
+    <div
+      className={enHoja
+        ? 'mb-5'
+        : 'sticky top-0 z-20 -mx-5 mb-2 bg-fondo/90 px-5 py-2 backdrop-blur-md sm:top-14'}
+    >
       <div className="flex items-center gap-2">
         <span className="mr-1 shrink-0 text-sm font-semibold text-tinta">Período</span>
         {anio && (
@@ -160,25 +176,81 @@ export function PanelDeLista({ titulo, children }: { titulo: string; children: R
   );
 }
 
-// Las clases de un mes. Doce renglones corridos son una pared; con el mes arriba
-// de cada tramo, la lista se recorre saltando.
-export function PanelDeMes({
+// ----------------------------------------------------------------------------
+// LAS CLASES DE UN MES, QUE SE ABREN Y SE CIERRAN
+//
+// Doce renglones corridos son una pared. El primer mes viene abierto, que es el que se
+// vino a mirar, y los demás son un renglón cada uno que dice cuántas hay adentro. Así la
+// lista mide lo mismo en marzo que en diciembre.
+//
+// Va adentro de `Partes`, que pone la línea entre un mes y el otro.
+// ----------------------------------------------------------------------------
+export function MesPlegable({
   mes,
   cuantas,
-  primero = false,
+  abiertoAlPrincipio = false,
   children,
 }: {
   mes: string;               // ya escrito: "octubre", "enero 2027"
   cuantas: number;
-  primero?: boolean;
+  abiertoAlPrincipio?: boolean;
   children: ReactNode;
+}) {
+  const [abierto, setAbierto] = useState(abiertoAlPrincipio);
+  return (
+    <section>
+      <button
+        type="button"
+        aria-expanded={abierto}
+        onClick={() => setAbierto((x) => !x)}
+        className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-acento-suave/40 active:bg-acento-suave"
+      >
+        <span className="text-lg font-bold leading-tight tracking-[-0.02em] text-tinta">
+          <span className="inline-block first-letter:uppercase">{mes}</span>
+        </span>
+        <span className="flex shrink-0 items-center gap-2.5">
+          <span className="plata text-sm font-medium text-tenue">
+            {cuantas} {cuantas === 1 ? 'clase' : 'clases'}
+          </span>
+          <svg
+            viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"
+            className={'h-5 w-5 text-acento transition-transform duration-200 ' + (abierto ? 'rotate-180' : '')}
+          >
+            <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
+      </button>
+      {abierto && <div className="anim-aparecer -mt-1 pb-1"><Lista enHoja>{children}</Lista></div>}
+    </section>
+  );
+}
+
+// ----------------------------------------------------------------------------
+// LA CLASE QUE TOCA, arriba de los meses
+//
+// Es un renglón como los otros, con su título en petróleo y cuánto falta. Fue una
+// tarjeta celeste, y adentro de la hoja —que está sobre celeste— eran tres cajas una
+// adentro de la otra. La distinguen el lugar, el título y la negrita.
+// ----------------------------------------------------------------------------
+export function LaQueToca({
+  titulo,
+  cuando,
+  children,
+  accion,
+}: {
+  titulo: string;
+  cuando?: string | null;
+  children: ReactNode;       // sus renglones
+  accion?: ReactNode;
 }) {
   return (
     <section>
-      <Rotulo primero={primero} acotacion={`${cuantas} ${cuantas === 1 ? 'clase' : 'clases'}`}>
-        <span className="inline-block first-letter:uppercase">{mes}</span>
-      </Rotulo>
-      <Lista enPanel>{children}</Lista>
+      <div className="flex items-baseline justify-between gap-3 px-5">
+        <h2 className="text-lg font-bold leading-tight tracking-[-0.02em] text-acento">{titulo}</h2>
+        {cuando && <span className="plata shrink-0 text-sm font-medium text-tenue">{cuando}</span>}
+      </div>
+      <Lista enHoja>{children}</Lista>
+      {accion && <div className="grid px-5 pb-5 pt-1">{accion}</div>}
     </section>
   );
 }

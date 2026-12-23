@@ -29,7 +29,7 @@ import {
   traerCobros, traerDeudas, traerPagosPorConfirmar, traerMediosDePago, traerCargosVencidos,
 } from '../datos';
 import type { Espacio } from '../datos';
-import { Marco, Aviso, Segmentos, Esqueleto, useCarga } from '../../comun/ui';
+import { Marco, Segmentos, useCarga } from '../../comun/ui';
 import PortadaDelEspacio from './PortadaDelEspacio';
 import ParaConfirmar from './Pagos';
 import QuienDebe from './Deudas';
@@ -72,33 +72,39 @@ export default function Cobros({
   // plata. Así que acá va el aviso, no el formulario.
   const sinMedio = medios.datos !== null && medios.datos.length === 0;
 
+  // Va debajo de la hoja y no arriba de todo: las pestañas tienen que quedar pegadas al
+  // encabezado, que es de donde salen.
+  const aviso = sinMedio ? (
+    <button
+      onClick={alVerEscuela}
+      type="button"
+      className="mt-4 flex w-full items-center gap-4 rounded-2xl bg-acento-suave px-5 py-4 text-left transition active:scale-[0.99]"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block font-bold leading-snug text-tinta">
+          Tus alumnos no saben adónde transferirte
+        </span>
+        <span className="mt-0.5 block text-sm text-acento">Cargá tu alias o CBU en Mi escuela</span>
+      </span>
+      <svg
+        viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+        aria-hidden="true" className="h-5 w-5 shrink-0 text-acento"
+      >
+        <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
+  ) : null;
+
   return (
     <Marco
       conBarra
+      conCarpeta
       portada={
-        <PortadaDelEspacio titulo="Cobros" espacio={espacio} alCambiarEspacio={alCambiarEspacio} />
+        <PortadaDelEspacio
+          titulo="Cobros" espacio={espacio} alCambiarEspacio={alCambiarEspacio} conCarpeta
+        />
       }
     >
-      {sinMedio && (
-        <button
-          onClick={alVerEscuela}
-          className="mb-5 flex w-full items-center gap-4 rounded-2xl bg-acento-suave px-5 py-4 text-left transition active:scale-[0.99]"
-        >
-          <span className="min-w-0 flex-1">
-            <span className="block font-bold leading-snug text-tinta">
-              Tus alumnos no saben adónde transferirte
-            </span>
-            <span className="mt-0.5 block text-sm text-acento">Cargá tu alias o CBU en Mi escuela</span>
-          </span>
-          <svg
-            viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
-            aria-hidden="true" className="h-5 w-5 shrink-0 text-acento"
-          >
-            <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-      )}
-
       <Segmentos<Cual>
         valor={cual}
         alElegir={setElegida}
@@ -116,6 +122,7 @@ export default function Cobros({
         <ParaConfirmar
           pagos={pagos.datos}
           error={pagos.error}
+          aviso={aviso}
           alResolver={() => {
             deudas.recargar();
             cobros.recargar();
@@ -128,6 +135,7 @@ export default function Cobros({
           deudas={deudas.datos}
           cargos={cargos.datos}
           error={deudas.error ?? cargos.error}
+          aviso={aviso}
           alAnotar={() => {
             // Se queda en esta solapa: si era el último que debía, la pantalla saltaba
             // a otra y se llevaba el "Anotado" antes de que lo leyera.
@@ -140,21 +148,17 @@ export default function Cobros({
       )}
 
       {cual === 'cobrado' && (
-        <>
-          {cobros.error && <Aviso>{cobros.error}</Aviso>}
-          {!cobros.datos && !cobros.error && <Esqueleto />}
-          {cobros.datos && (
-            <Cobrado
-              cobros={cobros.datos}
-              alBorrar={() => {
-                setElegida('cobrado');
-                deudas.recargar();
-                cargos.recargar();
-                cobros.recargar();
-              }}
-            />
-          )}
-        </>
+        <Cobrado
+          cobros={cobros.datos}
+          error={cobros.error}
+          aviso={aviso}
+          alBorrar={() => {
+            setElegida('cobrado');
+            deudas.recargar();
+            cargos.recargar();
+            cobros.recargar();
+          }}
+        />
       )}
 
     </Marco>

@@ -25,13 +25,14 @@ export function temaGuardado(): Tema {
 }
 
 // ----------------------------------------------------------------------------
-// LA BARRA DEL NAVEGADOR, en el celular. Sigue al encabezado de la app.
+// LA BARRA DEL NAVEGADOR, en el celular. Sigue al encabezado de la app: es su celeste
+// (`acento-suave`), que acá va escrito porque esto corre antes de que haya estilos.
 //
 // Era siempre la clara, y en oscuro quedaba una franja casi blanca arriba de una
 // pantalla negra. Las pantallas que abren en petróleo la fijan mientras duran, y
 // manda eso aunque adentro se cambie de modo.
 // ----------------------------------------------------------------------------
-const BARRA = { claro: '#fffcf7', oscuro: '#1c2226' };
+const BARRA = { claro: '#ddebf0', oscuro: '#10303b' };
 let aplicado: Tema | null = null;
 let fija: string | null = null;
 

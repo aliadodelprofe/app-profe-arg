@@ -24,15 +24,16 @@
 import type { ReactNode } from 'react';
 import {
   Barritas, Boton, BotonSecundario, ChipFecha, CopiarDato, Dato, Destacada,
-  EnEspera, Etiqueta, Fila, Indicador, Lista, Medidor, Segmentos,
+  EnEspera, Etiqueta, Fila, Indicador, Interior, Lista, Medidor, Partes, Segmentos,
 } from '../comun/ui';
+import { Mosaico } from '../comun/Isotipo';
 import {
-  Avance, claseEnlace, FilaAsistencia, IconoComprobante, Panel, PanelDeDisciplinas,
-  PanelDeLista, PanelDeMes, Rotulo,
+  Avance, claseEnlace, FilaAsistencia, IconoComprobante, LaQueToca, MesPlegable, Panel,
+  PanelDeDisciplinas, PanelDeLista, Rotulo,
   TarjetaGrupo, TarjetaPago, TarjetaPlata,
 } from '../comun/Tarjetas';
 import {
-  diaYMes, fecha, hoyISO, mesCorto, mesDe, mesDeCorte, mesEnPalabras, NOMBRE_MES, plata, porMes, sumarDias,
+  cuantoFalta, diaYMes, fecha, hoyISO, mesCorto, mesDe, mesDeCorte, mesEnPalabras, NOMBRE_MES, plata, porMes, sumarDias,
 } from '../comun/fechas';
 
 const DEL_PROFE = 'Yoga con Vale';
@@ -60,10 +61,12 @@ function seisMeses(valores: number[]) {
 function Telefono({
   escuela,
   titulo,
+  solapas,
   children,
 }: {
   escuela: string;
   titulo?: string;
+  solapas?: ReactNode;       // las pestañas de carpeta: el celeste sigue por atrás
   children: ReactNode;
 }) {
   const iniciales = escuela
@@ -75,15 +78,22 @@ function Telefono({
     <div
       inert
       aria-hidden="true"
-      className="flex h-[35rem] select-none flex-col overflow-hidden rounded-[2.25rem] border-[6px] border-tinta bg-fondo text-left shadow-flota"
+      className="relative flex h-[35rem] select-none flex-col overflow-hidden rounded-[2.25rem] border-[6px] border-tinta bg-fondo text-left shadow-flota"
     >
-      <div className="flex shrink-0 items-center gap-2.5 border-b border-linea bg-panel px-4 pb-3 pt-4">
+      {/* El encabezado de la app: celeste, con el mosaico (ver `Portada`). */}
+      <div
+        className={'absolute inset-x-0 top-0 overflow-hidden bg-acento-suave ' + (solapas ? 'h-60' : 'h-[3.75rem]')}
+      >
+        <Mosaico chico className="text-acento/[0.22]" />
+      </div>
+      <div className="relative flex h-[3.75rem] shrink-0 items-center gap-2.5 px-4">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[26%] bg-tinta text-[0.6875rem] font-bold text-panel">
           {iniciales}
         </span>
         <span className="truncate text-sm font-semibold text-tinta">{escuela}</span>
       </div>
-      <div className="min-h-0 flex-1 overflow-hidden px-4 pt-4">
+      <div className={'relative min-h-0 flex-1 overflow-hidden px-4 ' + (solapas ? '' : 'pt-4')}>
+        {solapas}
         {titulo && (
           <p className="mb-3 text-2xl font-bold tracking-[-0.03em] text-tinta">{titulo}</p>
         )}
@@ -248,6 +258,7 @@ export function PantallaResumen() {
 function Solapas({ cual }: { cual: 'proximas' | 'vimos' }) {
   return (
     <Segmentos
+      chico
       valor={cual}
       alElegir={nada}
       opciones={[
@@ -259,52 +270,67 @@ function Solapas({ cual }: { cual: 'proximas' | 'vimos' }) {
 }
 
 export function PantallaProxima() {
+  const fila = (f: string, fuerte = false) => (
+    <Fila
+      key={f}
+      principal={<ChipFecha iso={f} />}
+      titulo={<span className={fuerte ? 'font-bold' : undefined}>Guitarra inicial</span>}
+      detalle={fuerte ? 'Guitarra · Estudio Sur' : 'Estudio Sur'}
+      valor={<span className={fuerte ? 'font-bold' : undefined}>18:30</span>}
+      alTocar={nada}
+    />
+  );
   return (
-    <Telefono escuela={DEL_ALUMNO}>
-      <div className="mb-5">
-        <Destacada
-          etiqueta="Tu próxima clase" iso={dia(2)}
-          titulo="Guitarra inicial" hora="18:30" detalle="Guitarra · Estudio Sur"
-          alTocar={nada}
-        />
-      </div>
-      <Solapas cual="proximas" />
-      {porMes([9, 16, 23].map(dia), (f) => f).map((t, i) => (
-        <PanelDeMes key={t.mes} mes={mesDeCorte(t.mes, hoy)} cuantas={t.items.length} primero={i === 0}>
-          {t.items.map((f) => (
-            <Fila
-              key={f}
-              principal={<ChipFecha iso={f} />}
-              titulo="Guitarra inicial" detalle="Estudio Sur" valor="18:30" alTocar={nada}
-            />
+    <Telefono escuela={DEL_ALUMNO} solapas={<Solapas cual="proximas" />}>
+      <Interior>
+        <Partes>
+          <LaQueToca titulo="Tu próxima clase" cuando={cuantoFalta(dia(2), hoy)}>
+            {fila(dia(2), true)}
+          </LaQueToca>
+          {porMes([9, 16, 23, 30].map(dia), (f) => f).map((t, i) => (
+            <MesPlegable
+              key={t.mes} mes={mesDeCorte(t.mes, hoy)} cuantas={t.items.length}
+              abiertoAlPrincipio={i === 0}
+            >
+              {t.items.map((f) => fila(f))}
+            </MesPlegable>
           ))}
-        </PanelDeMes>
-      ))}
+        </Partes>
+      </Interior>
     </Telefono>
   );
 }
 
 export function PantallaVimos() {
-  const recaps: [number, string, string][] = [
-    [-5, 'Cambios de acorde', 'De Sol a Do sin mirar la mano. Practicar lento, con metrónomo.'],
-    [-12, 'Rasguido', 'Patrón de abajo y arriba en cuatro tiempos.'],
-    [-19, 'Primeros acordes', 'Mi menor, La menor y Do. La posición de los dedos.'],
-    [-26, 'Afinar la guitarra', 'De oído y con la app.'],
+  const recaps: [string, string][] = [
+    ['Cambios de acorde', 'De Sol a Do sin mirar la mano. Practicar lento, con metrónomo.'],
+    ['Rasguido', 'Patrón de abajo y arriba en cuatro tiempos.'],
+    ['Primeros acordes', 'Mi menor, La menor y Do. La posición de los dedos.'],
+    ['Afinar la guitarra', 'De oído y con la app.'],
   ];
+  // Las 34 que dice la pestaña, una por semana: los meses cerrados cuentan las suyas. El
+  // único abierto es el primero, que nunca tiene más de cuatro.
+  const vistas = Array.from({ length: 34 }, (_, i) => ({ dia: dia(-5 - 7 * i), recap: recaps[i] }));
   return (
-    <Telefono escuela={DEL_ALUMNO}>
-      <Solapas cual="vimos" />
-      {porMes(recaps, ([n]) => dia(n)).map((t, i) => (
-        <PanelDeMes key={t.mes} mes={mesDeCorte(t.mes, hoy)} cuantas={t.items.length} primero={i === 0}>
-          {t.items.map(([n, titulo, recap]) => (
-            <Fila
-              key={n}
-              principal={<ChipFecha iso={dia(n)} apagado />}
-              titulo={titulo} detalle={recap} alTocar={nada}
-            />
+    <Telefono escuela={DEL_ALUMNO} solapas={<Solapas cual="vimos" />}>
+      <Interior>
+        <Partes>
+          {porMes(vistas, (v) => v.dia).slice(0, 6).map((t, i) => (
+            <MesPlegable
+              key={t.mes} mes={mesDeCorte(t.mes, hoy)} cuantas={t.items.length}
+              abiertoAlPrincipio={i === 0}
+            >
+              {t.items.map((v) => (
+                <Fila
+                  key={v.dia}
+                  principal={<ChipFecha iso={v.dia} apagado />}
+                  titulo={v.recap?.[0]} detalle={v.recap?.[1]} alTocar={nada}
+                />
+              ))}
+            </MesPlegable>
           ))}
-        </PanelDeMes>
-      ))}
+        </Partes>
+      </Interior>
     </Telefono>
   );
 }

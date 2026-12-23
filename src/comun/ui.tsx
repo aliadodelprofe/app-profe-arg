@@ -56,9 +56,13 @@ export function Marco({
   conBarra = false,
   conAccion = false,
   sinPie = false,
+  conCarpeta = false,
   portada,
 }: {
   children: ReactNode;
+  // Lo primero son las pestañas: van pegadas al encabezado. Va junto con el
+  // `conCarpeta` de la Portada.
+  conCarpeta?: boolean;
   conBarra?: boolean;
   conAccion?: boolean;
   // Las pantallas que ya muestran la marca arriba no la repiten abajo, y las
@@ -80,7 +84,14 @@ export function Marco({
   return (
     <div className={'min-h-screen bg-fondo ' + abajo}>
       {portada}
-      <div className={'mx-auto w-full max-w-2xl px-5 ' + (portada ? 'pt-6' : 'pt-7')}>
+      {/* `relative` para quedar arriba del encabezado, que con una carpeta sigue por
+          atrás del contenido. */}
+      <div
+        className={
+          'relative mx-auto w-full max-w-2xl px-5 '
+          + (conCarpeta ? 'pt-1' : portada ? 'pt-6' : 'pt-7')
+        }
+      >
         {children}
         {!sinPie && <PieDeMarca />}
       </div>
@@ -106,9 +117,16 @@ export function Marco({
 // más adentro va la misma, con `volver` arriba del título.
 //
 // EL MOSAICO ES EL DE LA ENTRADA DADO VUELTA: allá letras claras sobre petróleo,
-// acá letras petróleo sobre el blanco de la franja. Antes había unas manchas de
-// color difuminadas, que no eran de ninguna marca. Va suave a propósito: arriba
-// manda el nombre de la escuela, y esto es el papel sobre el que está escrito.
+// acá letras petróleo sobre celeste. Antes había unas manchas de color difuminadas,
+// que no eran de ninguna marca.
+//
+// ES CELESTE Y NO BLANCA (23/12/2026). En blanco el mosaico casi no se veía, y las
+// pestañas de carpeta necesitan un color atrás para despegarse. Petróleo no: ese es el
+// de la entrada y el recibidor, que son de Tadán. Acá adentro manda la escuela, y el
+// celeste deja que su nombre y su logo se lean primero.
+//
+// CON UNA CARPETA, SIGUE. El color baja por atrás de las pestañas y de la primera mitad
+// de la hoja, que así queda apoyada encima.
 // ============================================================================
 export function Portada({
   titulo,
@@ -116,8 +134,10 @@ export function Portada({
   derecha,
   principal,
   volver,
+  conCarpeta = false,
 }: {
   titulo: ReactNode;
+  conCarpeta?: boolean;
   bajada?: ReactNode;
   derecha?: ReactNode;
   // Un nivel más adentro —un grupo, una asistencia— la franja es la misma, con
@@ -128,8 +148,13 @@ export function Portada({
 }) {
   return (
     <div className="relative">
-      <div className="absolute inset-0 overflow-hidden border-b border-linea bg-panel">
-        <Mosaico chico className="text-acento/[0.16]" />
+      <div
+        className={
+          'absolute inset-x-0 top-0 overflow-hidden bg-acento-suave '
+          + (conCarpeta ? '-bottom-40' : 'bottom-0')
+        }
+      >
+        <Mosaico chico className="text-acento/[0.22]" />
       </div>
 
       <div className="relative">
@@ -138,7 +163,7 @@ export function Portada({
             <button
               type="button"
               onClick={volver.alTocar}
-              className="group -ml-2 inline-flex min-h-9 min-w-0 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-acento transition hover:bg-acento-suave"
+              className="group -ml-2 inline-flex min-h-9 min-w-0 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-acento transition hover:bg-panel/60"
             >
               <svg
                 viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"
@@ -155,8 +180,8 @@ export function Portada({
         )}
         <div
           className={
-            'relative mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-5 pb-6 '
-            + (volver ? 'pt-2' : 'pt-6')
+            'relative mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-5 '
+            + (conCarpeta ? 'pb-4 ' : 'pb-6 ') + (volver ? 'pt-2' : 'pt-6')
           }
         >
           <div className="flex min-w-0 items-center gap-3">
@@ -1945,8 +1970,11 @@ export function Avatar({
 export function Lista({
   children,
   enPanel = false,
+  enHoja = false,
 }: {
   children: ReactNode;
+  // Adentro de la hoja de una carpeta, que ya es blanca: sin caja propia.
+  enHoja?: boolean;
   // Adentro de un bloque blanco, en vez de suelta sobre el fondo. El aire de los
   // costados lo pone la fila y cambia según dónde esté: por eso va como variable.
   enPanel?: boolean;
@@ -1957,6 +1985,7 @@ export function Lista({
         'anim-escalera divide-y divide-linea '
         + (enPanel
           ? 'overflow-hidden rounded-2xl bg-panel shadow-apoyo [--aire-fila:1.25rem]'
+          : enHoja ? '[--aire-fila:1.25rem]'
           : '-mx-5 sm:-mx-2')
       }
     >
@@ -2251,35 +2280,32 @@ export function Esqueleto({ filas = 3 }: { filas?: number }) {
 // lugar. No es lo mismo que la navegación de abajo: aquella te lleva a otra
 // parte de la app, esta cambia qué estás mirando sin moverte.
 //
-// SON TÍTULOS SUBRAYADOS, Y NO UNA CAJA (23/12/2026). Eran pastillas adentro de una
-// bandeja beige: una caja más arriba de otras cajas, del mismo ancho y con la misma
-// forma que las tarjetas de abajo, así que parecían un control de un formulario. Sin
-// caja se leen como lo que son, el título de lo que viene.
+// SON LAS PESTAÑAS DE UNA CARPETA (23/12/2026). La elegida es blanca y sale de la
+// hoja de abajo, que es `Interior`: van siempre juntas. Se probaron antes pastillas en
+// una bandeja y títulos subrayados, y ninguna de las dos decía qué contenido era de
+// cada una. Acá es un solo papel.
 //
-// Arrancan contra la izquierda, en la misma línea que todo lo demás, y no se reparten
-// el ancho: estiradas, "Próximas" y "Ya vimos" quedaban flotando cada una en su mitad.
+// Necesitan color atrás, porque blanco sobre el fondo de la app no se ve. Se lo da el
+// encabezado, que con `conCarpeta` sigue para abajo hasta la mitad de la hoja.
 //
-// PESAN COMO UN TÍTULO. La primera versión tenía la letra de un texto común y la activa
-// en negro, y pasaban de largo. La elegida va en petróleo, con su número lleno: es lo
-// único de ese color en ese renglón, y se encuentra sin buscarla.
-//
-// LA RAYA SE DESLIZA de una a otra. Es lo que dice que las tres son hermanas y que
-// cambió lo de abajo, no la pantalla. Se mide porque cada nombre tiene su ancho, y se
-// vuelve a medir cuando llega un número o termina de cargar la letra.
+// LA PESTAÑA SE DESLIZA de una a otra: es lo que dice que son hermanas. Se mide porque
+// cada nombre tiene su ancho, y de nuevo cuando llega un número o carga la letra.
 // ----------------------------------------------------------------------------
 export function Segmentos<T extends string>({
   valor,
   opciones,
   alElegir,
+  chico = false,
 }: {
   valor: T;
+  chico?: boolean;           // en los teléfonos de la portada, más angostos que uno real
   // `espera`: lo que cuenta está esperando que alguien haga algo. El número va en
   // ámbar, que en toda la app quiere decir eso, y se ve aunque la solapa no esté abierta.
   opciones: { id: T; texto: string; cuantos?: number; espera?: boolean }[];
   alElegir: (id: T) => void;
 }) {
   const fila = useRef<HTMLDivElement>(null);
-  const [raya, setRaya] = useState<{ x: number; ancho: number } | null>(null);
+  const [hoja, setHoja] = useState<{ x: number; ancho: number; alFinal: boolean } | null>(null);
 
   useLayoutEffect(() => {
     const caja = fila.current;
@@ -2288,29 +2314,43 @@ export function Segmentos<T extends string>({
       const activa = caja.querySelector<HTMLElement>('[aria-current="true"]');
       if (!activa) return;
       const x = activa.offsetLeft;
-      const ancho = activa.offsetWidth;
-      setRaya((r) => (r && r.x === x && r.ancho === ancho ? r : { x, ancho }));
+      // Si termina casi en el borde se estira hasta ahí: entre la curva de la pestaña y
+      // la de la hoja quedaba un pico.
+      const total = caja.scrollWidth;
+      const alFinal = x + activa.offsetWidth > total - 40;
+      const ancho = alFinal ? total - x : activa.offsetWidth;
+      // Si la fila se desliza, que la de la punta se vea entera.
+      if (alFinal) caja.scrollLeft = total;
+      else if (x === 0) caja.scrollLeft = 0;
+      setHoja((h) => (h && h.x === x && h.ancho === ancho && h.alFinal === alFinal ? h : { x, ancho, alFinal }));
     };
     medir();
     const ojo = new ResizeObserver(medir);
+    ojo.observe(caja);
     for (const b of Array.from(caja.querySelectorAll('button'))) ojo.observe(b);
     return () => ojo.disconnect();
   }, [valor, opciones.length]);
 
-  return (
-    <div className="mb-6 border-b-2 border-linea">
-      {/* Dos píxeles más abajo, para que la raya pise la línea y no quede apoyada arriba.
+  const alPrincipio = hoja?.x === 0;
+  const tres = opciones.length > 2;
 
-          Con tres, en el celular van más juntas y apenas más chicas: "A confirmar 12" y "Te deben 10" no
-          entraban. Y en el que ni así entra, la fila se desliza con el dedo en vez de
-          ensanchar la página entera. */}
+  return (
+    <div className="relative z-10">
       <div
         ref={fila}
-        className={
-          'relative -mb-0.5 flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-8 '
-          + (opciones.length > 2 ? 'gap-4' : 'gap-6')
-        }
+        className="relative flex h-13 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
+        {hoja && (
+          <span
+            aria-hidden="true"
+            className="absolute inset-y-0 left-0 rounded-t-[1.125rem] bg-panel transition-[transform,width] duration-250 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
+            style={{ width: hoja.ancho, transform: `translateX(${hoja.x}px)` }}
+          >
+            {/* Las dos curvas de abajo, que la pegan a la hoja. */}
+            {!alPrincipio && <Curva lado="izquierda" />}
+            {!hoja.alFinal && <Curva lado="derecha" />}
+          </span>
+        )}
         {opciones.map((o) => {
           const activa = o.id === valor;
           return (
@@ -2320,10 +2360,12 @@ export function Segmentos<T extends string>({
               aria-current={activa ? 'true' : undefined}
               onClick={() => alElegir(o.id)}
               className={
-                'flex min-h-13 shrink-0 items-center whitespace-nowrap pb-1 font-bold tracking-[-0.02em] '
-                + 'transition-colors duration-150 sm:gap-2 sm:text-xl '
-                + (opciones.length > 2 ? 'gap-1.5 text-base ' : 'gap-2 text-[1.0625rem] ')
-                + (activa ? 'text-acento' : 'text-tenue hover:text-tinta')
+                'relative flex shrink-0 items-center whitespace-nowrap tracking-[-0.02em] transition-colors duration-150 '
+                + (chico ? '' : 'sm:gap-2 sm:px-6 sm:text-lg ')
+                // Con tres, en el celular van más apretadas: "A confirmar 12" y "Te
+                // deben 10" no entraban. Donde ni así entran, la fila se desliza.
+                + (tres || chico ? 'gap-1 px-2 text-[0.9375rem] ' : 'gap-2 px-5 text-[1.0625rem] ')
+                + (activa ? 'font-bold text-acento' : 'font-semibold text-acento/85 hover:text-acento')
               }
             >
               {o.texto}
@@ -2332,10 +2374,10 @@ export function Segmentos<T extends string>({
               {o.cuantos !== undefined && o.cuantos > 0 && (
                 <span
                   className={
-                    'inline-flex h-[1.375rem] min-w-[1.375rem] items-center justify-center rounded-full px-1.5 text-xs leading-none tracking-normal tabular-nums transition-colors duration-150 sm:h-6 sm:min-w-6 sm:text-[0.8125rem] '
+                    'inline-flex h-[1.375rem] min-w-[1.375rem] items-center justify-center rounded-full px-1.5 text-xs font-bold leading-none tracking-normal tabular-nums transition-colors duration-150 '
                     + (activa ? 'bg-acento text-sobre-acento'
                       : o.espera ? 'bg-espera-suave text-espera ring-1 ring-inset ring-espera/25'
-                      : 'bg-linea/70 text-tenue')
+                      : 'bg-panel/75 text-acento')
                   }
                 >
                   {o.cuantos}
@@ -2344,14 +2386,46 @@ export function Segmentos<T extends string>({
             </button>
           );
         })}
-        {raya && (
-          <span
-            aria-hidden="true"
-            className="absolute bottom-0 left-0 h-1 rounded-t-full bg-acento transition-[transform,width] duration-250 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
-            style={{ width: raya.ancho, transform: `translateX(${raya.x}px)` }}
-          />
-        )}
       </div>
+      {/* La hoja tiene las cuatro puntas redondas. Con una pestaña en la punta, esa va
+          derecha: se tapa la curva. */}
+      {alPrincipio && <span aria-hidden="true" className="absolute left-0 top-full -mt-px h-6 w-6 bg-panel" />}
+      {hoja?.alFinal && <span aria-hidden="true" className="absolute right-0 top-full -mt-px h-6 w-6 bg-panel" />}
+    </div>
+  );
+}
+
+function Curva({ lado }: { lado: 'izquierda' | 'derecha' }) {
+  const izquierda = lado === 'izquierda';
+  return (
+    <span
+      className={'absolute bottom-0 h-3.5 w-3.5 ' + (izquierda ? '-left-3.5' : '-right-3.5')}
+      style={{
+        background: `radial-gradient(circle at ${izquierda ? '0' : '100%'} 0, transparent 0.84rem, var(--color-panel) 0.875rem)`,
+      }}
+    />
+  );
+}
+
+// La hoja de la carpeta. Siempre abajo de `Segmentos`, y siempre está: aunque se esté
+// cargando o no haya nada, una pestaña sin hoja queda en el aire.
+//
+// Adentro no van tarjetas. Una caja blanca adentro de otra, o una celeste, es ruido:
+// lo que hay que separar se separa con una línea (ver `Partes`).
+export function Interior({ children }: { children: ReactNode }) {
+  return (
+    <div className="anim-aparecer relative rounded-[1.375rem] bg-panel p-5 shadow-[0_8px_24px_rgb(35_32_28/0.07)]">
+      {children}
+    </div>
+  );
+}
+
+// Varias partes adentro de la hoja, separadas por una línea de borde a borde.
+export function Partes({ children }: { children: ReactNode }) {
+  return (
+    // El primer mes no necesita su aire de arriba: ya está el de la hoja.
+    <div className="-mx-5 -mb-5 divide-y divide-linea overflow-hidden rounded-b-[1.375rem] [&>section:first-child>button]:pt-0">
+      {children}
     </div>
   );
 }

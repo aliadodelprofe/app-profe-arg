@@ -162,6 +162,12 @@ export function diaYMes(iso: string, hoy: string): string {
   return `${d} de ${NOMBRE_MES[m - 1]}` + (a === Number(hoy.slice(0, 4)) ? '' : ` de ${a}`);
 }
 
+// Cuánto falta para un día que viene: "mañana", "en 5 días".
+export function cuantoFalta(iso: string, hoy: string): string {
+  const dias = Math.round((aFecha(iso).getTime() - aFecha(hoy).getTime()) / 86_400_000);
+  return dias <= 0 ? 'hoy' : dias === 1 ? 'mañana' : `en ${dias} días`;
+}
+
 // Parte una lista YA ORDENADA en tramos por mes, respetando ese orden. No
 // ordena ni agrupa por su cuenta: si la lista viene de la más nueva a la más
 // vieja, los tramos salen igual. Agrupar y reordenar al mismo tiempo es cómo

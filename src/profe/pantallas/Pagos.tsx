@@ -17,10 +17,11 @@
 // solo "Confirmar" es lo que evita el toque distraído.
 // ============================================================================
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { confirmarPago, rechazarPago, fecha, diaLocal, plata } from '../datos';
 import type { PagoPorConfirmar, ResultadoConfirmacion } from '../datos';
-import { Aviso, Vacio, Dato, Esqueleto, Boton, BotonSecundario } from '../../comun/ui';
-import { claseEnlace, IconoComprobante, Panel, TarjetaPago } from '../../comun/Tarjetas';
+import { Aviso, Vacio, Dato, Esqueleto, Boton, BotonSecundario, Interior } from '../../comun/ui';
+import { claseEnlace, IconoComprobante, TarjetaPago } from '../../comun/Tarjetas';
 
 // LAS DOS FECHAS DE UN AVISO, Y CUÁNDO VALE LA PENA MOSTRAR LAS DOS.
 //
@@ -49,10 +50,12 @@ function cuandoDice(p: { declared_at: string; paid_on: string | null }): string 
 export default function ParaConfirmar({
   pagos: datos,
   error,
+  aviso,
   alResolver,
 }: {
   pagos: PagoPorConfirmar[] | null;
   error: string | null;
+  aviso?: ReactNode;         // lo que Cobros tenga para decir, debajo de la hoja
   alResolver: () => void;
 }) {
 
@@ -92,66 +95,68 @@ export default function ParaConfirmar({
 
   return (
     <>
-      {error && <Aviso>{error}</Aviso>}
-      {errorAccion && <div className="mb-4"><Aviso>{errorAccion}</Aviso></div>}
-      {!datos && !error && <Esqueleto />}
+      <Interior>
+        {error && <Aviso>{error}</Aviso>}
+        {errorAccion && <div className="mb-4"><Aviso>{errorAccion}</Aviso></div>}
+        {!datos && !error && <Esqueleto />}
 
-      {/* Lo que se acaba de resolver, para que quede constancia en pantalla */}
-      {Object.entries(resueltos).map(([id, texto]) => (
-        <p key={id} className="mb-3 rounded-2xl bg-acento-suave px-5 py-3.5 text-sm leading-snug text-acento">
-          {texto}
-        </p>
-      ))}
+        {/* Lo que se acaba de resolver, para que quede constancia en pantalla.
+            Sin caja: ya está adentro de la hoja. */}
+        {Object.entries(resueltos).map(([id, texto]) => (
+          <p key={id} className="mb-3 text-sm font-semibold leading-snug text-acento">
+            {texto}
+          </p>
+        ))}
 
-      {datos && pendientes.length === 0 && (
-        <Vacio>No hay transferencias esperando. Todo al día.</Vacio>
-      )}
+        {datos && pendientes.length === 0 && (
+          <Vacio>No hay transferencias esperando. Todo al día.</Vacio>
+        )}
+
+        {pendientes.length > 0 && (
+          <Dato
+            valor={plata(pendientes.reduce((s, p) => s + p.amount, 0))}
+            al={pendientes.length === 1
+              ? 'en una transferencia que espera tu confirmación'
+              : `en ${pendientes.length} transferencias que esperan tu confirmación`}
+            tono="espera"
+          />
+        )}
+      </Interior>
+      {aviso}
 
       {pendientes.length > 0 && (
-        <>
-          <Panel>
-            <Dato
-              valor={plata(pendientes.reduce((s, p) => s + p.amount, 0))}
-              al={pendientes.length === 1
-                ? 'en una transferencia que espera tu confirmación'
-                : `en ${pendientes.length} transferencias que esperan tu confirmación`}
-              tono="espera"
+        <div className="anim-escalera mt-4 flex flex-col gap-3">
+          {pendientes.map((p) => (
+            <TarjetaPago
+              key={p.id}
+              nombre={p.alumno}
+              foto={p.foto}
+              detalle={cuandoDice(p)}
+              monto={plata(p.amount)}
+              nota={p.note}
+              comprobante={p.enlace ? (
+                <a href={p.enlace} target="_blank" rel="noreferrer" className={claseEnlace}>
+                  <IconoComprobante /> Ver comprobante
+                </a>
+              ) : p.receipt_url
+                ? 'Mandó comprobante, pero no se pudo abrir. Recargá la página.'
+                : 'Sin comprobante.'}
+              // El monto va escrito en el botón. Es plata: que diga "Confirmar
+              // $8.000" y no solo "Confirmar" es lo que evita el toque
+              // distraído.
+              acciones={
+                <>
+                  <Boton type="button" onClick={() => confirmar(p)} disabled={trabajando === p.id}>
+                    {trabajando === p.id ? 'Confirmando…' : `Confirmar ${plata(p.amount)}`}
+                  </Boton>
+                  <BotonSecundario type="button" onClick={() => rechazar(p)} disabled={trabajando === p.id}>
+                    Rechazar
+                  </BotonSecundario>
+                </>
+              }
             />
-          </Panel>
-
-          <div className="anim-escalera mt-4 flex flex-col gap-3">
-            {pendientes.map((p) => (
-              <TarjetaPago
-                key={p.id}
-                nombre={p.alumno}
-                foto={p.foto}
-                detalle={cuandoDice(p)}
-                monto={plata(p.amount)}
-                nota={p.note}
-                comprobante={p.enlace ? (
-                  <a href={p.enlace} target="_blank" rel="noreferrer" className={claseEnlace}>
-                    <IconoComprobante /> Ver comprobante
-                  </a>
-                ) : p.receipt_url
-                  ? 'Mandó comprobante, pero no se pudo abrir. Recargá la página.'
-                  : 'Sin comprobante.'}
-                // El monto va escrito en el botón. Es plata: que diga "Confirmar
-                // $8.000" y no solo "Confirmar" es lo que evita el toque
-                // distraído.
-                acciones={
-                  <>
-                    <Boton type="button" onClick={() => confirmar(p)} disabled={trabajando === p.id}>
-                      {trabajando === p.id ? 'Confirmando…' : `Confirmar ${plata(p.amount)}`}
-                    </Boton>
-                    <BotonSecundario type="button" onClick={() => rechazar(p)} disabled={trabajando === p.id}>
-                      Rechazar
-                    </BotonSecundario>
-                  </>
-                }
-              />
-            ))}
-          </div>
-        </>
+          ))}
+        </div>
       )}
     </>
   );

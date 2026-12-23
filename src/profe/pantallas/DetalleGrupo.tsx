@@ -18,7 +18,7 @@ import MePago from './MePago';
 import type { Invitado } from './Invitacion';
 import { cuandoEntero } from '../cuando';
 import { diaYMes, duracionEnPalabras } from '../../comun/fechas';
-import { Avance, claseEnlace, Panel, PanelDeMes, Rotulo } from '../../comun/Tarjetas';
+import { Avance, claseEnlace, LaQueToca, MesPlegable, Rotulo } from '../../comun/Tarjetas';
 import { Acciones, Agregado, Bloque, Elegir, Nota, Pregunta } from '../../comun/Formulario';
 import type {
   Espacio, Grupo, Clase, Alumno, ModoCobro, DatosFicha,
@@ -27,7 +27,7 @@ import type {
 import {
   Marco, Aviso, Vacio, Cargando, useCarga, Campo, Texto, Selector, Opciones,
   Boton, BotonSecundario, BarraAccion,
-  Avatar, claseAccionTenue, Destacada, Portada, Segmentos, Lista, Fila, Hoja, Esqueleto, ChipFecha, Desplegable,
+  Avatar, Interior, Partes, Portada, Segmentos, Lista, Fila, Hoja, Esqueleto, ChipFecha, Desplegable,
 } from '../../comun/ui';
 
 export default function DetalleGrupo({
@@ -118,33 +118,34 @@ export default function DetalleGrupo({
       `Se aplicaron ${imputados} ${imputados === 1 ? 'pago' : 'pagos'} que había a favor. A esos alumnos no les figura como deuda.`,
   ].filter(Boolean) as string[];
 
+  // Arriba de todo en la hoja, sea cual sea la pestaña.
+  const avisos = (errorGen || novedades.length > 0) && (
+    <div className="-mx-5 mb-5 flex flex-col gap-2 border-b border-linea px-5 pb-5 text-sm leading-snug text-tinta">
+      {errorGen && <Aviso>{errorGen}</Aviso>}
+      {novedades.map((n) => <p key={n}>{n}</p>)}
+    </div>
+  );
+
   return (
     <Marco
       conAccion
+      conCarpeta
       portada={
         <Portada
+          conCarpeta
           titulo={grupo.name}
           bajada={[grupo.disciplina?.name, grupo.level, nombreFormato[grupo.format]]
             .filter(Boolean).join(' · ')}
           volver={{ texto: 'Mis grupos', alTocar: alVolver }}
-          derecha={<BotonSecundario onClick={() => setHoja('editar')}>Editar</BotonSecundario>}
+          // Blanco: el celeste de siempre es el del encabezado.
+          derecha={
+            <BotonSecundario className="!bg-panel shadow-apoyo" onClick={() => setHoja('editar')}>
+              Editar
+            </BotonSecundario>
+          }
         />
       }
     >
-      <FichaDelGrupo
-        grupo={grupo}
-        anotados={inscripciones.datos ? activos.length : null}
-        suClase={clases.datos?.length === 1 ? clases.datos[0] : undefined}
-      />
-
-      {errorGen && <div className="mb-4"><Aviso>{errorGen}</Aviso></div>}
-
-      {novedades.length > 0 && (
-        <div className="anim-aparecer mb-5 flex flex-col gap-2 rounded-2xl bg-acento-suave p-5 text-sm leading-snug text-tinta">
-          {novedades.map((n) => <p key={n}>{n}</p>)}
-        </div>
-      )}
-
       {/* ------------------------------------------------------- las solapas */}
       <Segmentos<Vista>
         valor={vista}
@@ -158,6 +159,17 @@ export default function DetalleGrupo({
       {/* ------------------------------------------------------------ alumnos */}
       {vista === 'alumnos' && (
         <>
+          {/* La ficha va en esta pestaña y no arriba de las dos: en Clases, lo que se
+              busca son las fechas, y con la ficha encima había que bajar. */}
+          <Interior>
+            {avisos}
+            <FichaDelGrupo
+              grupo={grupo}
+              anotados={inscripciones.datos ? activos.length : null}
+              suClase={clases.datos?.length === 1 ? clases.datos[0] : undefined}
+            />
+          </Interior>
+          <div className="mt-6" />
           {inscripciones.error && <Aviso>{inscripciones.error}</Aviso>}
           {!inscripciones.datos && !inscripciones.error && <Esqueleto />}
           {inscripciones.datos && gente.length === 0 && (
@@ -200,21 +212,27 @@ export default function DetalleGrupo({
       {/* ------------------------------------------------------------- clases */}
       {vista === 'clases' && (
         <>
-          {clases.error && <Aviso>{clases.error}</Aviso>}
-          {!clases.datos && !clases.error && <Esqueleto />}
-          {clases.datos?.length === 0 && <Vacio>Todavía no hay clases cargadas.</Vacio>}
+          {!clases.datos?.length && (
+            <Interior>
+              {avisos}
+              {clases.error && <Aviso>{clases.error}</Aviso>}
+              {!clases.datos && !clases.error && <Esqueleto />}
+              {clases.datos?.length === 0 && <Vacio>Todavía no hay clases cargadas.</Vacio>}
+            </Interior>
+          )}
 
           {clases.datos && clases.datos.length > 0 && (
             <ListaDeClases
               clases={clases.datos}
               grupo={grupo}
+              avisos={avisos}
               alTomarAsistencia={alTomarAsistencia}
               alCambiar={(g) => { if (g) setGrupo(g); clases.recargar(); }}
             >
               {/* Abajo de las que vienen y no arriba: explica la lista, así que se lee
                   si hace falta. Arriba empujaba las clases fuera de la pantalla. */}
               {grupo.horarios.length > 0 && (
-                <p className="mt-4 text-sm leading-snug text-tenue">
+                <p className="px-5 py-4 text-sm leading-snug text-tenue">
                   Se crean solas hasta fin del mes que viene.
                   {/* Más de cuatro POR DÍA de la semana: un grupo de martes y jueves
                       tiene ocho todos los meses y no hay nada que avisar. */}
@@ -705,24 +723,28 @@ function FormularioDeClase({
 //
 //   PRÓXIMAS — de hoy en adelante, de la más cercana a la más lejana. Es la
 //              vista por defecto y casi siempre son tres o cuatro renglones.
-//   PASADAS  — para atrás, agrupadas por mes, de a diez. El historial se
-//              consulta, no se recorre: nadie necesita ver los doce meses
-//              juntos, y si los necesita, el botón está.
+//   PASADAS  — para atrás, por mes, de a seis meses. El historial se consulta,
+//              no se recorre: nadie necesita ver los doce juntos, y si los
+//              necesita, el botón está.
+//
+// En las dos, el primer mes viene abierto y los demás se abren tocándolos.
 // ----------------------------------------------------------------------------
 function ListaDeClases({
   clases,
   grupo,
   alTomarAsistencia,
   alCambiar,
+  avisos,
   children,
 }: {
   clases: Clase[];
   grupo: Grupo;
+  avisos?: React.ReactNode;     // lo que va arriba de todo, en la hoja
   alTomarAsistencia: (clase: Clase) => void;
   alCambiar: (g?: Grupo) => void;
   children?: React.ReactNode;   // lo que se aclara debajo de las que vienen
 }) {
-  const [cuantasDadas, setCuantasDadas] = useState(10);
+  const [cuantosMeses, setCuantosMeses] = useState(6);
   const [abierta, setAbierta] = useState<Clase | null>(null);
 
   const hoy = hoyISO();
@@ -734,47 +756,45 @@ function ListaDeClases({
   const deHoy = queVienen.filter((c) => c.date === hoy && c.status !== 'cancelled');
   const proximas = queVienen.filter((c) => !deHoy.includes(c));
   const dadas = clases.filter((c) => c.date < hoy);
+  const mesesDados = porMes(dadas, (c) => c.date);
 
-  // Agrupadas por mes, un panel cada uno. Doce renglones corridos son una pared;
-  // con el mes arriba de cada tramo, la lista se recorre saltando.
   const tramos = porMes(proximas, (c) => c.date);
 
   return (
     <>
-      {deHoy.map((c) => (
-        <div key={c.id} className="mb-3">
-          <Destacada
-            etiqueta="Tu clase de hoy"
-            iso={c.date}
-            titulo={c.title ?? grupo.name}
-            hora={c.start_time?.slice(0, 5) ?? null}
-            detalle={lugarDe(c, grupo).venue}
-            accion={{ texto: 'Tomar asistencia', alTocar: () => alTomarAsistencia(c) }}
-          />
-          <div className="mt-1 flex justify-center">
-            <button type="button" className={claseAccionTenue} onClick={() => setAbierta(c)}>
-              Editar o cancelar esta clase
-            </button>
-          </div>
-        </div>
-      ))}
-
-      {queVienen.length === 0 && <Vacio>No hay clases por venir.</Vacio>}
-
-      {tramos.map((tramo, i) => (
-        <PanelDeMes
-          key={tramo.mes}
-          mes={mesDeCorte(tramo.mes, hoy)}
-          cuantas={tramo.items.length}
-          primero={i === 0}
-        >
-          {tramo.items.map((c) => (
-            <FilaClase key={c.id} clase={c} alTocar={() => setAbierta(c)} />
-          ))}
-        </PanelDeMes>
-      ))}
-
-      {queVienen.length > 0 && children}
+      <Interior>
+        {avisos}
+        {queVienen.length === 0 && <Vacio>No hay clases por venir.</Vacio>}
+        {queVienen.length > 0 && (
+          <Partes>
+            {/* Tocando el renglón se edita o se cancela, como en las demás. */}
+            {deHoy.map((c) => (
+              <LaQueToca
+                key={c.id}
+                titulo="Tu clase de hoy"
+                accion={
+                  <Boton type="button" onClick={() => alTomarAsistencia(c)}>Tomar asistencia</Boton>
+                }
+              >
+                <FilaClase clase={c} fuerte alTocar={() => setAbierta(c)} />
+              </LaQueToca>
+            ))}
+            {tramos.map((tramo, i) => (
+              <MesPlegable
+                key={tramo.mes}
+                mes={mesDeCorte(tramo.mes, hoy)}
+                cuantas={tramo.items.length}
+                abiertoAlPrincipio={i === 0}
+              >
+                {tramo.items.map((c) => (
+                  <FilaClase key={c.id} clase={c} alTocar={() => setAbierta(c)} />
+                ))}
+              </MesPlegable>
+            ))}
+            {children}
+          </Partes>
+        )}
+      </Interior>
 
       {/* LAS QUE YA PASARON, CERRADAS Y AL FINAL. Había dos botones —Próximas y Ya
           dadas— justo abajo de las solapas Alumnos y Clases: dos barras seguidas, con
@@ -786,22 +806,24 @@ function ListaDeClases({
             titulo="Clases dadas"
             resumen={`${dadas.length} · la última, el ${diaYMes(dadas[0].date, hoy)}`}
           >
-            {porMes(dadas.slice(0, cuantasDadas), (c) => c.date).map((tramo) => (
-              <div key={tramo.mes}>
-                <p className="px-5 pb-1 pt-4 text-sm font-semibold text-tenue first-letter:uppercase">
-                  {mesDeCorte(tramo.mes, hoy)}
-                </p>
-                <Lista enPanel>
+            <div className="divide-y divide-linea">
+              {mesesDados.slice(0, cuantosMeses).map((tramo, i) => (
+                <MesPlegable
+                  key={tramo.mes}
+                  mes={mesDeCorte(tramo.mes, hoy)}
+                  cuantas={tramo.items.length}
+                  abiertoAlPrincipio={i === 0}
+                >
                   {tramo.items.map((c) => (
                     <FilaClase key={c.id} clase={c} pasada alTocar={() => setAbierta(c)} />
                   ))}
-                </Lista>
-              </div>
-            ))}
-            {dadas.length > cuantasDadas && (
+                </MesPlegable>
+              ))}
+            </div>
+            {mesesDados.length > cuantosMeses && (
               <div className="flex justify-center border-t border-linea p-4">
-                <BotonSecundario type="button" onClick={() => setCuantasDadas((n) => n + 10)}>
-                  Ver {Math.min(10, dadas.length - cuantasDadas)} más
+                <BotonSecundario type="button" onClick={() => setCuantosMeses((n) => n + 6)}>
+                  Ver meses anteriores
                 </BotonSecundario>
               </div>
             )}
@@ -831,10 +853,12 @@ function ListaDeClases({
 function FilaClase({
   clase,
   pasada = false,
+  fuerte = false,
   alTocar,
 }: {
   clase: Clase;
   pasada?: boolean;
+  fuerte?: boolean;          // la de hoy, en negrita
   alTocar: () => void;
 }) {
   const cancelada = clase.status === 'cancelled';
@@ -843,7 +867,7 @@ function FilaClase({
     <Fila
       principal={<ChipFecha iso={clase.date} apagado={cancelada || pasada} />}
       titulo={
-        <span className={cancelada ? 'line-through opacity-60' : 'plata'}>
+        <span className={cancelada ? 'line-through opacity-60' : 'plata' + (fuerte ? ' font-bold' : '')}>
           {clase.title ?? hora ?? 'Clase'}
         </span>
       }
@@ -1149,8 +1173,8 @@ function FormularioFechas({
 // se hubiera entrado a ningún lado. Después fue una lista de renglones sin nada, y
 // parecía de otra app.
 //
-// Es un panel como los demás, con lo que la lista no puede decir: cuánto dura, la
-// dirección y los precios.
+// Va adentro de la hoja de "Alumnos", con lo que la lista no puede decir: cuánto dura,
+// la dirección y los precios.
 // ----------------------------------------------------------------------------
 function FichaDelGrupo({
   grupo,
@@ -1173,70 +1197,68 @@ function FichaDelGrupo({
   ].filter((p) => p.monto !== null);
 
   return (
-    <div className="mb-6">
-      <Panel>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <DatoConIcono icono={<path d="M12 7.5V12l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />}>
-            {encuentros.map((e) => (
-              <span key={e.dia} className="mt-2 block first:mt-0">
-                <span className="plata block font-bold leading-snug tracking-[-0.01em] text-tinta">{e.dia}</span>
-                {e.dura && <span className="block text-sm leading-snug text-tenue">{e.dura}</span>}
-              </span>
-            ))}
-            {periodo && <span className="plata mt-1 block text-sm leading-snug text-tenue">{periodo}</span>}
-          </DatoConIcono>
-
-          <DatoConIcono
-            icono={grupo.online
-              ? <path d="M15 10.5 20 7v10l-5-3.5M5 6.5h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z" />
-              : <><path d="M12 21s7-6.1 7-11.5a7 7 0 1 0-14 0C5 14.9 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></>}
-          >
-            <span className="block font-bold leading-snug tracking-[-0.01em] text-tinta">
-              {grupo.online ? 'Online' : grupo.venue ?? grupo.address ?? 'Sin lugar'}
+    <div>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <DatoConIcono icono={<path d="M12 7.5V12l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />}>
+          {encuentros.map((e) => (
+            <span key={e.dia} className="mt-2 block first:mt-0">
+              <span className="plata block font-bold leading-snug tracking-[-0.01em] text-tinta">{e.dia}</span>
+              {e.dura && <span className="block text-sm leading-snug text-tenue">{e.dura}</span>}
             </span>
-            {direccion && grupo.venue && (
-              <a
-                href={linkMapa(direccion)} target="_blank" rel="noreferrer"
-                className="block text-sm leading-snug text-tenue underline decoration-linea underline-offset-2 transition-colors hover:text-acento"
-              >
-                {direccion}
-              </a>
-            )}
-          </DatoConIcono>
+          ))}
+          {periodo && <span className="plata mt-1 block text-sm leading-snug text-tenue">{periodo}</span>}
+        </DatoConIcono>
+
+        <DatoConIcono
+          icono={grupo.online
+            ? <path d="M15 10.5 20 7v10l-5-3.5M5 6.5h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z" />
+            : <><path d="M12 21s7-6.1 7-11.5a7 7 0 1 0-14 0C5 14.9 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></>}
+        >
+          <span className="block font-bold leading-snug tracking-[-0.01em] text-tinta">
+            {grupo.online ? 'Online' : grupo.venue ?? grupo.address ?? 'Sin lugar'}
+          </span>
+          {direccion && grupo.venue && (
+            <a
+              href={linkMapa(direccion)} target="_blank" rel="noreferrer"
+              className="block text-sm leading-snug text-tenue underline decoration-linea underline-offset-2 transition-colors hover:text-acento"
+            >
+              {direccion}
+            </a>
+          )}
+        </DatoConIcono>
+      </div>
+
+      {precios.length > 0 ? (
+        // Sin fondo: pintados de celeste se llevaban toda la tarjeta, y son un dato más.
+        <div
+          className={'mt-5 grid divide-x divide-linea border-y border-linea py-4 '
+            + (precios.length > 1 ? 'grid-cols-2' : '')}
+        >
+          {precios.map((p) => (
+            <div key={p.como} className="pl-5 first:pl-0">
+              <p className="plata text-xl font-bold leading-tight tracking-[-0.025em] text-tinta">
+                {plata(p.monto)}
+              </p>
+              <p className="text-sm leading-snug text-tenue">{p.como}</p>
+            </div>
+          ))}
         </div>
+      ) : (
+        <p className="mt-5 rounded-xl bg-acento-suave px-4 py-3.5 text-sm leading-snug text-tinta">
+          Todavía no tiene precio, así que no se le cobra a nadie. Ponelo en "Editar".
+        </p>
+      )}
 
-        {precios.length > 0 ? (
-          // Sin fondo: pintados de celeste se llevaban toda la tarjeta, y son un dato más.
-          <div
-            className={'mt-5 grid divide-x divide-linea border-y border-linea py-4 '
-              + (precios.length > 1 ? 'grid-cols-2' : '')}
-          >
-            {precios.map((p) => (
-              <div key={p.como} className="pl-5 first:pl-0">
-                <p className="plata text-xl font-bold leading-tight tracking-[-0.025em] text-tinta">
-                  {plata(p.monto)}
-                </p>
-                <p className="text-sm leading-snug text-tenue">{p.como}</p>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="mt-5 rounded-xl bg-acento-suave px-4 py-3.5 text-sm leading-snug text-tinta">
-            Todavía no tiene precio, así que no se le cobra a nadie. Ponelo en "Editar".
-          </p>
-        )}
-
-        {/* En una particular el cupo es la gente que hay: decirlo no agrega nada. */}
-        {grupo.capacity !== null && grupo.format !== 'private' && anotados !== null && (
-          <div className="mt-4">
-            <Avance
-              va={`${anotados} de ${grupo.capacity} lugares ocupados`}
-              listo={anotados >= grupo.capacity ? 'Completo' : null}
-              parte={anotados / grupo.capacity}
-            />
-          </div>
-        )}
-      </Panel>
+      {/* En una particular el cupo es la gente que hay: decirlo no agrega nada. */}
+      {grupo.capacity !== null && grupo.format !== 'private' && anotados !== null && (
+        <div className="mt-4">
+          <Avance
+            va={`${anotados} de ${grupo.capacity} lugares ocupados`}
+            listo={anotados >= grupo.capacity ? 'Completo' : null}
+            parte={anotados / grupo.capacity}
+          />
+        </div>
+      )}
     </div>
   );
 }

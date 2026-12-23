@@ -26,8 +26,10 @@ export default function PortadaDelEspacio({
   espacio,
   alCambiarEspacio,
   derecha,
+  conCarpeta,
 }: {
   titulo: string;
+  conCarpeta?: boolean;      // abajo van las pestañas de una carpeta
   espacio: Espacio;
   // Solo viene cuando el profesor tiene más de un espacio.
   alCambiarEspacio?: () => void;
@@ -39,6 +41,7 @@ export default function PortadaDelEspacio({
       <Portada
         titulo={titulo}
         bajada={espacio.name}
+        conCarpeta={conCarpeta}
         derecha={
           <div className="flex items-center gap-2.5">
             {derecha}

@@ -54,9 +54,12 @@ export const hayQueElegir = (f: FormaDePago): boolean => opcionesDe(f).length > 
 // ----------------------------------------------------------------------------
 export default function ElegirComoPago({
   forma,
+  enHoja = false,
   alElegir,
 }: {
   forma: FormaDePago;
+  // Adentro de la hoja de una carpeta: sin caja, separado por una línea.
+  enHoja?: boolean;
   alElegir: () => void;
 }) {
   const [modo, setModo] = useState<Modo | null>(null);
@@ -76,8 +79,8 @@ export default function ElegirComoPago({
     }
   }
 
-  return (
-    <Panel>
+  const cuerpo = (
+    <>
       <h2 className="text-balance text-xl font-bold leading-tight tracking-[-0.025em] text-tinta">
         Te anotaron en {forma.grupo}
       </h2>
@@ -93,6 +96,9 @@ export default function ElegirComoPago({
           {guardando ? 'Guardando…' : 'Pagar así'}
         </Boton>
       </div>
-    </Panel>
+    </>
   );
+  return enHoja
+    ? <div className="-mx-5 mb-5 border-b border-linea px-5 pb-5">{cuerpo}</div>
+    : <Panel>{cuerpo}</Panel>;
 }

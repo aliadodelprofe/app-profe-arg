@@ -11,10 +11,11 @@
 // profesor sabe leer dos números.
 // ============================================================================
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import type { Cobro } from '../datos';
 import { borrarPagoAnotado, fecha, plata, mesDe, mesEnPalabras, hoyISO } from '../datos';
-import { Aviso, Boton, BotonSecundario, Vacio, Dato, Fila, Hoja } from '../../comun/ui';
-import { ElegirPeriodo, Panel, PanelDeLista } from '../../comun/Tarjetas';
+import { Aviso, Boton, BotonSecundario, Vacio, Dato, Esqueleto, Fila, Hoja, Interior } from '../../comun/ui';
+import { ElegirPeriodo, PanelDeLista } from '../../comun/Tarjetas';
 
 // De dónde salió, cuando no es una transferencia que avisó el alumno —que es lo común y
 // no hace falta decirlo—.
@@ -24,12 +25,17 @@ function deDonde(c: Cobro): string | null {
 }
 
 export default function Cobrado({
-  cobros,
+  cobros: datos,
+  error,
+  aviso,
   alBorrar,
 }: {
-  cobros: Cobro[];
+  cobros: Cobro[] | null;
+  error: string | null;
+  aviso?: ReactNode;         // lo que Cobros tenga para decir, debajo de la hoja
   alBorrar: () => void;
 }) {
+  const cobros = datos ?? [];
   // Sólo se tocan los que anotó el profe, que son los que se pueden borrar.
   const [mirando, setMirando] = useState<Cobro | null>(null);
   const [mes, setMes] = useState(mesDe(hoyISO()));
@@ -55,33 +61,37 @@ export default function Cobrado({
 
   return (
     <>
-      {/* Afuera del panel: el mes también cambia la lista de quiénes pagaron. */}
-      {meses.length > 1 && (
-        <ElegirPeriodo valor={mes} alElegir={setMes}>
-          {meses.map((m) => (
-            <option key={m} value={m}>{mesEnPalabras(m)}</option>
-          ))}
-        </ElegirPeriodo>
-      )}
-      <Panel>
-        <Dato
-          valor={plata(total)}
-          al={`entraron en ${mesEnPalabras(mes)}` +
-              (delMes.length > 0 ? ` · ${delMes.length} ${delMes.length === 1 ? 'pago' : 'pagos'}` : '')}
-          tono={total > 0 ? 'ok' : 'normal'}
-        >
-          {hayConQueComparar && (
-            <p className="mt-2 text-sm text-tenue">
-              {diferencia === 0
-                ? `Igual que en ${mesEnPalabras(anterior)}.`
-                : `${plata(Math.abs(diferencia))} ${diferencia > 0 ? 'más' : 'menos'} que en ` +
-                  `${mesEnPalabras(anterior)} (${Math.abs(porcentaje)}%).`}
-            </p>
-          )}
-        </Dato>
-      </Panel>
+      <Interior>
+        {error && <Aviso>{error}</Aviso>}
+        {!datos && !error && <Esqueleto />}
+        {meses.length > 1 && (
+          <ElegirPeriodo enHoja valor={mes} alElegir={setMes}>
+            {meses.map((m) => (
+              <option key={m} value={m}>{mesEnPalabras(m)}</option>
+            ))}
+          </ElegirPeriodo>
+        )}
+        {datos && (
+          <Dato
+            valor={plata(total)}
+            al={`entraron en ${mesEnPalabras(mes)}` +
+                (delMes.length > 0 ? ` · ${delMes.length} ${delMes.length === 1 ? 'pago' : 'pagos'}` : '')}
+            tono={total > 0 ? 'ok' : 'normal'}
+          >
+            {hayConQueComparar && (
+              <p className="mt-2 text-sm text-tenue">
+                {diferencia === 0
+                  ? `Igual que en ${mesEnPalabras(anterior)}.`
+                  : `${plata(Math.abs(diferencia))} ${diferencia > 0 ? 'más' : 'menos'} que en ` +
+                    `${mesEnPalabras(anterior)} (${Math.abs(porcentaje)}%).`}
+              </p>
+            )}
+          </Dato>
+        )}
+      </Interior>
+      {aviso}
 
-      {delMes.length === 0 ? (
+      {!datos ? null : delMes.length === 0 ? (
         <Vacio>
           {mes === mesDe(hoyISO())
             ? 'Todavía no confirmaste ningún pago este mes.'
