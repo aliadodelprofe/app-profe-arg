@@ -94,7 +94,7 @@ export default function DetalleGrupo({
   // Qué estoy mirando, y qué hoja está abierta. Antes todo esto eran cinco
   // banderas de "estoy editando X" que abrían formularios adentro de la
   // página y la empujaban para abajo.
-  type Vista = 'alumnos' | 'clases';
+  type Vista = 'alumnos' | 'clases' | 'info';
   const [vista, setVista] = useState<Vista>('alumnos');
   const [hoja, setHoja] = useState<null | 'editar' | 'anotar' | 'clase' | 'fechas'>(null);
   // El que se acaba de anotar, mientras se le ofrece al profe el mensaje para
@@ -118,17 +118,21 @@ export default function DetalleGrupo({
       `Se aplicaron ${imputados} ${imputados === 1 ? 'pago' : 'pagos'} que había a favor. A esos alumnos no les figura como deuda.`,
   ].filter(Boolean) as string[];
 
-  // Arriba de todo en la primera tarjeta, sea cual sea la pestaña.
+  // Lo primero en Alumnos y en Clases, en su tarjeta.
   const avisos = (errorGen || novedades.length > 0) && (
-    <div className="-mx-5 mb-5 flex flex-col gap-2 border-b border-linea px-5 pb-5 text-sm leading-snug text-tinta">
-      {errorGen && <Aviso>{errorGen}</Aviso>}
-      {novedades.map((n) => <p key={n}>{n}</p>)}
+    <div className="mb-4">
+      <Panel>
+        <div className="flex flex-col gap-2 text-sm leading-snug text-tinta">
+          {errorGen && <Aviso>{errorGen}</Aviso>}
+          {novedades.map((n) => <p key={n}>{n}</p>)}
+        </div>
+      </Panel>
     </div>
   );
 
   return (
     <Marco
-      conAccion
+      conAccion={vista !== 'info'}
       portada={
         <Portada
           titulo={grupo.name}
@@ -151,23 +155,14 @@ export default function DetalleGrupo({
         opciones={[
           { id: 'alumnos', texto: 'Alumnos', cuantos: activos.length },
           { id: 'clases', texto: 'Clases', cuantos: clases.datos?.length },
+          { id: 'info', texto: 'Info' },
         ]}
       />
 
       {/* ------------------------------------------------------------ alumnos */}
       {vista === 'alumnos' && (
         <>
-          {/* La ficha va en esta pestaña y no arriba de las dos: en Clases, lo que se
-              busca son las fechas, y con la ficha encima había que bajar. */}
-          <Panel>
-            {avisos}
-            <FichaDelGrupo
-              grupo={grupo}
-              anotados={inscripciones.datos ? activos.length : null}
-              suClase={clases.datos?.length === 1 ? clases.datos[0] : undefined}
-            />
-          </Panel>
-          <div className="mt-4" />
+          {avisos}
           {inscripciones.error && <Aviso>{inscripciones.error}</Aviso>}
           {!inscripciones.datos && !inscripciones.error && <Esqueleto />}
           {inscripciones.datos && gente.length === 0 && (
@@ -210,9 +205,9 @@ export default function DetalleGrupo({
       {/* ------------------------------------------------------------- clases */}
       {vista === 'clases' && (
         <>
+          {avisos}
           {!clases.datos?.length && (
             <Panel>
-              {avisos}
               {clases.error && <Aviso>{clases.error}</Aviso>}
               {!clases.datos && !clases.error && <Esqueleto />}
               {clases.datos?.length === 0 && <Vacio>Todavía no hay clases cargadas.</Vacio>}
@@ -223,7 +218,6 @@ export default function DetalleGrupo({
             <ListaDeClases
               clases={clases.datos}
               grupo={grupo}
-              avisos={avisos}
               alTomarAsistencia={alTomarAsistencia}
               alCambiar={(g) => { if (g) setGrupo(g); clases.recargar(); }}
             >
@@ -243,6 +237,19 @@ export default function DetalleGrupo({
             </ListaDeClases>
           )}
         </>
+      )}
+
+      {/* --------------------------------------------------------------- info */}
+      {/* En su pestaña y no arriba de los alumnos: el día, el lugar y el precio el profe
+          ya los sabe, y en el celular empujaban la lista hasta abajo de todo. */}
+      {vista === 'info' && (
+        <Panel>
+          <FichaDelGrupo
+            grupo={grupo}
+            anotados={inscripciones.datos ? activos.length : null}
+            suClase={clases.datos?.length === 1 ? clases.datos[0] : undefined}
+          />
+        </Panel>
       )}
 
       {/* --------------------------------------------------------- las hojas */}
@@ -331,19 +338,22 @@ export default function DetalleGrupo({
           lo que hacés es anotar a alguien, en Clases es agregar una fecha.
 
           Sin número al costado: decía "6 alumnos, de 15 de cupo", que es lo que
-          ya dice la ficha de arriba. */}
-      <BarraAccion>
-        {vista === 'alumnos' ? (
-          <Boton onClick={() => setHoja('anotar')}>Anotar alumno</Boton>
-        ) : (
-          <>
-            {!horarioDe(grupo) && (
-              <BotonSecundario onClick={() => setHoja('fechas')}>Varias fechas</BotonSecundario>
-            )}
-            <Boton onClick={() => setHoja('clase')}>Agregar clase</Boton>
-          </>
-        )}
-      </BarraAccion>
+          ya dice Info. En Info no hay barra: lo único para hacer ahí es editar, y ese
+          botón está arriba. */}
+      {vista !== 'info' && (
+        <BarraAccion>
+          {vista === 'alumnos' ? (
+            <Boton onClick={() => setHoja('anotar')}>Anotar alumno</Boton>
+          ) : (
+            <>
+              {!horarioDe(grupo) && (
+                <BotonSecundario onClick={() => setHoja('fechas')}>Varias fechas</BotonSecundario>
+              )}
+              <Boton onClick={() => setHoja('clase')}>Agregar clase</Boton>
+            </>
+          )}
+        </BarraAccion>
+      )}
     </Marco>
   );
 }
@@ -732,12 +742,10 @@ function ListaDeClases({
   grupo,
   alTomarAsistencia,
   alCambiar,
-  avisos,
   children,
 }: {
   clases: Clase[];
   grupo: Grupo;
-  avisos?: React.ReactNode;     // lo que va arriba de todo, en la tarjeta
   alTomarAsistencia: (clase: Clase) => void;
   alCambiar: (g?: Grupo) => void;
   children?: React.ReactNode;   // lo que se aclara debajo de las que vienen
@@ -761,7 +769,6 @@ function ListaDeClases({
   return (
     <>
       <Panel>
-        {avisos}
         {queVienen.length === 0 && <Vacio>No hay clases por venir.</Vacio>}
         {queVienen.length > 0 && (
           <Partes>
@@ -1171,7 +1178,7 @@ function FormularioFechas({
 // se hubiera entrado a ningún lado. Después fue una lista de renglones sin nada, y
 // parecía de otra app.
 //
-// Va arriba de todo en "Alumnos", con lo que la lista no puede decir: cuánto dura,
+// Va en su propia pestaña, "Info", con lo que la lista no puede decir: cuánto dura,
 // la dirección y los precios.
 // ----------------------------------------------------------------------------
 function FichaDelGrupo({
