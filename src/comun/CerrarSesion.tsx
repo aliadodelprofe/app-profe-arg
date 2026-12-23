@@ -19,7 +19,9 @@ export function ConfirmarSalida({ alCancelar }: { alCancelar: () => void }) {
     setSaliendo(true);
     setError(null);
     // Si sale bien no hay nada más que hacer: la app se entera sola y muestra la entrada.
-    const { error } = await supabase.auth.signOut();
+    // `local`: sólo en este dispositivo. Sin eso Supabase cierra la sesión en todos, y
+    // salir en la computadora te sacaba también del celular.
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) {
       setError(errorDeCuenta(error));
       setSaliendo(false);
@@ -32,7 +34,8 @@ export function ConfirmarSalida({ alCancelar }: { alCancelar: () => void }) {
       confirmar="Cerrar sesión" haciendo="Cerrando…"
       trabajando={saliendo} alConfirmar={salir} alCancelar={alCancelar}
     >
-      Para volver vas a tener que entrar de nuevo, con Google o con tu contraseña.
+      Es sólo en este dispositivo. Para volver vas a tener que entrar de nuevo, con Google
+      o con tu contraseña.
       {error && <div className="mt-3"><Aviso>{error}</Aviso></div>}
     </Confirmacion>
   );
