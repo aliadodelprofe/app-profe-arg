@@ -51,40 +51,6 @@ export function PieDeMarca() {
   );
 }
 
-// ----------------------------------------------------------------------------
-// DÓNDE ESTOY PARADO — y cómo me voy
-//
-// El nombre de la escuela, que está en todas las pestañas, y al lado una pastilla con
-// la palabra de lo que abre. Son dos partes y cada una hace una cosa: el nombre
-// informa, en gris como el resto de las aclaraciones, y la pastilla se toca. Primero
-// estuvo el nombre con una flechita, y una flecha dice "esto se toca" pero no qué pasa.
-//
-// Se corta el nombre y nunca la pastilla. Son `span` y no `p` porque van adentro de la
-// bajada, que ya es un párrafo.
-// ----------------------------------------------------------------------------
-export function DondeEstoy({
-  nombre,
-  accion,
-  alTocar,
-}: {
-  nombre?: string | null;    // sin esto va la pastilla sola
-  accion: string;
-  alTocar: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={alTocar}
-      className="group flex max-w-full items-center gap-2 text-sm transition active:scale-[0.99]"
-    >
-      {nombre && <span className="min-w-0 truncate text-tenue">{nombre}</span>}
-      <span className="shrink-0 rounded-full bg-acento-suave px-2.5 py-1 text-xs font-semibold text-acento transition-colors group-hover:bg-acento group-hover:text-sobre-acento">
-        {accion}
-      </span>
-    </button>
-  );
-}
-
 export function Marco({
   children,
   conBarra = false,
@@ -196,7 +162,9 @@ export function Portada({
           <div className="flex min-w-0 items-center gap-3">
             {principal}
             <div className="min-w-0">
-              <Titulo>{titulo}</Titulo>
+              {/* Con el logo a la izquierda y la foto a la derecha, el nombre de la
+                  escuela al tamaño de siempre se partía en dos. */}
+              <Titulo chico={principal !== undefined}>{titulo}</Titulo>
               {bajada && <p className="mt-1 truncate text-sm text-tenue">{bajada}</p>}
             </div>
           </div>
@@ -1245,9 +1213,14 @@ export function Marca({
 // tamaño de un encabezado de página web; una app usa un título que ocupa el
 // ancho con confianza y letras juntas. El `text-balance` evita que un nombre
 // largo deje una palabra sola colgando en la segunda línea.
-export function Titulo({ children }: { children: ReactNode }) {
+export function Titulo({ children, chico = false }: { children: ReactNode; chico?: boolean }) {
   return (
-    <h1 className="text-pretty text-[2rem] font-bold leading-[1.1] tracking-[-0.03em] text-tinta sm:text-[1.75rem]">
+    <h1
+      className={
+        'text-pretty font-bold leading-[1.1] tracking-[-0.03em] text-tinta sm:text-[1.75rem] '
+        + (chico ? 'text-2xl' : 'text-[2rem]')
+      }
+    >
       {children}
     </h1>
   );

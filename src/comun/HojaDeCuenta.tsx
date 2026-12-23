@@ -8,7 +8,7 @@
 // cosas, y al pasar de un lado al otro lo buscan en el mismo lugar.
 // ============================================================================
 import type { ReactNode } from 'react';
-import { BotonSecundario, Hoja, SelectorDeTema } from './ui';
+import { Avatar, BotonSecundario, Hoja, SelectorDeTema } from './ui';
 
 export default function HojaDeCuenta({
   titulo,
@@ -37,6 +37,53 @@ export default function HojaDeCuenta({
         </BotonSecundario>
       </div>
     </Hoja>
+  );
+}
+
+// ----------------------------------------------------------------------------
+// EL BOTÓN QUE LA ABRE
+//
+// Arriba a la derecha, con la cara de uno y una flecha para abajo: es donde está en
+// casi todas las apps, así que se encuentra sin que nadie lo explique. Antes era una
+// pastilla celeste con palabras, pegada al nombre de la escuela, y parecía una etiqueta
+// más y no algo que se toca.
+//
+// El profe ve el logo de su escuela, cuadrado, y el alumno su foto, redonda. El marco
+// acompaña la forma.
+// ----------------------------------------------------------------------------
+export function BotonDeCuenta({
+  nombre,
+  foto,
+  escuela = false,
+  etiqueta,
+  alTocar,
+}: {
+  nombre: string;
+  foto?: string | null;
+  escuela?: boolean;
+  etiqueta: string;          // no se ve: es para quien usa lector de pantalla
+  alTocar: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={alTocar}
+      aria-label={etiqueta}
+      aria-haspopup="dialog"
+      className={
+        'group flex shrink-0 items-center gap-1 bg-panel p-1 pr-2 shadow-apoyo ring-1 ring-inset ring-linea transition '
+        + 'hover:shadow-flota hover:ring-acento/40 active:scale-[0.96] '
+        + (escuela ? 'rounded-[0.875rem]' : 'rounded-full')
+      }
+    >
+      <Avatar nombre={nombre} foto={foto} escuela={escuela} />
+      <svg
+        viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"
+        className="h-4 w-4 text-tenue transition-colors group-hover:text-acento"
+      >
+        <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
   );
 }
 

@@ -12,7 +12,7 @@
 import { supabase } from '../../lib/supabase';
 import { soyAlumnoDeAlguien } from '../datos';
 import type { Espacio } from '../datos';
-import { useCarga } from '../../comun/ui';
+import { Avatar, useCarga } from '../../comun/ui';
 import HojaDeCuenta, { Camino, Caminos } from '../../comun/HojaDeCuenta';
 
 export default function MiCuenta({
@@ -43,11 +43,13 @@ export default function MiCuenta({
       alSalir={() => supabase.auth.signOut()}
       alCerrar={alCerrar}
       arriba={
-        <p className="min-h-6 break-words leading-snug text-tenue">
-          {yo.datos?.correo && (
-            <>Entraste como <span className="font-medium text-tinta">{yo.datos.correo}</span></>
-          )}
-        </p>
+        <div className="flex items-center gap-4">
+          <Avatar nombre={espacio.name} foto={espacio.avatar_url} tam="medio" escuela />
+          <div className="min-w-0 flex-1">
+            <p className="text-lg font-bold leading-tight tracking-[-0.02em] text-tinta">{espacio.name}</p>
+            <p className="mt-0.5 min-h-5 truncate text-sm text-tenue">{yo.datos?.correo}</p>
+          </div>
+        </div>
       }
       nota={yo.datos?.esAlumno === false && (
         '¿También tomás clases? Pedile a tu profe que te anote con este correo y las vas a '
@@ -57,10 +59,7 @@ export default function MiCuenta({
       {(alCambiarEspacio || yo.datos?.esAlumno) && (
         <Caminos>
           {alCambiarEspacio && (
-            <Camino
-              titulo="Cambiar de escuela" detalle={`Ahora estás en ${espacio.name}.`}
-              alTocar={alCambiarEspacio}
-            />
+            <Camino titulo="Cambiar de escuela" alTocar={alCambiarEspacio} />
           )}
           {yo.datos?.esAlumno && (
             <Camino

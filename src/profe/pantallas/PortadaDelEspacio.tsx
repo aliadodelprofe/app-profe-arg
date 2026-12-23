@@ -8,9 +8,8 @@
 // Vive en un archivo para que sean la misma de verdad. Con el alto igual en
 // todas, al cambiar de pestaña lo único que se mueve es el título.
 //
-// La bajada es el nombre de la escuela, y al lado va "Mi cuenta": ahí se cambia de
-// escuela y se cierra sesión. Antes decía "Cambiar", y sólo si tenías más de una, así
-// que quien tenía una sola no encontraba por dónde salir.
+// Arriba a la derecha, siempre en el mismo lugar, el logo de la escuela: abre "Mi
+// cuenta", donde se cambia de escuela y se cierra sesión.
 //
 // Adentro de un grupo y en la asistencia no va: ahí se entró a algo, y lo que
 // hace falta arriba es cómo volver.
@@ -18,7 +17,8 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Espacio } from '../datos';
-import { DondeEstoy, Portada } from '../../comun/ui';
+import { Portada } from '../../comun/ui';
+import { BotonDeCuenta } from '../../comun/HojaDeCuenta';
 import MiCuenta from './MiCuenta';
 
 export default function PortadaDelEspacio({
@@ -38,8 +38,17 @@ export default function PortadaDelEspacio({
     <>
       <Portada
         titulo={titulo}
-        bajada={<DondeEstoy nombre={espacio.name} accion="Mi cuenta" alTocar={() => setEnMiCuenta(true)} />}
-        derecha={derecha}
+        bajada={espacio.name}
+        derecha={
+          <div className="flex items-center gap-2.5">
+            {derecha}
+            <BotonDeCuenta
+              nombre={espacio.name} foto={espacio.avatar_url} escuela
+              etiqueta="Mi cuenta: cambiar de escuela o cerrar sesión"
+              alTocar={() => setEnMiCuenta(true)}
+            />
+          </div>
+        }
       />
       {enMiCuenta && (
         <MiCuenta

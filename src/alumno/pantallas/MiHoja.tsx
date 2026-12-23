@@ -5,7 +5,8 @@
 // la que estaba y encontrar el perfil del otro lado. Ahora está todo acá: quién sos,
 // tus escuelas para pasar de una a otra, el color de la app y la salida.
 //
-// Se titula igual que el botón que la abre: lo que se tocó es lo que apareció.
+// El título nombra las dos cosas que hay, para que quien buscaba sus escuelas sepa que
+// está en el lugar correcto.
 // ============================================================================
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';

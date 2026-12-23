@@ -21,7 +21,7 @@ import { fecha, diaLocal, plata, hoyISO, linkMapaDe, mesDeCorte, porMes } from '
 import { agendaDelDia, diaSemana, diaYMes, duracionEnPalabras, NOMBRE_MES } from '../../comun/fechas';
 import {
   Marco, Aviso, Vacio, Destacada, AgendaDeHoy, useCarga, Campo, Texto, Boton, BotonSecundario,
-  Navegacion, IconoClases, IconoCobros, IconoResumen, Hoja, Esqueleto, Avatar, Portada, DondeEstoy,
+  Navegacion, IconoClases, IconoCobros, IconoResumen, Hoja, Esqueleto, Avatar, Portada,
   Lista, Fila, Segmentos, ChipFecha, Etiqueta, Dato, CopiarDato, BarraAccion,
   Celebracion, Desplegable, EnEspera, claseAccionTenue,
 } from '../../comun/ui';
@@ -31,6 +31,7 @@ import ComoPago from './ComoPago';
 import Perfil from './Perfil';
 import MiProgreso from './MiProgreso';
 import MiHoja from './MiHoja';
+import { BotonDeCuenta } from '../../comun/HojaDeCuenta';
 
 export default function MiEscuela({
   ficha,
@@ -49,7 +50,6 @@ export default function MiEscuela({
   // El perfil es de la persona: se lee de la misma ficha esté en la escuela que esté.
   const yo = laFichaQueMeRepresenta(fichas);
   const varias = fichas.length > 1;
-  const tituloDeLaHoja = varias ? 'Mis escuelas y mi perfil' : 'Mi perfil';
 
   // Van con la ficha y no con la escuela: ver abajo, en datos.ts, por que la
   // escuela sola no alcanza para decir "lo mio".
@@ -104,12 +104,12 @@ export default function MiEscuela({
           <Portada
             titulo={escuela}
             principal={<Avatar nombre={escuela} foto={ficha.escuela?.avatar_url} escuela />}
-            // Dice lo que hay adentro: con "Cambiar de escuela" nadie imaginaba que
-            // ahí también estaban su perfil y el botón de salir.
-            bajada={
-              <DondeEstoy
-                nombre={varias ? null : queEnsena(ficha)}
-                accion={tituloDeLaHoja}
+            bajada={queEnsena(ficha)}
+            // A la izquierda la escuela, a la derecha vos.
+            derecha={
+              <BotonDeCuenta
+                nombre={yo.full_name} foto={yo.avatar_url}
+                etiqueta={varias ? 'Mis escuelas, mi perfil o cerrar sesión' : 'Mi perfil o cerrar sesión'}
                 alTocar={() => setHojaAbierta(true)}
               />
             }
@@ -161,7 +161,7 @@ export default function MiEscuela({
 
       {hojaAbierta && (
         <MiHoja
-          titulo={tituloDeLaHoja}
+          titulo={varias ? 'Mis escuelas y mi perfil' : 'Mi perfil'}
           yo={yo}
           cambio={varias
             ? { fichaActual: ficha.id, escuelas: fichas, alElegir: alElegirEscuela }

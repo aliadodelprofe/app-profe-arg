@@ -59,7 +59,13 @@ export default function Grupos({
       portada={
         <PortadaDelEspacio
           titulo="Grupos" espacio={espacio} alCambiarEspacio={alVolver}
-          derecha={<Boton onClick={() => setCreando(true)}>Nuevo grupo</Boton>}
+          // En el celular, corto: al lado va el logo, y el título ya dice "Grupos".
+          derecha={
+            <Boton onClick={() => setCreando(true)} aria-label="Nuevo grupo">
+              <span className="sm:hidden">+ Nuevo</span>
+              <span className="hidden sm:inline">Nuevo grupo</span>
+            </Boton>
+          }
         />
       }
     >

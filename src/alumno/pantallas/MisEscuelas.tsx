@@ -19,11 +19,12 @@ import { diaSemana } from '../../comun/fechas';
 import { laFichaQueMeRepresenta } from '../datos';
 import type { MiFicha, ResumenEscuela } from '../datos';
 import {
-  Marco, Aviso, Vacio, Esqueleto, Avatar, Portada,
+  Marco, Aviso, Vacio, Esqueleto, Portada,
 } from '../../comun/ui';
 import { Recibidor, Entrada } from '../../comun/Recibidor';
 import Perfil from './Perfil';
 import MiHoja from './MiHoja';
+import { BotonDeCuenta } from '../../comun/HojaDeCuenta';
 
 export default function MisEscuelas({
   correo,
@@ -71,13 +72,11 @@ export default function MisEscuelas({
             bajada="Elegí a qué escuela entrar."
             correo={correo}
             derecha={
-              <button
-                type="button" onClick={() => setHojaAbierta(true)}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-sobre-acento/45 bg-acento py-1.5 pl-2 pr-3.5 text-sm font-medium text-sobre-acento transition hover:border-sobre-acento active:scale-[0.97]"
-              >
-                <Avatar nombre={yo.full_name} foto={yo.avatar_url} tam="chico" />
-                Mi perfil
-              </button>
+              <BotonDeCuenta
+                nombre={yo.full_name} foto={yo.avatar_url}
+                etiqueta="Mi perfil o cerrar sesión"
+                alTocar={() => setHojaAbierta(true)}
+              />
             }
           />
         }
