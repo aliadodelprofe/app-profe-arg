@@ -22,7 +22,7 @@ import Entrar from './pantallas/Entrar';
 import MiEscuela from './pantallas/MiEscuela';
 import MisEscuelas from './pantallas/MisEscuelas';
 import Invitaciones from './pantallas/Invitaciones';
-import Salir from './pantallas/Salir';
+import { Salir } from '../comun/CerrarSesion';
 
 export default function AppAlumno() {
   const [sesion, setSesion] = useState<Session | null>(null);
@@ -98,7 +98,7 @@ function Adentro({ sesion }: { sesion: Session }) {
 
   // Las tres pantallas en las que todavía no se entró a ninguna escuela.
   const recibidor = (titulo: string) => (
-    <Recibidor titulo={titulo} correo={correo} derecha={<Salir sobrePetroleo />} />
+    <Recibidor titulo={titulo} correo={correo} derecha={<Salir />} />
   );
 
   if (error) {

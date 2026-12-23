@@ -44,7 +44,6 @@ export default function MiHoja({
   return (
     <HojaDeCuenta
       titulo={titulo}
-      alSalir={() => supabase.auth.signOut()}
       alCerrar={alCerrar}
       arriba={
         <div className="flex items-center gap-4">

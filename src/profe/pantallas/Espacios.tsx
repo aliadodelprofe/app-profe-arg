@@ -20,7 +20,7 @@ import {
 import { Acciones } from '../../comun/Formulario';
 import { Panel } from '../../comun/Tarjetas';
 import { Recibidor, Entrada } from '../../comun/Recibidor';
-import Salir from './Salir';
+import { Salir } from '../../comun/CerrarSesion';
 
 export default function Espacios({
   email,
@@ -57,7 +57,7 @@ export default function Espacios({
             titulo="Hola, profe."
             bajada={alumno.datos === false ? 'Empecemos por crear tu escuela.' : undefined}
             correo={email}
-            derecha={<Salir sobrePetroleo />}
+            derecha={<Salir />}
           />
         }
       >
@@ -109,7 +109,7 @@ export default function Espacios({
       portada={
         <Recibidor
           titulo="Tus escuelas." bajada="Elegí con cuál arrancás."
-          correo={email} derecha={<Salir sobrePetroleo />}
+          correo={email} derecha={<Salir />}
         />
       }
     >

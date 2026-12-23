@@ -1053,6 +1053,7 @@ export function Confirmacion({
   titulo,
   children,
   confirmar,
+  haciendo = 'Cambiando…',
   trabajando = false,
   alConfirmar,
   alCancelar,
@@ -1060,6 +1061,7 @@ export function Confirmacion({
   titulo: string;
   children: ReactNode;
   confirmar: string;
+  haciendo?: string;         // lo que dice mientras trabaja
   trabajando?: boolean;
   alConfirmar: () => void;
   alCancelar: () => void;
@@ -1098,7 +1100,7 @@ export function Confirmacion({
         <div className="mb-5 text-sm leading-relaxed text-tenue">{children}</div>
         <div className="flex gap-2">
           <Boton type="button" onClick={alConfirmar} disabled={trabajando}>
-            {trabajando ? 'Cambiando…' : confirmar}
+            {trabajando ? haciendo : confirmar}
           </Boton>
           <BotonSecundario ref={cancelarRef} type="button" onClick={alCancelar} disabled={trabajando}>
             Cancelar

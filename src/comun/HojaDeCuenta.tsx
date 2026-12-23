@@ -7,24 +7,30 @@
 // La usan el profe y el alumno. Es la misma para los dos porque muchos son las dos
 // cosas, y al pasar de un lado al otro lo buscan en el mismo lugar.
 // ============================================================================
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Avatar, BotonSecundario, Hoja, SelectorDeTema } from './ui';
+import { ConfirmarSalida } from './CerrarSesion';
 
 export default function HojaDeCuenta({
   titulo,
   arriba,
   children,
   nota,
-  alSalir,
   alCerrar,
 }: {
   titulo: string;
   arriba: ReactNode;         // quién sos
   children?: ReactNode;      // adónde se puede ir: `Caminos`
   nota?: ReactNode;
-  alSalir: () => void;
   alCerrar: () => void;
 }) {
+  const [saliendo, setSaliendo] = useState(false);
+
+  // En lugar de la hoja y no encima: dos capas una arriba de la otra no se sabe cuál
+  // se está cerrando. Si se arrepiente, vuelve a la hoja.
+  if (saliendo) return <ConfirmarSalida alCancelar={() => setSaliendo(false)} />;
+
   return (
     <Hoja titulo={titulo} alCerrar={alCerrar}>
       <div className="flex flex-col gap-6">
@@ -32,7 +38,7 @@ export default function HojaDeCuenta({
         {children}
         <SelectorDeTema />
         {nota && <p className="text-sm leading-relaxed text-tenue">{nota}</p>}
-        <BotonSecundario type="button" className="w-full" onClick={alSalir}>
+        <BotonSecundario type="button" className="w-full" onClick={() => setSaliendo(true)}>
           Cerrar sesión
         </BotonSecundario>
       </div>
