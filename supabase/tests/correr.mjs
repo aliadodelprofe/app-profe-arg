@@ -40,6 +40,7 @@ const PRUEBAS = [
   'invitaciones.sql',
   'forma_de_pago.sql',
   'elegir_como_paga.sql',
+  'el_profe_pone_como_paga.sql',
   'saldo_a_favor.sql',
   'lo_que_vencio.sql',
   'mantenimiento.sql',

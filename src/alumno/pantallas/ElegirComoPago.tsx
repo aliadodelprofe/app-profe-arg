@@ -18,21 +18,27 @@ import { Aviso, Boton } from '../../comun/ui';
 import { Elegir } from '../../comun/Formulario';
 import { Panel } from '../../comun/Tarjetas';
 
-// La cuota no siempre arranca este mes: si ya hubo clases, espera al que viene. Eso
+// El cambio no siempre arranca este mes: si ya hubo clases, espera al que viene. Eso
 // se dice ANTES de elegir, porque cambia lo que va a pagar en estos días.
-function cuandoArranca(desde: string): string {
-  if (desde.slice(0, 7) <= hoyISO().slice(0, 7)) return '';
-  return ` Desde el 1 de ${NOMBRE_MES[Number(desde.slice(5, 7)) - 1]}; hasta ahí, por clase.`;
+//
+// Lo que corre hasta ahí suele ser por clase, pero no siempre: si el alumno tardó en
+// entrar, el profe pudo haberle puesto la cuota (migración 0051).
+function cuandoArranca(f: FormaDePago, modo: Modo): string {
+  if (modo === f.modo || f.modo === 'one_time') return '';
+  if (f.cuota_desde.slice(0, 7) <= hoyISO().slice(0, 7)) return '';
+  const mes = NOMBRE_MES[Number(f.cuota_desde.slice(5, 7)) - 1];
+  return ` Desde el 1 de ${mes}; hasta ahí, ${f.modo === 'per_period' ? 'la cuota' : 'por clase'}.`;
 }
 
 export function opcionesDe(f: FormaDePago): { valor: Modo; titulo: string; detalle: string }[] {
   return [
     f.por_clase !== null && {
-      valor: 'per_session' as Modo, titulo: 'Por clase', detalle: `${plata(f.por_clase)} cada clase.`,
+      valor: 'per_session' as Modo, titulo: 'Por clase',
+      detalle: `${plata(f.por_clase)} cada clase.${cuandoArranca(f, 'per_session')}`,
     },
     f.por_mes !== null && {
       valor: 'per_period' as Modo, titulo: 'Por mes',
-      detalle: `${plata(f.por_mes)} todos los meses.${cuandoArranca(f.cuota_desde)}`,
+      detalle: `${plata(f.por_mes)} todos los meses.${cuandoArranca(f, 'per_period')}`,
     },
     f.todo_junto !== null && {
       valor: 'one_time' as Modo, titulo: 'Todo junto',

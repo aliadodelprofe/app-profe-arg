@@ -8,7 +8,7 @@ import {
   darDeBaja, volverAAnotar, quitarInscripcion, dejarLaEscuela, volverALaEscuela,
   traerFicha, editarFicha,
   mesEnPalabras, precioDe, precioDelGrupo, asegurarCargos,
-  buscarPorCorreo, formasDelGrupo, mesSiguiente, sinNombre,
+  buscarPorCorreo, formasDelGrupo, mesQueArrancaLaCuota, mesSiguiente, ponerFormaDePago, sinNombre,
   nombreFormato, nombreCobro, fecha, plata,
   periodoDe, porAlumno, porMes, mesDeCorte, NOMBRE_MES,
 } from '../datos';
@@ -186,6 +186,7 @@ export default function DetalleGrupo({
                     key={g.alumno.id}
                     grupo={grupo}
                     persona={g}
+                    arrancaLaCuota={mesQueArrancaLaCuota(clases.datos ?? [])}
                     alCambiar={inscripciones.recargar}
                   />
                 ))}
@@ -1278,10 +1279,12 @@ function Accion({
 function FilaAlumno({
   grupo,
   persona,
+  arrancaLaCuota,
   alCambiar,
 }: {
   grupo: Grupo;
   persona: AlumnoDelGrupo;
+  arrancaLaCuota: string | null;   // 'YYYY-MM', o vacío si es este mes
   alCambiar: () => void;
 }) {
   // Una persona puede tener varios arreglos encadenados. "inscripcion" es el
@@ -1292,6 +1295,7 @@ function FilaAlumno({
   const [trabajando, setTrabajando] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
   const [editandoFicha, setEditandoFicha] = useState(false);
+  const [poniendoComoPaga, setPoniendoComoPaga] = useState(false);
   // La hoja del alumno. Las acciones viven adentro: en la fila eran cuatro
   // botones por persona, y seis personas hacían veinticuatro botones iguales.
   const [abierto, setAbierto] = useState(false);
@@ -1311,6 +1315,7 @@ function FilaAlumno({
       setAbierto(false);
       setConfirmando(false);
       setConfirmandoEscuela(false);
+      setPoniendoComoPaga(false);
       setTrabajando(false);
       alCambiar();
     } catch (e) {
@@ -1364,7 +1369,7 @@ function FilaAlumno({
         detalle={detalles.length > 0 ? detalles.join(' · ') : null}
         valor={plata(precioDe(grupo, inscripcion))}
         bajoValor={nombreCobro[inscripcion.billing_mode]}
-        alTocar={() => { setAbierto(true); setConfirmando(false); }}
+        alTocar={() => { setAbierto(true); setConfirmando(false); setPoniendoComoPaga(false); }}
       />
 
       {abierto && (
@@ -1397,7 +1402,16 @@ function FilaAlumno({
 
             {error && <Aviso>{error}</Aviso>}
 
-            {confirmandoEscuela ? (
+            {poniendoComoPaga ? (
+              <PonerComoPaga
+                grupo={grupo}
+                actual={(persona.futuro ?? inscripcion).billing_mode}
+                arrancaLaCuota={arrancaLaCuota}
+                trabajando={trabajando}
+                alGuardar={(m) => hacer(() => ponerFormaDePago(grupo.id, persona.alumno.id, m))}
+                alCancelar={() => setPoniendoComoPaga(false)}
+              />
+            ) : confirmandoEscuela ? (
               <div>
                 <p className="mb-3 text-sm text-tenue">
                   Sale de <span className="text-tinta">todos</span> los grupos de la
@@ -1467,6 +1481,16 @@ function FilaAlumno({
                     Corregir la ficha
                   </BotonSecundario>
                 )}
+                {/* Cómo paga lo elige el alumno. Pero el que no entra nunca no elige, y
+                    arregla con su profe. Desde que acepta, este botón no está más. */}
+                {activa && !persona.alumno.user_id && formasDelGrupo(grupo).length > 1 && (
+                  <BotonSecundario
+                    type="button" className="w-full"
+                    onClick={() => { setError(null); setPoniendoComoPaga(true); }}
+                  >
+                    Cambiar cómo paga
+                  </BotonSecundario>
+                )}
                 {/* ACÁ NO SE COBRA NADA A MANO. Había un "Cobrar algo aparte", para
                     materiales o un recupero, y se sacó el 22/12/2026: el alumno paga
                     su clase, su cuota o su taller, y eso lo genera asegurar_cargos()
@@ -1531,6 +1555,61 @@ function FilaAlumno({
         </Hoja>
       )}
     </>
+  );
+}
+
+// ----------------------------------------------------------------------------
+// Cómo paga uno que todavía no entró a la app.
+//
+// Se dice que después elige él: si no, el día que el alumno acepta y se pasa a otra
+// forma, el profe cree que la app le cambió lo que había puesto.
+// ----------------------------------------------------------------------------
+function PonerComoPaga({
+  grupo,
+  actual,
+  arrancaLaCuota,
+  trabajando,
+  alGuardar,
+  alCancelar,
+}: {
+  grupo: Grupo;
+  actual: ModoCobro;
+  arrancaLaCuota: string | null;
+  trabajando: boolean;
+  alGuardar: (modo: ModoCobro) => void;
+  alCancelar: () => void;
+}) {
+  const [modo, setModo] = useState<ModoCobro>(actual);
+  const precio = (m: ModoCobro) => plata(precioDelGrupo(grupo, m));
+  const desde = arrancaLaCuota && actual !== 'per_period'
+    ? ` Desde ${mesEnPalabras(arrancaLaCuota)}; hasta ahí, por clase.`
+    : '';
+  const como: Record<ModoCobro, { titulo: string; detalle: string }> = {
+    per_session: { titulo: 'Por clase', detalle: `${precio('per_session')} cada clase.` },
+    per_period: { titulo: 'Por mes', detalle: `${precio('per_period')} todos los meses.${desde}` },
+    one_time: {
+      titulo: 'Todo junto',
+      detalle: `${precio('one_time')} una sola vez. Reemplaza las clases sueltas.`,
+    },
+  };
+
+  return (
+    <form
+      onSubmit={(e) => { e.preventDefault(); alGuardar(modo); }}
+      className="flex flex-col gap-4"
+    >
+      <Elegir<ModoCobro>
+        etiqueta="Cómo paga" valor={modo} alElegir={setModo}
+        opciones={formasDelGrupo(grupo).map((m) => ({ valor: m, ...como[m] }))}
+      />
+      <p className="text-sm leading-snug text-tenue">
+        Es para quien no usa la app. Si algún día acepta la invitación, elige el alumno.
+      </p>
+      <Acciones
+        texto="Guardar" haciendo="Guardando…" trabajando={trabajando}
+        deshabilitado={modo === actual} alCancelar={alCancelar}
+      />
+    </form>
   );
 }
 

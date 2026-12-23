@@ -13,7 +13,7 @@
 import { supabase } from '../lib/supabase';
 import { idUnico } from '../comun/id';
 import {
-  NOMBRE_DIA, hoyISO, fecha, diaLocal,
+  NOMBRE_DIA, hoyISO, mesSiguiente, fecha, diaLocal,
 } from '../comun/fechas';
 
 // Re-exportado para que las pantallas sigan pidiendo todo a datos.ts.
@@ -1144,6 +1144,36 @@ export async function asegurarCargos(grupoId: string): Promise<number> {
   const { data, error } = await supabase.rpc('asegurar_cargos', { p_grupo_id: grupoId });
   if (error) throw new Error(error.message);
   return Number(data ?? 0);
+}
+
+// ---------------------------------------------------------------------------
+// PONER CÓMO PAGA EL QUE NO ENTRÓ  (migración 0051)
+//
+// Sólo mientras no aceptó la invitación: la base lo rechaza después. Va por una función
+// y no por un update porque cambiar de forma mueve cobros —los que ya no corresponden
+// se cancelan, lo pagado queda a favor— y eso no se puede hacer a medias.
+// ---------------------------------------------------------------------------
+export async function ponerFormaDePago(
+  grupoId: string, alumnoId: string, modo: ModoCobro,
+): Promise<void> {
+  const { error } = await supabase.rpc('poner_forma_de_pago', {
+    p_grupo_id: grupoId,
+    p_student_id: alumnoId,
+    p_modo: modo,
+  });
+  if (error) throw new Error(error.message);
+}
+
+// Desde qué mes valdría la cuota, si se la elige hoy. Es la misma regla que
+// desde_cuando_la_cuota() en la base, que es la que manda: esto es para poder decirlo
+// antes de tocar el botón. Vacío quiere decir "desde este mes".
+export function mesQueArrancaLaCuota(clases: Clase[]): string | null {
+  const hoy = hoyISO();
+  const mes = hoy.slice(0, 7);
+  const enPie = clases.filter((c) => c.status === 'scheduled');
+  if (enPie.some((c) => c.date.slice(0, 7) === mes && c.date < hoy)) return mesSiguiente(mes);
+  const proxima = enPie.map((c) => c.date).filter((d) => d >= hoy).sort()[0];
+  return proxima && proxima.slice(0, 7) > mes ? proxima.slice(0, 7) : null;
 }
 
 // ---------------------------------------------------------------------------
