@@ -11,7 +11,7 @@ import type { FormEvent } from 'react';
 import {
   misClases, misCargos, miSaldo, misPagos, declararPago,
   subirComprobante, COMPROBANTE_MAX_MB, misArreglos, misMediosDePago, queEnsena,
-  misAsistencias, misCuotasPagadas, laFichaQueMeRepresenta,
+  misAsistencias, misCuotasPagadas, laFichaQueMeRepresenta, misFormasPorElegir,
 } from '../datos';
 import type {
   MiFicha, MiClase, MiCargo, MiPago, MiSaldo, MiArreglo, DondeTransferir as TipoDestino,
@@ -28,6 +28,7 @@ import {
 import { claseEnlace, Panel, PanelDeLista, PanelDeMes } from '../../comun/Tarjetas';
 import { vencidas, vencido } from '../../comun/palabras';
 import ComoPago from './ComoPago';
+import ElegirComoPago from './ElegirComoPago';
 import Perfil from './Perfil';
 import MiProgreso from './MiProgreso';
 import MiHoja from './MiHoja';
@@ -58,6 +59,9 @@ export default function MiEscuela({
   const saldo = useCarga(() => miSaldo(ficha), [ficha.id]);
   const pagos = useCarga(() => misPagos(ficha), [ficha.id]);
   const arreglos = useCarga(() => misArreglos(ficha), [ficha.id]);
+  // Si falla no se avisa: mientras no elige corre por clase, y se vuelve a preguntar
+  // la próxima vez que entre.
+  const porElegir = useCarga(() => misFormasPorElegir(ficha), [ficha.id]);
   const destinos = useCarga(() => misMediosDePago(ficha.tenant_id), [ficha.tenant_id]);
   const asistencias = useCarga(() => misAsistencias(ficha), [ficha.id]);
   // Si falla no se avisa: es un renglón de Progreso que no aparece, y lo demás anda.
@@ -117,6 +121,22 @@ export default function MiEscuela({
         }
       >
 
+      {/* Arriba de todo en Clases y en Pagos: hasta que conteste corre una forma de
+          pago que no eligió. En Progreso no, que no tiene nada que ver. */}
+      {tab !== 'progreso' && (porElegir.datos ?? []).map((f) => (
+        <div key={f.grupo_id} className="mb-5">
+          <ElegirComoPago
+            forma={f}
+            alElegir={() => {
+              porElegir.recargar();
+              arreglos.recargar();
+              cargos.recargar();
+              saldo.recargar();
+            }}
+          />
+        </div>
+      ))}
+
       {tab === 'clases' && (
         <MisClases
           clases={clases.datos}
@@ -146,6 +166,7 @@ export default function MiEscuela({
           errorArreglos={arreglos.error}
           destinos={destinos.datos ?? []}
           alCambiarArreglo={() => {
+            porElegir.recargar();
             arreglos.recargar();
             cargos.recargar();
             saldo.recargar();

@@ -96,7 +96,7 @@ publica.
 | Poner el Site URL en el dominio nuevo | Supabase, mismo lugar |
 | Agregar `https://<dominio>` a *Authorized JavaScript origins* | Google Cloud → Clients |
 | **Sacar `http://localhost:3000`** de esos orígenes | Google Cloud, mismo lugar |
-| Correr las migraciones 0001 → 0049 en `aliado-prod` | SQL Editor |
+| Correr las migraciones 0001 → 0050 en `aliado-prod` | SQL Editor |
 | Encender `Confirm email` en `aliado-prod` | Supabase → Authentication |
 | **Configurar el correo propio (SMTP) también en `aliado-prod`**, con otra clave de Resend. En `aliado-dev` ya está, y tadan.app quedó verificado en Resend el 23/12/2026: el de Supabase sólo le escribe a los miembros del equipo y manda 2 por hora. Sin esto, nadie de afuera puede confirmar su cuenta ni recuperar la contraseña | Supabase → Authentication → Emails → SMTP Settings |
 | Pegar los textos de `supabase/correos/`, cambiando la dirección del logo por `https://tadan.app/logo-tadan-correo.png` (hoy sale del depósito `marca` de `aliado-dev`, porque la web no está publicada) | Supabase → Authentication → Emails |
@@ -156,6 +156,7 @@ publica.
 | `0047_en_que_semana_vienen_mas.sql` | La vista `tenant_week_attendance`: el presentismo por semana del mes (1-7, 8-14, 15-21, 22-fin). No toca datos | Aplicada |
 | `0048_cuanto_salia_la_clase_suelta.sql` | `charges.session_price`: cada cuota anota, al nacer, cuánto salía la clase suelta. De ahí sale lo que el alumno lleva ahorrado. Lo completa un trigger, el primero del proyecto. No entra en ningún saldo | Aplicada |
 | `0049_la_limpieza_de_fotos_se_enciende.sql` | Enciende el borrado de `archivos_sueltos` y le corrige dos cosas a la 0041: las siete noches ahora son seguidas de verdad, y un borrado que falla se vuelve a pedir. **Borra archivos** | Aplicada |
+| `0050_el_alumno_elige_al_aceptar.sql` | El profe anota sólo con el correo. Al aceptar, el alumno pone su nombre y elige cómo paga; hasta entonces corre por clase (`enrollments.billing_chosen_at` vacío). `elegir_forma_de_pago()`, `mis_formas_por_elegir()`, y `aceptar_invitacion()` recibe nombre y elección. Corrige el cobro doble de `cambiar_forma_de_pago()`: la clase del mes que viene ya cobrada se sumaba a la cuota | Escrita el 23/12/2026, **falta correrla** |
 
 **Nada se aplicó todavía en `aliado-prod`.**
 
@@ -189,6 +190,7 @@ publica.
 | `supabase/tests/mantenimiento.sql` | La tarea programada: que esté agendada, que corra sin errores, que recorra los grupos de **todos** los profesores, que correrla de nuevo no genere nada, y que ningún profesor pueda ejecutarla ni leer su registro. Correr como `postgres`. Repetible |
 | `supabase/tests/clases_automaticas.sql` | `asegurar_clases()`: que cree todos los días fijos hasta fin del mes que viene, que no duplique, que no vaya hacia atrás, que no resucite una clase cancelada, que respete el fin del grupo y que nadie genere clases en un espacio ajeno. En una transacción que se deshace. Repetible |
 | `supabase/tests/forma_de_pago.sql` | `cambiar_forma_de_pago()`: que valga desde el 1 del mes que viene, que cierre lo vigente a fin de mes, que cambiar de opinión corrija en vez de apilar, que no se elija una forma sin precio y que nadie toque el arreglo de un espacio ajeno. En una transacción que se deshace. Repetible |
+| `supabase/tests/elegir_como_paga.sql` | La 0050: que sin elegir se cobre por clase, que no se acepte sin nombre ni a medias, que elegir la cuota se lleve el cobro de la clase, que con el mes empezado espere al 1, que lo ya pagado no se pierda, que no se elija dos veces ni por otra persona, y que cambiar a la cuota no cobre doble. Arma su propia escuela. En una transacción que se deshace |
 | `supabase/tests/medios_de_pago.sql` | Los medios de pago (0024, 0025): que el profesor cargue los suyos y ninguno ajeno, que el alumno los vea y **no** los pueda cambiar, que lo archivado no le llegue, y que un CBU cortado no entre. En una transacción que se deshace. Repetible |
 | `supabase/tests/logo_de_la_escuela.sql` | El logo (0026): que lo ponga solo el dueño, que el alumno lo vea y no lo toque, y que nadie suba archivos a la carpeta de otro espacio. En una transacción que se deshace. Repetible |
 | `supabase/tests/avatares.sql` | El depósito de fotos (0027, 0028): que cada uno escriba en su carpeta y en ninguna otra. **No prueba el borrado**: Supabase lo prohíbe desde SQL, va por la Storage API. En una transacción que se deshace. Repetible |
@@ -286,7 +288,7 @@ esto necesita el SQL Editor.
 | Qué | Tamaño | Nota |
 |---|---|---|
 | **Publicar** | Mediano | Vercel, dominio, y los cinco ajustes de Supabase y Google Cloud de la sección "Dos apps, dos despliegues" |
-| Correr 0001 → 0049 en `aliado-prod` | Mediano | En orden, una por una, con `control_general.sql` después de cada una |
+| Correr 0001 → 0050 en `aliado-prod` | Mediano | En orden, una por una, con `control_general.sql` después de cada una |
 | El logo y la paleta | Chico | El nombre ya está: **Tadán**, desde el 11/11/2026. Falta la identidad visual, que trabaja Astrid, y presentar la marca en INPI |
 | Imputación dirigida | Chico | Elegir a qué cuota va un pago, en vez del orden automático |
 | El `limit` que le falta a `cambiar_forma_de_pago` | Chico | Si un alumno llegara a tener dos fichas reclamadas en la misma escuela, el `select` de la ficha devuelve dos filas y la función tira un error de Postgres sin explicación. No pasa hoy, pero no está atado |

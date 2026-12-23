@@ -14,7 +14,7 @@ import type { Session } from '@supabase/supabase-js';
 import { NuevaClave } from '../comun/Clave';
 import { LLEGADA } from '../comun/llegada';
 import { supabase } from '../lib/supabase';
-import { invitacionesPendientes, laFichaQueMeRepresenta, misFichas, resumenDeMisEscuelas, sincronizarMiCorreo } from './datos';
+import { invitacionesPendientes, laFichaQueMeRepresenta, misFichas, nombreDeGoogle, resumenDeMisEscuelas, sincronizarMiCorreo } from './datos';
 import type { MiFicha, Invitacion, ResumenEscuela } from './datos';
 import { Marco, Cargando, Aviso } from '../comun/ui';
 import { Recibidor } from '../comun/Recibidor';
@@ -137,13 +137,9 @@ function Adentro({ sesion }: { sesion: Session }) {
         <Invitaciones
           invitaciones={invitaciones}
           yo={fichas.length > 0 ? laFichaQueMeRepresenta(fichas) : undefined}
+          nombreSugerido={nombreDeGoogle(sesion.user)}
           alResponder={alResponder}
         />
-        {fichas.length === 0 && (
-          <p className="mt-6 text-center text-sm leading-snug text-tenue">
-            Cuando aceptes, acá van a estar tus clases y tu cuenta.
-          </p>
-        )}
       </Marco>
     );
   }

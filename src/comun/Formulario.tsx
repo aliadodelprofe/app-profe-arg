@@ -69,7 +69,7 @@ export function Elegir<T extends string>({
   alElegir,
 }: {
   etiqueta: string;
-  valor: T;
+  valor: T | null;           // en nulo, ninguna viene marcada
   opciones: { valor: T; titulo: string; detalle: string }[];
   alElegir: (v: T) => void;
 }) {

@@ -84,21 +84,26 @@ const num = (v: unknown): number => Number(v ?? 0);
 // persona te cobre. Por eso no pasa solo. La app muestra quién te anotó, con
 // qué nombre y a qué grupo, y espera una respuesta.
 // ---------------------------------------------------------------------------
-// Cómo le van a cobrar. Pueden ser varias: quien se suma a mitad de mes tiene
-// el resto del mes por clase y la cuota desde el 1 del siguiente.
+export type Modo = 'per_session' | 'per_period' | 'one_time';
+
+// Los precios de un grupo, para elegir cómo pagarlo (migración 0050). `modo` es la
+// forma que corre hoy, mientras no elija.
 export type FormaDePago = {
-  grupo: string | null;
-  modo: 'per_session' | 'per_period' | 'one_time';
-  precio: number | null;
+  grupo_id: string;
+  grupo: string;
+  modo: Modo;
   desde: string | null;
-  hasta: string | null;
+  por_clase: number | null;
+  por_mes: number | null;
+  todo_junto: number | null;
+  cuota_desde: string;         // si elige la cuota, desde qué día vale
 };
 
 export type Invitacion = {
   student_id: string;
   escuela: string;
   disciplina: string | null;
-  anotado_como: string;
+  anotado_como: string | null;   // vacío si el profe puso sólo el correo
   grupos: string;
   formas_de_pago: FormaDePago[];
 };
@@ -109,13 +114,23 @@ export async function invitacionesPendientes(): Promise<Invitacion[]> {
   return (data ?? []) as Invitacion[];
 }
 
-export async function aceptarInvitacion(studentId: string, yo?: MiFicha): Promise<void> {
-  const { error } = await supabase.rpc('aceptar_invitacion', { p_student_id: studentId });
+// El nombre y la forma de pago van en la misma llamada que el sí: o queda todo, o no
+// queda nada. Cortado en el medio, entraría sin nombre o sin haber elegido.
+export async function aceptarInvitacion(
+  studentId: string,
+  nombre: string,
+  formas: { grupo_id: string; modo: Modo }[],
+  yo?: MiFicha,
+): Promise<void> {
+  const { error } = await supabase.rpc('aceptar_invitacion', {
+    p_student_id: studentId,
+    p_nombre: nombre,
+    p_formas: formas,
+  });
   if (error) throw new Error(error.message);
 
-  // Si ya cursaba en otra escuela, la ficha nueva se pone al día con su nombre y
-  // su foto. Sin esto el profe nuevo lo veía sin cara y con el nombre que él
-  // mismo había tipeado, aunque la persona ya hubiera elegido otro.
+  // Si ya cursaba en otra escuela, la ficha nueva se pone al día con su foto. Sin
+  // esto el profe nuevo lo veía sin cara, aunque la persona ya hubiera puesto una.
   //
   // Si falla no se le dice nada: la invitación quedó aceptada, que es lo que vino
   // a hacer, y el perfil se empareja la próxima vez que lo guarde.
@@ -126,6 +141,23 @@ export async function aceptarInvitacion(studentId: string, yo?: MiFicha): Promis
       console.error('No se pudo emparejar el perfil en la escuela nueva:', e);
     }
   }
+}
+
+// Los grupos de esta escuela donde todavía no eligió. Es para el que ya estaba: al
+// nuevo se le pregunta en la invitación.
+export async function misFormasPorElegir(ficha: MiFicha): Promise<FormaDePago[]> {
+  const { data, error } = await supabase.rpc('mis_formas_por_elegir');
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as (FormaDePago & { student_id: string })[])
+    .filter((f) => f.student_id === ficha.id);
+}
+
+export async function elegirFormaDePago(grupoId: string, modo: Modo): Promise<void> {
+  const { error } = await supabase.rpc('elegir_forma_de_pago', {
+    p_grupo_id: grupoId,
+    p_modo: modo,
+  });
+  if (error) throw new Error(error.message);
 }
 
 export async function rechazarInvitacion(studentId: string): Promise<void> {
@@ -478,6 +510,13 @@ export async function guardarMiPerfil(
   });
   if (error) throw new Error(error.message);
   return Number(data ?? 0);
+}
+
+// Y el nombre, para no hacérselo escribir. Se le muestra antes de guardarlo.
+export function nombreDeGoogle(usuario: { user_metadata?: Record<string, unknown> }): string {
+  const m = usuario.user_metadata ?? {};
+  const nombre = m.full_name ?? m.name;
+  return typeof nombre === 'string' ? nombre : '';
 }
 
 // La foto que Google ya tiene de la persona. Si entró con Google, no hay

@@ -8,7 +8,7 @@ import {
   darDeBaja, volverAAnotar, quitarInscripcion, dejarLaEscuela, volverALaEscuela,
   traerFicha, editarFicha,
   mesEnPalabras, precioDe, precioDelGrupo, asegurarCargos,
-  inscribirConArranqueDiferido, mesSiguiente,
+  buscarPorCorreo, formasDelGrupo, mesSiguiente, sinNombre,
   nombreFormato, nombreCobro, fecha, plata,
   periodoDe, porAlumno, porMes, mesDeCorte, NOMBRE_MES,
 } from '../datos';
@@ -163,9 +163,9 @@ export default function DetalleGrupo({
             <Vacio
               pasos={[
                 ['Tocá "Anotar alumno"', 'Abajo de todo.'],
-                ['Nombre y correo', 'Es el correo con el que va a entrar.'],
-                ['Elegí cómo paga', 'Y el primer cobro se genera solo.'],
+                ['Poné su correo', 'Es con el que va a entrar.'],
                 ['Pasale la invitación', 'Te la damos escrita, para pegar en WhatsApp.'],
+                ['El alumno hace el resto', 'Acepta, pone su nombre y elige cómo paga.'],
               ]}
             >
               Todavía no hay nadie anotado en este grupo.
@@ -265,7 +265,7 @@ export default function DetalleGrupo({
       )}
 
       {recien && (
-        <Hoja titulo={`${recien.nombre} ya está en el grupo`} alCerrar={() => setRecien(null)}>
+        <Hoja titulo={`${recien.nombre || recien.correo} ya está en el grupo`} alCerrar={() => setRecien(null)}>
           <div className="flex flex-col gap-3">
             <Invitacion invitado={recien} grupo={grupo.name} />
             <BotonSecundario type="button" className="w-full" onClick={() => setRecien(null)}>
@@ -337,6 +337,11 @@ export default function DetalleGrupo({
 // (existe una vez en tu escuela) y la INSCRIPCIÓN (lo mete en este grupo, con
 // su precio y su forma de pago). Alguien que ya cursa otro grupo tuyo no
 // necesita ficha nueva; necesita otra inscripción.
+//
+// SE PIDE EL CORREO Y NADA MÁS (23/12/2026). Antes pedía también el nombre y cómo
+// paga, y las dos cosas son del alumno: el nombre lo pone él al aceptar, y la forma de
+// pago la elige viendo los precios. El nombre quedó, opcional, porque hasta que
+// acepte el profe toma asistencia con lo que haya acá.
 // ----------------------------------------------------------------------------
 function FormularioAlumno({
   espacio,
@@ -361,18 +366,7 @@ function FormularioAlumno({
   const [nombre, setNombre] = useState('');
   const [email, setEmail] = useState('');
   const [elegido, setElegido] = useState('');
-  // Las formas que este grupo puede cobrar de verdad, que son las que tienen
-  // precio cargado. Si no hay ninguna, el formulario lo dice en vez de dejar
-  // anotar a alguien que nunca va a recibir un cargo.
-  const formasConPrecio = ([
-    { valor: 'per_session' as ModoCobro, texto: 'Por clase' },
-    { valor: 'per_period' as ModoCobro, texto: 'Por mes' },
-    { valor: 'one_time' as ModoCobro, texto: 'Todo junto' },
-  ]).filter((o) => precioDelGrupo(grupo, o.valor) !== null);
-
-  const [cobro, setCobro] = useState<ModoCobro>(
-    formasConPrecio[0]?.valor ?? 'per_session',
-  );
+  const formas = formasDelGrupo(grupo);
   const [diferir, setDiferir] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
@@ -395,6 +389,10 @@ function FormularioAlumno({
   const mesEmpezado = clases.some(
     (c) => c.status === 'scheduled' && c.date.slice(0, 7) === mes && c.date < hoyISO(),
   );
+  // Con las dos formas no hay nada que preguntar: corre por clase, y si el alumno elige
+  // la cuota, la base la arranca cuando corresponde. Pero un grupo que SÓLO cobra por
+  // mes no tiene cómo cobrar los días que quedan, y eso lo decide el profe.
+  const preguntarArranque = formas.length === 1 && formas[0] === 'per_period' && mesEmpezado;
 
   async function guardar(e: FormEvent) {
     e.preventDefault();
@@ -402,35 +400,35 @@ function FormularioAlumno({
     setError(null);
     try {
       let alumnoId = elegido;
+      let invitado: Invitado | null = null;
 
       if (quien === 'nuevo') {
-        const creado = await crearAlumno(espacio.id, {
-          full_name: nombre.trim(),
-          email: email.trim() || null,
-        });
-        alumnoId = creado.id;
+        const correo = email.trim();
+        const conocido = await buscarPorCorreo(espacio.id, correo);
+        if (conocido && yaInscriptos.includes(conocido.id)) {
+          throw new Error('Ese correo ya está anotado en este grupo.');
+        }
+        // Si había dejado la escuela, anotarlo es decir que volvió.
+        if (conocido?.status === 'inactive') await volverALaEscuela(conocido.id);
+
+        alumnoId = conocido?.id ?? (await crearAlumno(espacio.id, {
+          full_name: nombre.trim() || correo,
+          email: correo,
+        })).id;
+        // Al que ya entró no hay que invitarlo: el grupo le aparece solo.
+        if (!conocido?.user_id) invitado = { nombre: nombre.trim(), correo };
       }
 
       if (!alumnoId) throw new Error('Elegí un alumno');
 
-      if (cobro === 'per_period' && mesEmpezado && diferir) {
-        await inscribirConArranqueDiferido(espacio.id, {
-          group_id: grupo.id,
-          student_id: alumnoId,
-        });
-      } else {
-        await inscribir(espacio.id, {
-          group_id: grupo.id,
-          student_id: alumnoId,
-          billing_mode: cobro,
-        });
-      }
+      await inscribir(espacio.id, {
+        group_id: grupo.id,
+        student_id: alumnoId,
+        billing_mode: formas[0] ?? 'per_session',
+        ...(preguntarArranque && diferir ? { start_date: `${mesSiguiente(mes)}-01` } : {}),
+      });
 
-      alAnotar(
-        quien === 'nuevo' && email.trim()
-          ? { nombre: nombre.trim(), correo: email.trim() }
-          : null,
-      );
+      alAnotar(invitado);
     } catch (err) {
       setError((err as Error).message);
       setGuardando(false);
@@ -443,6 +441,11 @@ function FormularioAlumno({
     per_session: (p) => `${p} cada clase.`,
     per_period: (p) => `${p} todos los meses.`,
     one_time: (p) => `${p} una sola vez, y vence hoy.`,
+  };
+  const enLaLista: Record<ModoCobro, (p: string) => string> = {
+    per_session: (p) => `por clase (${p})`,
+    per_period: (p) => `por mes (${p})`,
+    one_time: (p) => `todo junto (${p})`,
   };
 
   return (
@@ -459,11 +462,17 @@ function FormularioAlumno({
 
         {quien === 'nuevo' ? (
           <>
-            <Campo etiqueta="Nombre">
-              <Texto required value={nombre} placeholder="Juan Pérez" onChange={(e) => setNombre(e.target.value)} />
+            <Campo etiqueta="Su correo" ayuda="Con este correo entra a ver sus clases y su cuenta.">
+              <Texto
+                type="email" required value={email} placeholder="juan@gmail.com"
+                onChange={(e) => setEmail(e.target.value)}
+              />
             </Campo>
-            <Campo etiqueta="Correo" ayuda="Con este correo entra a ver sus clases y su cuenta.">
-              <Texto type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <Campo
+              etiqueta="Nombre (opcional)"
+              ayuda="Para reconocerlo hasta que acepte y ponga el suyo."
+            >
+              <Texto value={nombre} placeholder="Juan Pérez" onChange={(e) => setNombre(e.target.value)} />
             </Campo>
           </>
         ) : disponibles.length === 0 ? (
@@ -483,21 +492,22 @@ function FormularioAlumno({
       </Bloque>
 
       <Bloque>
-        {/* Solo las formas que ESTE grupo tiene con precio. Ofrecer "por mes"
-            en un taller que no tiene precio mensual era ofrecer una forma que
-            no genera ningún cobro: el alumno quedaba anotado, al día, y
-            debiendo todo. */}
-        {formasConPrecio.length > 0 ? (
-          <Elegir<ModoCobro>
-            etiqueta="Cómo paga"
-            valor={cobro}
-            alElegir={setCobro}
-            opciones={formasConPrecio.map((f) => ({
-              valor: f.valor,
-              titulo: f.texto,
-              detalle: comoSeDice[f.valor](plata(precioDelGrupo(grupo, f.valor))),
-            }))}
-          />
+        {/* No se pregunta: se cuenta. Lo que el profe necesita saber es qué se le va a
+            cobrar a esta persona mientras no conteste. */}
+        {formas.length > 1 ? (
+          <Nota>
+            <p className="font-semibold">Cómo paga lo elige el alumno</p>
+            <p className="mt-1">
+              {formas.map((m) => enLaLista[m](plata(precioDelGrupo(grupo, m)))).join(' o ')
+                .replace(/^./, (l) => l.toUpperCase())}.
+              {' '}Hasta que elija, se le cobra por clase.
+            </p>
+          </Nota>
+        ) : formas.length === 1 ? (
+          <Nota>
+            <p className="font-semibold">Cómo paga</p>
+            <p className="mt-1">{comoSeDice[formas[0]](plata(precioDelGrupo(grupo, formas[0])))}</p>
+          </Nota>
         ) : (
           <Aviso>
             Este grupo todavía no tiene precio, así que no se le va a cobrar nada. Ponelo
@@ -507,7 +517,7 @@ function FormularioAlumno({
 
         {/* Se suma con el mes ya empezado: cobrarle la cuota entera sería
             cobrarle clases que no va a recibir. */}
-        {cobro === 'per_period' && mesEmpezado && (
+        {preguntarArranque && (
           <Elegir<'si' | 'no'>
             etiqueta={`${mesDicho[0].toUpperCase()}${mesDicho.slice(1)} ya empezó. ¿Cómo arranca?`}
             valor={diferir ? 'si' : 'no'}
@@ -515,8 +525,8 @@ function FormularioAlumno({
             opciones={[
               {
                 valor: 'si',
-                titulo: `Por clase hasta fin de ${mesDicho}`,
-                detalle: `Y la cuota desde ${elQueViene}. No paga las clases que ya pasaron.`,
+                titulo: `Paga desde ${elQueViene}`,
+                detalle: `Lo que queda de ${mesDicho} no se le cobra.`,
               },
               {
                 valor: 'no',
@@ -1312,6 +1322,7 @@ function FilaAlumno({
   }
 
   const nombre = persona.alumno.full_name;
+  const anonimo = sinNombre(persona.alumno);
 
   // La línea de abajo del nombre. Dice, en este orden de urgencia: si ya no
   // cursa, si no va a poder entrar a la app, y si su forma de pago cambia el
@@ -1323,6 +1334,9 @@ function FilaAlumno({
     activa && !persona.alumno.email && 'sin correo: no va a poder entrar a la app',
     activa && persona.alumno.email && !persona.alumno.user_id && !persona.alumno.invite_rejected_at &&
       'todavía no aceptó la invitación',
+    // Ya entró y lo sumaron a este grupo, pero no contestó. Se le cobra por clase.
+    activa && persona.alumno.user_id && !inscripcion.billing_chosen_at
+      && formasDelGrupo(grupo).length > 1 && 'todavía no eligió cómo paga',
     // El segundo arreglo, dicho como lo que es: un cambio anunciado, no otro
     // alumno. Es lo que antes aparecía como una fila duplicada.
     activa && persona.futuro && persona.futuro.start_date &&
@@ -1367,7 +1381,9 @@ function FilaAlumno({
                   </span>
                 </p>
                 <p className="mt-0.5 break-words text-sm leading-snug text-tenue">
-                  {!activa ? 'Ya no cursa este grupo' : persona.alumno.email ?? 'Sin correo'}
+                  {!activa ? 'Ya no cursa este grupo'
+                    : anonimo ? 'Va a poner su nombre cuando acepte'
+                    : persona.alumno.email ?? 'Sin correo'}
                 </p>
               </div>
             </div>
@@ -1432,7 +1448,7 @@ function FilaAlumno({
                   && !persona.alumno.invite_rejected_at && (
                   <div className="mb-2">
                     <Invitacion
-                      invitado={{ nombre, correo: persona.alumno.email }}
+                      invitado={{ nombre: anonimo ? '' : nombre, correo: persona.alumno.email }}
                       grupo={grupo.name}
                     />
                   </div>
@@ -1538,7 +1554,7 @@ function FormularioFicha({
   // "todavía no llegó": así no se pisa lo que el profe ya empezó a escribir.
   useEffect(() => {
     if (!ficha.datos || nombre !== null) return;
-    setNombre(ficha.datos.full_name);
+    setNombre(sinNombre(ficha.datos) ? '' : ficha.datos.full_name);
     setEmail(ficha.datos.email ?? '');
   }, [ficha.datos, nombre]);
 
@@ -1550,7 +1566,7 @@ function FormularioFicha({
     const cambioElCorreo = correoNuevo !== (ficha.datos?.email ?? null);
 
     const datos: DatosFicha = {
-      full_name: (nombre ?? '').trim(),
+      full_name: (nombre ?? '').trim() || (correoNuevo ?? ''),
       email: correoNuevo,
       // Corregir el correo reabre la invitación. Cambiar solo el nombre, no.
       ...(cambioElCorreo ? { invite_rejected_at: null } : {}),
@@ -1571,8 +1587,8 @@ function FormularioFicha({
 
   return (
     <form onSubmit={guardar} className="flex flex-col gap-4">
-      <Campo etiqueta="Nombre">
-        <Texto required value={nombre} onChange={(e) => setNombre(e.target.value)} />
+      <Campo etiqueta="Nombre (opcional)" ayuda="Sirve hasta que acepte y ponga el suyo.">
+        <Texto value={nombre} onChange={(e) => setNombre(e.target.value)} />
       </Campo>
       <Campo
         etiqueta="Correo"

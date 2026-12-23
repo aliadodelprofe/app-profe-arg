@@ -215,13 +215,13 @@ type Paso = { titulo: string; texto: string };
 const ARRANCA_PROFE: Paso[] = [
   { titulo: 'Creás tu escuela', texto: 'Con el nombre con el que te conocen.' },
   { titulo: 'Cargás un grupo', texto: 'Día, hora y precio. Las fechas se arman solas.' },
-  { titulo: 'Anotás a tus alumnos', texto: 'Con nombre y correo. Les pasás tadan.app y entran con ese correo.' },
+  { titulo: 'Anotás a tus alumnos', texto: 'Con su correo alcanza. Les pasás tadan.app y entran con ese mismo.' },
 ];
 
 const ARRANCA_ALUMNO: Paso[] = [
   { titulo: 'Tu profe te anota', texto: 'Le pasás tu correo y se ocupa del resto.' },
   { titulo: 'Entrás con ese correo', texto: 'Desde esta página, con Google o con una contraseña.' },
-  { titulo: 'Aceptás la invitación', texto: 'Antes de decir que sí, ves en qué grupo estás y cuánto sale.' },
+  { titulo: 'Aceptás la invitación', texto: 'Ves en qué grupo estás y cuánto sale, y elegís cómo pagar.' },
 ];
 
 // Los números van unidos por una línea porque esto sí es una secuencia: no se

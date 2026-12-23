@@ -13,7 +13,7 @@
 import { supabase } from '../lib/supabase';
 import { idUnico } from '../comun/id';
 import {
-  NOMBRE_DIA, hoyISO, finDelMes, inicioDelMes, mesSiguiente, fecha, diaLocal,
+  NOMBRE_DIA, hoyISO, fecha, diaLocal,
 } from '../comun/fechas';
 
 // Re-exportado para que las pantallas sigan pidiendo todo a datos.ts.
@@ -145,6 +145,8 @@ export type Inscripcion = {
   // (migración 0017). Sin start_date no hay forma de saber cuál manda hoy.
   start_date: string | null;
   end_date: string | null;
+  // Vacío mientras el alumno no eligió cómo paga (migración 0050).
+  billing_chosen_at: string | null;
   // email, user_id e invite_rejected_at vienen para poder decirle al profe, en
   // la misma fila, en qué estado está ese alumno respecto del portal: sin
   // correo no hay forma de invitarlo, con user_id vacío todavía no aceptó, y
@@ -223,7 +225,7 @@ export async function traerInscripciones(grupoId: string): Promise<Inscripcion[]
   const { data, error } = await supabase
     .from('enrollments')
     .select(
-      'id, billing_mode, status, start_date, end_date, ' +
+      'id, billing_mode, billing_chosen_at, status, start_date, end_date, ' +
       'alumno:students(id, full_name, avatar_url, email, user_id, invite_rejected_at, status)',
     )
     .eq('group_id', grupoId);
@@ -734,15 +736,42 @@ export async function crearAlumno(
   return data as Alumno;
 }
 
-// Inscribir es lo que decide CÓMO PAGA ese alumno en ese grupo. Por eso el
-// modo de cobro y el precio viven acá y no en el grupo: dentro del mismo
-// grupo puede haber uno pagando por clase y otro pagando el mes.
+// ¿Ya hay alguien con este correo en la escuela? El profe carga sólo el correo, así
+// que es fácil que vuelva a escribir el de uno que ya tiene. Sin mirar, esa persona
+// quedaba con dos fichas: dos cuentas, dos deudas, y ninguna completa.
+//
+// Se compara acá y no con `ilike`: un guión bajo, que en un correo es de lo más
+// común, para `ilike` quiere decir "cualquier letra".
+export async function buscarPorCorreo(espacioId: string, correo: string): Promise<{
+  id: string; full_name: string; status: string; user_id: string | null;
+} | null> {
+  const { data, error } = await supabase
+    .from('students')
+    .select('id, full_name, email, status, user_id')
+    .eq('tenant_id', espacioId);
+  if (error) throw new Error(error.message);
+  const buscado = correo.trim().toLowerCase();
+  const iguales = ((data ?? []) as {
+    id: string; full_name: string; email: string | null; status: string; user_id: string | null;
+  }[]).filter((a) => a.email?.trim().toLowerCase() === buscado);
+  return iguales.find((a) => a.status === 'active') ?? iguales[0] ?? null;
+}
+
+// Cuando el profe no pone un nombre, la ficha guarda el correo en su lugar: es lo que
+// se lee en la lista y en la asistencia hasta que el alumno acepta y pone el suyo.
+export const sinNombre = (a: { full_name: string; email: string | null }): boolean =>
+  a.full_name.trim().toLowerCase() === (a.email ?? '').trim().toLowerCase();
+
+// Inscribir decide con qué forma de pago ARRANCA ese alumno en ese grupo. La que
+// queda la elige él al aceptar (migración 0050). Por eso el modo de cobro vive acá y
+// no en el grupo: en el mismo grupo puede haber uno pagando por clase y otro el mes.
 export async function inscribir(
   espacioId: string,
   datos: {
     group_id: string;
     student_id: string;
     billing_mode: ModoCobro;
+    start_date?: string;         // sin esto, hoy
   },
 ): Promise<void> {
   const { error } = await supabase
@@ -1089,6 +1118,14 @@ export function precioDelGrupo(grupo: Grupo, modo: ModoCobro): number | null {
   return grupo.price_one_time;
 }
 
+// Las formas que el grupo puede cobrar de verdad: las que tienen precio. La primera es
+// con la que arranca el alumno, y por eso "por clase" va antes: es la única que se
+// puede cobrar sin preguntarle, porque se paga lo que se tomó.
+export function formasDelGrupo(grupo: Grupo): ModoCobro[] {
+  return (['per_session', 'per_period', 'one_time'] as ModoCobro[])
+    .filter((m) => precioDelGrupo(grupo, m) !== null);
+}
+
 export function precioDe(grupo: Grupo, inscripcion: Inscripcion): number | null {
   return precioDelGrupo(grupo, inscripcion.billing_mode);
 }
@@ -1107,42 +1144,6 @@ export async function asegurarCargos(grupoId: string): Promise<number> {
   const { data, error } = await supabase.rpc('asegurar_cargos', { p_grupo_id: grupoId });
   if (error) throw new Error(error.message);
   return Number(data ?? 0);
-}
-
-// ---------------------------------------------------------------------------
-// ANOTARSE A MITAD DE MES QUERIENDO PAGAR POR MES
-//
-// Si el mes ya arrancó —ya hubo al menos una clase— cobrarle la cuota entera
-// es cobrarle clases que no va a recibir. Lo que corresponde: lo que queda de
-// este mes por clase, y la cuota desde el 1 del mes que viene.
-//
-// Son DOS inscripciones, y eso no es un rodeo: una inscripción ya tiene forma
-// de pago, fecha de inicio y fecha de fin, así que dos arreglos de cobro que
-// se suceden en el tiempo son exactamente dos inscripciones. La primera
-// termina el último día del mes; la segunda empieza el primero del siguiente.
-// ---------------------------------------------------------------------------
-export async function inscribirConArranqueDiferido(
-  espacioId: string,
-  datos: { group_id: string; student_id: string },
-): Promise<void> {
-  const mes = hoyISO().slice(0, 7);
-  const { error } = await supabase.from('enrollments').insert([
-    {
-      tenant_id: espacioId,
-      ...datos,
-      billing_mode: 'per_session',
-      start_date: hoyISO(),
-      end_date: finDelMes(mes),
-    },
-    {
-      tenant_id: espacioId,
-      ...datos,
-      billing_mode: 'per_period',
-      start_date: inicioDelMes(mesSiguiente(mes)),
-      end_date: null,
-    },
-  ]);
-  if (error) throw new Error(error.message);
 }
 
 // ---------------------------------------------------------------------------

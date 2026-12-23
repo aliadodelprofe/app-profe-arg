@@ -21,7 +21,7 @@ import { Boton } from '../../comun/ui';
 
 const ENTRADA = 'https://tadan.app/alumno';
 
-export type Invitado = { nombre: string; correo: string };
+export type Invitado = { nombre: string; correo: string };   // el nombre puede ir vacío
 
 export default function Invitacion({
   invitado,
@@ -34,8 +34,9 @@ export default function Invitacion({
 
   // El correo va solo en su renglón: con un punto pegado atrás, más de uno lo
   // copia con punto y todo.
+  const nombre = invitado.nombre.trim().split(/\s+/)[0];
   const mensaje = [
-    `¡Hola ${invitado.nombre.trim().split(/\s+/)[0]}! Ya te anoté en ${grupo}.`,
+    `¡Hola${nombre ? ` ${nombre}` : ''}! Ya te anoté en ${grupo}.`,
     `Entrá a ${ENTRADA} con este correo:`,
     invitado.correo,
     'Ahí vas a ver tus clases y tu cuenta.',

@@ -9,10 +9,10 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   crearGrupo, editarGrupo, NOMBRE_DIA, plata,
-  traerAlumnos, crearAlumno, inscribir, precioDelGrupo, crearClases, traerDisciplinas,
+  traerAlumnos, crearAlumno, inscribir, formasDelGrupo, crearClases, traerDisciplinas,
   traerClases, editarClase, esDeUnSoloDia,
 } from '../datos';
-import type { Espacio, Grupo, Formato, DatosGrupo, DatosHorario, ModoCobro } from '../datos';
+import type { Espacio, Grupo, Formato, DatosGrupo, DatosHorario } from '../datos';
 import {
   Aviso, Campo, Texto, Selector, Opciones, BotonSecundario, useCarga, claseOpcion,
 } from '../../comun/ui';
@@ -405,8 +405,7 @@ export default function FormularioGrupo({
       }
 
       if (!grupo && esParticular) {
-        const modo = (['per_session', 'per_period', 'one_time'] as ModoCobro[])
-          .find((m) => precioDelGrupo(g, m) !== null);
+        const modo = formasDelGrupo(g)[0];
 
         for (const quien of todos) {
           const alumnoId =
