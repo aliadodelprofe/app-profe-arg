@@ -29,7 +29,9 @@ const MENSAJES: Record<string, string> = {
   email_address_invalid: 'Ese correo no parece válido. Fijate que esté bien escrito.',
   over_request_rate_limit: 'Fueron muchos intentos seguidos. Esperá unos minutos y probá de nuevo.',
   over_email_send_rate_limit:
-    'Ya te mandamos un correo hace poco. Esperá unos minutos antes de pedir otro.',
+    // No dice "ya te mandamos uno": el límite es de toda la app, y puede haberlo gastado
+    // otra persona.
+    'Hay que esperar un rato para mandar otro correo. Si ya pediste uno, fijate si te llegó, también en spam.',
   reauthentication_needed: 'Por seguridad, salí, volvé a entrar y probá de nuevo.',
   // Sólo con el correo de prueba de Supabase, que no le escribe a cualquiera. Con uno
   // propio configurado no debería aparecer nunca.

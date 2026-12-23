@@ -86,7 +86,7 @@ export function Puerta({
       {/* Se monta dos píxeles sobre la franja, de cualquiera de los dos lados: por
           redondeo asomaba una rayita de petróleo en la unión. */}
       <main className="relative -mt-0.5 flex items-center bg-fondo px-5 pb-12 pt-6 lg:-ml-0.5 lg:mt-0 lg:px-10 lg:py-12">
-        <div className="mx-auto w-full max-w-sm">
+        <div className="mx-auto w-full sm:max-w-sm">
           <h1 className="mb-6 text-3xl font-bold tracking-[-0.035em] text-tinta lg:text-4xl">
             {titulo}
           </h1>
