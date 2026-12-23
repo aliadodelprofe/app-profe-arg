@@ -156,7 +156,7 @@ publica.
 | `0047_en_que_semana_vienen_mas.sql` | La vista `tenant_week_attendance`: el presentismo por semana del mes (1-7, 8-14, 15-21, 22-fin). No toca datos | Aplicada |
 | `0048_cuanto_salia_la_clase_suelta.sql` | `charges.session_price`: cada cuota anota, al nacer, cuánto salía la clase suelta. De ahí sale lo que el alumno lleva ahorrado. Lo completa un trigger, el primero del proyecto. No entra en ningún saldo | Aplicada |
 | `0049_la_limpieza_de_fotos_se_enciende.sql` | Enciende el borrado de `archivos_sueltos` y le corrige dos cosas a la 0041: las siete noches ahora son seguidas de verdad, y un borrado que falla se vuelve a pedir. **Borra archivos** | Aplicada |
-| `0050_el_alumno_elige_al_aceptar.sql` | El profe anota sólo con el correo. Al aceptar, el alumno pone su nombre y elige cómo paga; hasta entonces corre por clase (`enrollments.billing_chosen_at` vacío). `elegir_forma_de_pago()`, `mis_formas_por_elegir()`, y `aceptar_invitacion()` recibe nombre y elección. Corrige el cobro doble de `cambiar_forma_de_pago()`: la clase del mes que viene ya cobrada se sumaba a la cuota | Escrita el 23/12/2026, **falta correrla** |
+| `0050_el_alumno_elige_al_aceptar.sql` | El profe anota sólo con el correo. Al aceptar, el alumno pone su nombre y elige cómo paga; hasta entonces corre por clase (`enrollments.billing_chosen_at` vacío). `elegir_forma_de_pago()`, `mis_formas_por_elegir()`, y `aceptar_invitacion()` recibe nombre y elección. Corrige el cobro doble de `cambiar_forma_de_pago()`: la clase del mes que viene ya cobrada se sumaba a la cuota | Aplicada |
 
 **Nada se aplicó todavía en `aliado-prod`.**
 

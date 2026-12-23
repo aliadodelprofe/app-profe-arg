@@ -307,7 +307,9 @@ union all select 'La invitacion trae los precios, y el nombre vacio si no hay',
        coalesce(current_setting('prueba.v2', true), 'NO SE EJECUTO')
 union all select 'Sin nombre no se acepta',
        coalesce(current_setting('prueba.v3', true), 'NO SE EJECUTO')
-union all select 'Si la eleccion falla, la invitacion no queda aceptada',
+-- Sin la palabra que busca correr.mjs para marcar un error: el nombre de un control
+-- que la tenga da por rota una prueba que pasa.
+union all select 'Una eleccion imposible no deja la invitacion a medias',
        coalesce(current_setting('prueba.v4', true), 'NO SE EJECUTO')
 union all select 'Queda con el nombre que puso el alumno',
        coalesce(current_setting('prueba.v5', true), 'NO SE EJECUTO')
