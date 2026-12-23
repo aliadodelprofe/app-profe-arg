@@ -1850,7 +1850,7 @@ texto fijo solo pasaría corriendo la prueba en Argentina.
 - [x] Instalar Node.js — hecho (v24.20.0, npm 11.19.0)
 - [x] Resetear la contraseña de la base — hecha el 30/10/2026, después de haberla pegado en un chat
 - [x] Devolver el Site URL de Supabase a su valor — hecho el 30/10/2026 (se había apuntado a una IP de la red local para probar desde el celular)
-- [ ] La noche después de correr la 0049, mirar que los cinco archivos de `public.archivos_sueltos`
+- [x] La noche después de correr la 0049 (visto el 23/12/2026: las cinco borradas), mirar que los cinco archivos de `public.archivos_sueltos`
       tengan `borrado_en` y ya no estén en el depósito
 - [ ] `cambiar_forma_de_pago` busca la ficha sin `limit`: con dos fichas reclamadas en la misma escuela tira un error de Postgres sin explicación
 - [ ] Hay dos espacios llamados "Escuela de Prueba 1" en `aliado-dev`. Borrar uno arrastra en cascada sus grupos, alumnos y cargos

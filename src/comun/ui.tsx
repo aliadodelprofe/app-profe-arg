@@ -1,7 +1,7 @@
 // ============================================================================
 // Piezas visuales compartidas por las pantallas del profesor.
 // ============================================================================
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Isotipo, Mosaico, Tilde } from './Isotipo';
 import { Logotipo } from './Logotipo';
@@ -2250,6 +2250,18 @@ export function Esqueleto({ filas = 3 }: { filas?: number }) {
 // Para cortar una pantalla larga en dos vistas que compiten por el mismo
 // lugar. No es lo mismo que la navegación de abajo: aquella te lleva a otra
 // parte de la app, esta cambia qué estás mirando sin moverte.
+//
+// SON TÍTULOS SUBRAYADOS, Y NO UNA CAJA (23/12/2026). Eran pastillas adentro de una
+// bandeja beige: una caja más arriba de otras cajas, del mismo ancho y con la misma
+// forma que las tarjetas de abajo, así que parecían un control de un formulario. Sin
+// caja se leen como lo que son, el título de lo que viene.
+//
+// Arrancan contra la izquierda, en la misma línea que todo lo demás, y no se reparten
+// el ancho: estiradas, "Próximas" y "Ya vimos" quedaban flotando cada una en su mitad.
+//
+// LA RAYA SE DESLIZA de una a otra. Es lo que dice que las tres son hermanas y que
+// cambió lo de abajo, no la pantalla. Se mide porque cada nombre tiene su ancho, y se
+// vuelve a medir cuando llega un número o termina de cargar la letra.
 // ----------------------------------------------------------------------------
 export function Segmentos<T extends string>({
   valor,
@@ -2260,37 +2272,77 @@ export function Segmentos<T extends string>({
   opciones: { id: T; texto: string; cuantos?: number }[];
   alElegir: (id: T) => void;
 }) {
+  const fila = useRef<HTMLDivElement>(null);
+  const [raya, setRaya] = useState<{ x: number; ancho: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const caja = fila.current;
+    if (!caja) return;
+    const medir = () => {
+      const activa = caja.querySelector<HTMLElement>('[aria-current="true"]');
+      if (!activa) return;
+      const x = activa.offsetLeft;
+      const ancho = activa.offsetWidth;
+      setRaya((r) => (r && r.x === x && r.ancho === ancho ? r : { x, ancho }));
+    };
+    medir();
+    const ojo = new ResizeObserver(medir);
+    for (const b of Array.from(caja.querySelectorAll('button'))) ojo.observe(b);
+    return () => ojo.disconnect();
+  }, [valor, opciones.length]);
+
   return (
-    <div className="mb-4 flex gap-1 rounded-2xl bg-linea/50 p-1">
-      {opciones.map((o) => (
-        <button
-          key={o.id}
-          onClick={() => alElegir(o.id)}
-          className={
-            // `auto` y no `1`: con tres solapas del mismo ancho, "A confirmar 2"
-            // no entraba en el celular y el número caía al renglón de abajo.
-            'flex-auto whitespace-nowrap rounded-xl px-2 py-2.5 text-sm font-semibold transition duration-150 sm:px-3 ' +
-            'active:scale-[0.98] ' +
-            (o.id === valor
-              ? 'bg-elegido text-acento shadow-apoyo'
-              : 'text-tenue hover:text-tinta')
-          }
-        >
-          {o.texto}
-          {/* El cero no se dice: una solapa vacía se ve vacía al abrirla, y un 0 al
-              lado de "A confirmar" parecía algo para atender. */}
-          {o.cuantos !== undefined && o.cuantos > 0 && (
-            <span
+    <div className="mb-5 border-b border-linea">
+      {/* Un píxel más abajo, para que la raya pise la línea y no quede apoyada arriba.
+
+          Con tres, en el celular van más juntas: "A confirmar 12" y "Te deben 10" no
+          entraban. Y en el que ni así entra, la fila se desliza con el dedo en vez de
+          ensanchar la página entera. */}
+      <div
+        ref={fila}
+        className={
+          'relative -mb-px flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-8 '
+          + (opciones.length > 2 ? 'gap-4' : 'gap-6')
+        }
+      >
+        {opciones.map((o) => {
+          const activa = o.id === valor;
+          return (
+            <button
+              key={o.id}
+              type="button"
+              aria-current={activa ? 'true' : undefined}
+              onClick={() => alElegir(o.id)}
               className={
-                'ml-1.5 inline-block min-w-5 rounded-full px-1.5 py-0.5 text-[11px] leading-none tabular-nums ' +
-                (o.id === valor ? 'bg-acento-suave text-acento' : 'bg-linea/70 text-tenue')
+                'flex min-h-12 shrink-0 items-center gap-2 whitespace-nowrap text-[0.9375rem] font-semibold tracking-[-0.01em] '
+                + 'transition-colors duration-150 sm:text-base '
+                + (activa ? 'text-tinta' : 'text-tenue hover:text-tinta')
               }
             >
-              {o.cuantos}
-            </span>
-          )}
-        </button>
-      ))}
+              {o.texto}
+              {/* El cero no se dice: una solapa vacía se ve vacía al abrirla, y un 0 al
+                  lado de "A confirmar" parecía algo para atender. */}
+              {o.cuantos !== undefined && o.cuantos > 0 && (
+                <span
+                  className={
+                    'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs leading-none tabular-nums transition-colors duration-150 '
+                    + (activa ? 'bg-acento-suave text-acento' : 'bg-linea/60 text-tenue')
+                  }
+                >
+                  {o.cuantos}
+                </span>
+              )}
+            </button>
+          );
+        })}
+        {raya && (
+          <span
+            aria-hidden="true"
+            className="absolute bottom-0 left-0 h-[3px] rounded-t-full bg-acento transition-[transform,width] duration-250 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
+            style={{ width: raya.ancho, transform: `translateX(${raya.x}px)` }}
+          />
+        )}
+      </div>
     </div>
   );
 }

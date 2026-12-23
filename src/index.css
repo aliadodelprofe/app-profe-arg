@@ -58,10 +58,6 @@
      niebla. */
   --color-velo: #23201c66;
 
-  /* La solapa elegida. En claro es el panel, que se despega por la sombra; en
-     oscuro no hay sombra, y con el color del panel no se sabía cuál era. */
-  --color-elegido: #ffffff;
-
   /* Texto */
   --color-tinta:  #23201c;   /* el texto que se lee */
   --color-tenue:  #6a6358;   /* lo secundario: fechas, ayudas, aclaraciones */
@@ -214,7 +210,6 @@ html[data-app="nueva"] {
        superficie y no como una mancha de color. */
     --color-contorno: #ffffff14;
     --color-velo:     #000000a6;
-    --color-elegido:  #2f3c44;
 
     --color-acento-suave:  #10303b;
     --color-ok-suave:      #162e22;
@@ -246,7 +241,6 @@ html[data-app="nueva"][data-tema="oscuro"] {
   --color-linea:  #2b3338;
   --color-contorno: #ffffff14;
   --color-velo:     #000000a6;
-  --color-elegido:  #2f3c44;
 
   --color-tinta:  #eceff1;
   --color-tenue:  #9ba7ae;
