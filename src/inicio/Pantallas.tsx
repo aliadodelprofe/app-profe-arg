@@ -110,7 +110,7 @@ function Telefono({
 // ---------------------------------------------------------------- del profe
 export function PantallaHoy() {
   return (
-    <Telefono escuela={DEL_PROFE} titulo="Hoy" apoya>
+    <Telefono escuela={DEL_PROFE} titulo="Hoy">
       <Destacada
         etiqueta="Tu clase de hoy" iso={hoy}
         titulo="Yoga principiantes" hora="19:00" detalle="Sala Norte"

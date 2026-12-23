@@ -126,12 +126,9 @@ export function Marco({
 // celeste deja que su nombre y su logo se lean primero.
 //
 // CON `apoya` SIGUE POR ATRÁS DE LO PRIMERO, que queda apoyado encima. Es sólo para las
-// pestañas de carpeta, que necesitan color atrás, y para la clase de Hoy, que es una sola
-// cosa. Se probó en todas y se sacó: una lista, o un título con su tarjeta, parecía
-// corrida para arriba. Ahí el celeste termina y el contenido empieza abajo.
-//
-// Donde apoya, lo primero va en blanco: una tarjeta celeste ahí no se ve, y un texto
-// suelto —un vacío, una carga— queda mitad en un color y mitad en el otro.
+// pestañas de carpeta, que necesitan color atrás. Se probó en todas y se sacó: el
+// contenido parecía corrido para arriba. En las demás el celeste termina y el contenido
+// empieza abajo.
 // ============================================================================
 export function Portada({
   titulo,
@@ -381,7 +378,7 @@ export const enPetroleo = {
 // tilde de fondo, y parecía una tarjeta de crédito: en una app que habla de
 // plata, eso se lee como una billetera. De ahí dos reglas. El color pleno va en
 // la hoja y en el botón, no en la caja. Y la caja es blanca, como todas las demás: la
-// distinguen el lugar —arriba de todo, sobre el celeste del encabezado— y el tamaño.
+// distinguen el lugar —arriba de todo— y el tamaño.
 //
 // SI ES HOY, LA HOJA DICE LA HORA. La fecha ya se sabe; lo que se busca es a qué
 // hora, y en un día con tres clases es lo único que las distingue.
@@ -668,13 +665,9 @@ export function Vacio({
   children,
   accion,
   pasos,
-  enPanel = false,
 }: {
   children: ReactNode;
   accion?: ReactNode;
-  // Apoyado sobre el celeste, así que va en blanco (ver `Portada`). Los pasos, que
-  // sueltos llevan su tarjeta, ahí van sin ella.
-  enPanel?: boolean;
   // Qué hacer, en orden. Una pantalla vacía que solo dice que está vacía le
   // deja al usuario el trabajo de averiguar qué sigue; con los pasos, el
   // vacío pasa de ser un problema a ser el primer renglón de una receta.
@@ -683,12 +676,7 @@ export function Vacio({
   // Sin recuadro punteado. El recuadro decía "acá iba una caja que no está",
   // que es describir el hueco en vez de llenarlo. El aire y el dibujo alcanzan.
   return (
-    <div
-      className={
-        'anim-aparecer flex flex-col items-center gap-4 text-center '
-        + (enPanel ? 'rounded-2xl bg-panel px-5 py-10 shadow-apoyo' : 'px-2 py-12')
-      }
-    >
+    <div className="anim-aparecer flex flex-col items-center gap-4 px-2 py-12 text-center">
       {/* El dibujo trae aire alrededor: se compensa para que quede cerca. */}
       <Isotipo className="-my-4 h-28 w-28 text-tenue" />
       <p className="max-w-sm text-pretty leading-relaxed text-tenue">{children}</p>
@@ -696,12 +684,7 @@ export function Vacio({
       {/* Los pasos, iguales a los de la portada: números adentro del tilde y
           unidos por una línea, porque van en orden. */}
       {pasos && pasos.length > 0 && (
-        <ol
-          className={
-            'mt-2 w-full max-w-sm text-left '
-            + (enPanel ? 'pt-3' : 'rounded-2xl bg-panel px-6 pb-6 pt-7 shadow-apoyo')
-          }
-        >
+        <ol className="mt-2 w-full max-w-sm rounded-2xl bg-panel px-6 pb-6 pt-7 text-left shadow-apoyo">
           {pasos.map(([titulo, bajada], i) => (
             <li key={titulo} className="relative flex gap-4 pb-6 last:pb-0">
               {i < pasos.length - 1 && (

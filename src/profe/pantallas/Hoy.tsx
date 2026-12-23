@@ -25,7 +25,7 @@ import {
   Marco, Aviso, Vacio, Cargando, Celebracion, Destacada, AgendaDeHoy, ChipFecha, Lista, Fila,
   useCarga,
 } from '../../comun/ui';
-import { Panel, Rotulo, TarjetaPlata } from '../../comun/Tarjetas';
+import { Rotulo, TarjetaPlata } from '../../comun/Tarjetas';
 import type { SolapaDeCobros } from './Cobros';
 import PortadaDelEspacio from './PortadaDelEspacio';
 
@@ -71,20 +71,18 @@ export default function Hoy({
   return (
     <Marco
       conBarra
-      apoya
       portada={
-        <PortadaDelEspacio titulo="Hoy" espacio={espacio} alCambiarEspacio={alCambiarEspacio} apoya />
+        <PortadaDelEspacio titulo="Hoy" espacio={espacio} alCambiarEspacio={alCambiarEspacio} />
       }
     >
       {error && <Aviso>{error}</Aviso>}
-      {cargando && !error && <Panel><Cargando>Buscando…</Cargando></Panel>}
+      {cargando && !error && <Cargando>Buscando…</Cargando>}
 
       {!cargando && !error && (
         <>
           {/* ------------------------------------------------- la clase que viene */}
           {!hayClase && (
             <Vacio
-              enPanel
               pasos={[
                 ['Creá un grupo', 'Con su día y su hora.'],
                 ['Las clases aparecen solas', 'Hasta fin del mes que viene.'],
@@ -108,8 +106,7 @@ export default function Hoy({
             />
           )}
 
-          {/* Las que siguen van en la misma tarjeta: son la continuación, y sueltas
-              abajo el título caía justo donde termina el celeste. */}
+          {/* Las que siguen van en la misma tarjeta: son la continuación. */}
           {deHoy.length === 0 && proxima && (
             <Destacada
               etiqueta="Tu próxima clase"
