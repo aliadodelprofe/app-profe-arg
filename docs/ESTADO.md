@@ -98,8 +98,8 @@ publica.
 | **Sacar `http://localhost:3000`** de esos orígenes | Google Cloud, mismo lugar |
 | Correr las migraciones 0001 → 0049 en `aliado-prod` | SQL Editor |
 | Encender `Confirm email` en `aliado-prod` | Supabase → Authentication |
-| **Configurar un correo propio (SMTP)**: el de Supabase sólo le escribe a los miembros del equipo y manda 2 por hora. Sin esto, nadie de afuera puede confirmar su cuenta ni recuperar la contraseña | Supabase → Authentication → Emails → SMTP Settings |
-| Pegar los textos de `supabase/correos/` | Supabase → Authentication → Emails |
+| **Configurar el correo propio (SMTP) también en `aliado-prod`**, con otra clave de Resend. En `aliado-dev` ya está, y tadan.app quedó verificado en Resend el 23/12/2026: el de Supabase sólo le escribe a los miembros del equipo y manda 2 por hora. Sin esto, nadie de afuera puede confirmar su cuenta ni recuperar la contraseña | Supabase → Authentication → Emails → SMTP Settings |
+| Pegar los textos de `supabase/correos/`, cambiando la dirección del logo por `https://tadan.app/logo-tadan-correo.png` (hoy sale del depósito `marca` de `aliado-dev`, porque la web no está publicada) | Supabase → Authentication → Emails |
 
 ---
 
