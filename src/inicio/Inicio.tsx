@@ -32,7 +32,7 @@ import {
   PantallaAsistencia, PantallaCobros, PantallaConfirmar, PantallaCuenta, PantallaElegir,
   PantallaMePago,
   PantallaGrupos, PantallaHoy, PantallaProgreso, PantallaProxima,
-  PantallaResumen, PantallaTransferir, PantallaVimos,
+  PantallaResumen, PantallaTransferir, PantallaVimos, TarjetaDeHoy, TarjetaParaConfirmar,
 } from './Pantallas';
 
 function ir(donde: string) {
@@ -171,11 +171,32 @@ const ALUMNO: Punto[] = [
   },
 ];
 
+// ----------------------------------------------------------------------------
+// LAS FOTOS
+//
+// Una por parte: la profe arriba, un profe y una alumna en las suyas. Van enteras y con
+// las esquinas de las tarjetas de la app. Se probó recortarlas con la forma del tilde y
+// se veía la forma antes que la persona.
+//
+// SON MODELOS DE PEXELS, no gente que usa la app. Por eso no llevan nombre ni ninguna
+// frase al lado: sería un testimonio inventado. De dónde salió cada una está en
+// docs/ESTADO.md. Cuando haya propias se reemplaza el archivo y listo.
+//
+// Están en `public/` y no se enlazan de afuera: la política de seguridad del sitio
+// publicado sólo deja mostrar imágenes de acá.
+// ----------------------------------------------------------------------------
+type Foto = { archivo: string; alt: string };
+
+const FOTO_ARRIBA: Foto = { archivo: '/fotos/profe-ceramica.webp', alt: 'Una profesora de cerámica en su taller' };
+const FOTO_PROFES: Foto = { archivo: '/fotos/profe-karate.webp', alt: 'Un profesor de karate, sonriendo, en plena clase' };
+const FOTO_ALUMNOS: Foto = { archivo: '/fotos/alumna-yoga.webp', alt: 'Una alumna lista para su clase de yoga' };
+
 function Seccion({
   id,
   para,
   titulo,
   bajada,
+  foto,
   puntos,
   accion,
   adonde,
@@ -185,6 +206,7 @@ function Seccion({
   para: string;
   titulo: string;
   bajada: string;
+  foto: Foto;
   puntos: Punto[];
   accion: string;
   adonde: string;
@@ -193,14 +215,21 @@ function Seccion({
   return (
     <div id={id} className="mx-auto w-full max-w-6xl scroll-mt-4 px-5 pb-20 pt-10 sm:pb-28">
       <Aparece>
-        <div className="mb-10 max-w-3xl lg:mb-14">
-          <p className="text-lg font-bold text-acento">{para}</p>
-          <h2 className="mt-2 text-balance text-[2.75rem] font-bold leading-[1] tracking-[-0.04em] text-tinta sm:text-6xl">
-            {titulo}
-          </h2>
-          <p className="mt-5 max-w-xl text-pretty text-lg leading-snug text-tenue sm:text-xl">
-            {bajada}
-          </p>
+        <div className="mb-10 grid items-center gap-8 lg:mb-16 lg:grid-cols-[minmax(0,1fr)_28rem] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_32.5rem]">
+          <div>
+            <p className="text-lg font-bold text-acento">{para}</p>
+            <h2 className="mt-2 text-balance text-[2.75rem] font-bold leading-[1] tracking-[-0.04em] text-tinta sm:text-6xl lg:text-[3.25rem] xl:text-6xl">
+              {titulo}
+            </h2>
+            <p className="mt-5 max-w-xl text-pretty text-lg leading-snug text-tenue sm:text-xl">
+              {bajada}
+            </p>
+          </div>
+          <img
+            src={foto.archivo} alt={foto.alt} width={1040} height={680}
+            loading="lazy" decoding="async"
+            className="aspect-[1040/680] w-full rounded-[1.75rem] bg-linea object-cover"
+          />
         </div>
       </Aparece>
       <Aparece>
@@ -337,7 +366,7 @@ export default function Inicio() {
       <section className="relative overflow-hidden bg-acento">
         <Mosaico enCinta className="text-sobre-acento/[0.14]" />
 
-        <div className="relative mx-auto w-full max-w-6xl px-5 pt-7 lg:pb-[8vw]">
+        <div className="relative mx-auto w-full max-w-6xl px-5 pb-[calc(10.42vw+3rem)] pt-7 lg:pb-[8vw]">
           <div className="flex items-center justify-between gap-4">
             <Marca tam="grande" margen="ninguno" negativa />
             <nav className="hidden gap-1 text-base font-medium text-sobre-acento sm:flex">
@@ -377,15 +406,21 @@ export default function Inicio() {
               </Aparece>
             </div>
 
-            {/* Las dos apps, la del profe adelante. Se cortan contra el final
-                de la franja a propósito: dicen que la página sigue. */}
+            {/* La persona, y encima lo que la app le resuelve. Las tarjetas se corren hacia
+                la izquierda para no taparle la cara; donde no hay lugar para correrlas
+                queda una sola, abajo. */}
             <Aparece demora={280}>
-              <div className="relative mx-auto mt-14 h-[27rem] w-full max-w-[30rem] sm:h-[31rem] lg:mt-0 lg:h-[40rem]">
-                <div className="absolute right-0 top-16 w-[17.5rem] origin-top rotate-[5deg] max-sm:-right-10 sm:w-[19rem]">
-                  <PantallaProxima />
+              <div className="relative mx-auto mt-14 w-full max-w-[28rem] lg:mr-0 lg:mt-0 lg:h-[38rem]">
+                <img
+                  src={FOTO_ARRIBA.archivo} alt={FOTO_ARRIBA.alt} width={900} height={1216}
+                  fetchPriority="high" decoding="async"
+                  className="h-[25rem] w-full rounded-[2rem] bg-sobre-acento/15 object-cover object-[40%_15%] sm:h-[30rem] lg:h-full"
+                />
+                <div className="absolute -left-32 top-24 hidden w-64 xl:block">
+                  <TarjetaDeHoy />
                 </div>
-                <div className="absolute left-0 top-3 w-[17.5rem] origin-top -rotate-[4deg] max-sm:-left-3 sm:w-[19rem]">
-                  <PantallaResumen />
+                <div className="relative mx-2.5 -mt-24 sm:mx-auto sm:w-80 lg:absolute lg:-left-10 lg:bottom-9 lg:mx-0 lg:mt-0 xl:-left-32">
+                  <TarjetaParaConfirmar />
                 </div>
               </div>
             </Aparece>
@@ -405,6 +440,7 @@ export default function Inicio() {
           para="Para profes"
           titulo="Dá clases. Del resto se ocupa la app."
           bajada="Dejás de llevar la cuenta en una planilla, en el chat y en la cabeza."
+          foto={FOTO_PROFES}
           puntos={PROFE}
           accion="Entrar como profe"
           adonde="/profe"
@@ -424,6 +460,7 @@ export default function Inicio() {
           para="Para alumnos"
           titulo="Enterate de todo sin preguntar."
           bajada="Tu profe te anota y entrás con tu correo. No tenés que cargar nada."
+          foto={FOTO_ALUMNOS}
           puntos={ALUMNO}
           accion="Entrar como alumno"
           adonde="/alumno"

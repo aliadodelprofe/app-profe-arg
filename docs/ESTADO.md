@@ -790,6 +790,17 @@ página que termina igual que empezó no termina.
 
 **Textos cortos.** Quien entra no viene a leer.
 
+**Las fotos (23/12/2026)** están en `public/fotos/` y son de Pexels, de uso libre también
+comercial y sin obligación de citar. No se puede dar a entender que esas personas recomiendan
+la app, así que no llevan nombre ni frase. La idea es cambiarlas por propias, con permiso
+escrito de quien sale.
+
+| Archivo | De dónde |
+|---|---|
+| `profe-ceramica.webp` | pexels.com/photo/9304495 |
+| `profe-karate.webp` | pexels.com/photo/7045755 |
+| `alumna-yoga.webp` | pexels.com/photo/7878269 |
+
 **Las animaciones son dos:** las secciones aparecen al entrar en pantalla con
 `IntersectionObserver`, y en el encabezado hay tres manchas difusas que se mueven solas.
 Las manchas se vieron estáticas al principio: recorrían treinta píxeles en veinte segundos

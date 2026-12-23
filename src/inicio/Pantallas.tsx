@@ -37,7 +37,7 @@ import {
   cuantoFalta, diaYMes, fecha, hoyISO, mesCorto, mesDe, mesDeCorte, mesEnPalabras, NOMBRE_MES, plata, porMes, sumarDias,
 } from '../comun/fechas';
 
-const DEL_PROFE = 'Yoga con Vale';
+const DEL_PROFE = 'Cerámica con Vale';
 const DEL_ALUMNO = 'Música con Nico';
 
 const hoy = hoyISO();
@@ -108,13 +108,55 @@ function Telefono({
   );
 }
 
+// ---------------------------------------------------- las del encabezado
+//
+// Dos tarjetas sueltas, que van encima de la foto. Son las mismas de Hoy y de "A
+// confirmar", sin el teléfono alrededor: con la foto atrás, un teléfono tapaba a la
+// persona. `inert`, por lo mismo que en `Telefono`.
+export function TarjetaDeHoy() {
+  return (
+    <div inert aria-hidden="true" className="select-none rounded-2xl text-left shadow-flota">
+      <Destacada
+        etiqueta="Tu clase de hoy" iso={hoy}
+        titulo="Torno inicial" hora="19:00" detalle="Taller Norte"
+        accion={{ texto: 'Tomar asistencia', alTocar: nada }}
+      />
+    </div>
+  );
+}
+
+export function TarjetaParaConfirmar() {
+  return (
+    <div inert aria-hidden="true" className="select-none rounded-2xl text-left shadow-flota">
+      <PagoDe nombre="Nicolás Paz" n={-1} />
+    </div>
+  );
+}
+
+function PagoDe({ nombre, n }: { nombre: string; n: number }) {
+  return (
+    <TarjetaPago
+      nombre={nombre}
+      detalle={`transfirió el ${fecha(dia(n))}`}
+      monto={plata(12000)}
+      comprobante={<span className={claseEnlace}><IconoComprobante /> Ver comprobante</span>}
+      acciones={
+        <>
+          <Boton type="button">Confirmar {plata(12000)}</Boton>
+          <BotonSecundario type="button">Rechazar</BotonSecundario>
+        </>
+      }
+    />
+  );
+}
+
 // ---------------------------------------------------------------- del profe
 export function PantallaHoy() {
   return (
     <Telefono escuela={DEL_PROFE} titulo="Hoy">
       <Destacada
         etiqueta="Tu clase de hoy" iso={hoy}
-        titulo="Yoga principiantes" hora="19:00" detalle="Sala Norte"
+        titulo="Torno inicial" hora="19:00" detalle="Taller Norte"
         accion={{ texto: 'Tomar asistencia', alTocar: nada }}
       />
       <Rotulo>Quién te debe</Rotulo>
@@ -134,19 +176,19 @@ export function PantallaGrupos() {
     <Telefono escuela={DEL_PROFE} titulo="Grupos">
       <div className="flex flex-col gap-3">
         <TarjetaGrupo
-          nombre="Yoga principiantes" dias="mar" hora="19:00" detalle="Yoga · Sala Norte"
+          nombre="Torno inicial" dias="mar" hora="19:00" detalle="Cerámica · Taller Norte"
           alumnos={9} cupo={12} alTocar={nada}
         />
         <TarjetaGrupo
-          nombre="Yoga intermedio" dias="jue" hora="20:30" detalle="Yoga · Sala Norte"
+          nombre="Torno intermedio" dias="jue" hora="20:30" detalle="Cerámica · Taller Norte"
           alumnos={12} cupo={12} alTocar={nada}
         />
         <TarjetaGrupo
-          nombre="Taller de respiración" dias="sáb" hora="10:00" detalle="Yoga · Sala Sur"
+          nombre="Taller de esmaltes" dias="sáb" hora="10:00" detalle="Cerámica · Taller Sur"
           alumnos={6} cupo={10} alTocar={nada}
         />
         <TarjetaGrupo
-          nombre="Paula, a domicilio" dias="vie" hora="09:00" detalle="Yoga"
+          nombre="Paula, particular" dias="vie" hora="09:00" detalle="Cerámica"
           alumnos={1} alTocar={nada}
         />
       </div>
@@ -173,7 +215,7 @@ export function PantallaAsistencia() {
       <Rotulo>Lo que vimos</Rotulo>
       <Panel>
         <p className="rounded-xl border border-linea bg-campo px-3.5 py-2.5 leading-snug text-tinta">
-          Saludo al sol completo y equilibrio en una pierna. Para casa: respirar en cuatro tiempos.
+          Centrar la pella y levantar las paredes parejas. Para la próxima: traer una idea de forma.
         </p>
         <div className="mt-3 grid">
           <Boton type="button">Guardar</Boton>
@@ -217,19 +259,7 @@ export function PantallaConfirmar() {
     <Telefono escuela={DEL_PROFE} titulo="A confirmar" apoya>
       <div className="flex flex-col gap-3">
         {([['Nicolás Paz', -1], ['Lucía Moreno', -2]] as const).map(([nombre, n]) => (
-          <TarjetaPago
-            key={nombre}
-            nombre={nombre}
-            detalle={`transfirió el ${fecha(dia(n))}`}
-            monto={plata(12000)}
-            comprobante={<span className={claseEnlace}><IconoComprobante /> Ver comprobante</span>}
-            acciones={
-              <>
-                <Boton type="button">Confirmar {plata(12000)}</Boton>
-                <BotonSecundario type="button">Rechazar</BotonSecundario>
-              </>
-            }
-          />
+          <PagoDe key={nombre} nombre={nombre} n={n} />
         ))}
       </div>
     </Telefono>
