@@ -206,7 +206,7 @@ export default function MiProgreso({
             )}
           </div>
           <p className="mt-3 text-sm leading-snug text-tenue">
-            Comparado con pagar clase por clase, viniendo a todas.
+            Es lo que pagarías de más por esas mismas clases.
           </p>
         </>
       )}

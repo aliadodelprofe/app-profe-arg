@@ -1130,6 +1130,13 @@ function HojaDeClase({
               <BotonSecundario type="button" onClick={cambiarEstado} disabled={trabajando}>
                 {cancelada ? 'Reactivar' : 'Cancelar clase'}
               </BotonSecundario>
+              {grupo.price_per_session !== null && (
+                <p className="text-sm leading-snug text-tenue">
+                  {cancelada
+                    ? 'A los que pagan por clase no se les cobra. Si la reactivás, sí.'
+                    : 'Si la cancelás, a los que pagan por clase no se les cobra. Si ya la pagaron, les queda a favor.'}
+                </p>
+              )}
             </>
           )}
           {pasada && !puedeAsistencia && !cancelada && (

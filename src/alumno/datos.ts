@@ -59,6 +59,8 @@ export type MiCargo = {
   amount: number;
   due_date: string | null;
   period: string | null;
+  // La clase que se cobra. Vacío en una cuota o un pago único.
+  session_id: string | null;
   // Cuánto de este cargo ya está cubierto por pagos confirmados. Sale de las
   // imputaciones, que es lo mismo que mira el saldo: sin esto un cargo pagado
   // y uno que vence mañana se ven idénticos.
@@ -268,7 +270,7 @@ export async function misClases(ficha: MiFicha): Promise<MiClase[]> {
 export async function misCargos(ficha: MiFicha): Promise<MiCargo[]> {
   const { data, error } = await supabase
     .from('charges')
-    .select('id, concept, amount, due_date, period, imputaciones:payment_allocations(amount)')
+    .select('id, concept, amount, due_date, period, session_id, imputaciones:payment_allocations(amount)')
     .eq('tenant_id', ficha.tenant_id)
     .eq('student_id', ficha.id)
     .eq('status', 'active')
@@ -283,6 +285,7 @@ export async function misCargos(ficha: MiFicha): Promise<MiCargo[]> {
       amount: num(r.amount),
       due_date: (r.due_date as string) ?? null,
       period: (r.period as string) ?? null,
+      session_id: (r.session_id as string) ?? null,
       pagado: imputaciones.reduce((s, i) => s + num(i.amount), 0),
     };
   });

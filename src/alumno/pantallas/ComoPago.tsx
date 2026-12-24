@@ -233,7 +233,7 @@ function Arreglo({
             <span className="text-sm font-normal tracking-normal text-tenue">al año</span>
           </p>
           <p className="mt-2 text-sm leading-snug text-tenue">
-            Son unos {plata(comparacion.ahorroAnual / 12)} por mes, viniendo a todas las clases.
+            Son unos {plata(comparacion.ahorroAnual / 12)} por mes, por las mismas clases.
           </p>
         </div>
       )}

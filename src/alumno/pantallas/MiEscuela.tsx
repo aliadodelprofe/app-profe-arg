@@ -462,6 +462,16 @@ function MiCuenta({
   const atrasados = vencidos.filter((c) => c.due_date !== hoy);
   const porVenir = pendientes.filter((c) => c.due_date && c.due_date > hoy);
 
+  // LA CLASE QUE TODAVÍA NO TERMINÓ se puede pagar, pero no es una deuda: si avisa que no
+  // viene, el profe la justifica y el cobro se va (migración 0055).
+  const sinTerminar = (c: MiCargo) => {
+    if (!c.session_id) return false;
+    if (c.due_date !== hoy) return c.due_date !== null && c.due_date > hoy;
+    const clase = clases.find((x) => x.id === c.session_id);
+    return clase !== undefined && agendaDelDia([clase])[0].estado !== 'termino';
+  };
+  const soloLaDeHoy = vencidos.length > 0 && vencidos.every(sinTerminar);
+
   return (
     <>
       {errorSaldo && <div className="mb-4"><Aviso>{errorSaldo}</Aviso></div>}
@@ -499,7 +509,7 @@ function MiCuenta({
             saldo === null
               ? ''
               : saldo.debe > 0
-                ? 'es lo que debés hoy'
+                ? soloLaDeHoy ? 'es la clase de hoy' : 'es lo que debés hoy'
                 : saldo.aFavor > 0
                   ? 'tenés a favor: se va a descontar de lo que venga'
                   : 'no tenés nada vencido'
@@ -605,7 +615,10 @@ function MiCuenta({
           botón de reservar de cualquier app de turnos. Lo que tenés que
           saber y lo que tenés que hacer, juntos y siempre a la vista. */}
       {falta && (
-        <BarraAccion conBarra dato={falta.dato} bajoDato={falta.bajoDato}>
+        <BarraAccion
+          conBarra dato={falta.dato}
+          bajoDato={soloLaDeHoy && totalDeclarado === 0 ? 'la clase de hoy' : falta.bajoDato}
+        >
           <Boton onClick={() => setDeclarando(true)}>
             {falta.monto > 0 ? 'Ya transferí' : 'Pagar por adelantado'}
           </Boton>
@@ -634,6 +647,7 @@ function MiCuenta({
           {vencidos.map((c) => <FilaCargo key={c.id} cargo={c} horas={horaPorDia} />)}
         </PanelDeLista>
       )}
+      {vencidos.some(sinTerminar) && <SiNoVenis />}
 
       {/* Esta y la de abajo arrancan CERRADAS, y la de arriba no.
           
@@ -655,6 +669,10 @@ function MiCuenta({
           <Lista enPanel>
             {porVenir.map((c) => <FilaCargo key={c.id} cargo={c} horas={horaPorDia} />)}
           </Lista>
+          {/* Una sola vez en la pantalla: si ya está arriba, por la de hoy, acá no. */}
+          {porVenir.some(sinTerminar) && !vencidos.some(sinTerminar) && (
+            <div className="px-5 pb-5"><SiNoVenis /></div>
+          )}
         </Desplegable>
       )}
 
@@ -734,6 +752,14 @@ function faltaAvisar(
   }
   if (saldo.aFavor > 0 || saldo.porVencer <= avisado) return null;
   return { monto: 0, dato: 'Al día', bajoDato: 'no debés nada' };
+}
+
+function SiNoVenis() {
+  return (
+    <p className="mt-3 text-sm leading-snug text-tenue">
+      Si no podés venir, avisale a tu profe y la clase no se cobra.
+    </p>
+  );
 }
 
 // Un cargo, en una fila. Sale aparte porque ahora se dibuja en dos listas.

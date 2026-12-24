@@ -476,6 +476,7 @@ export function FilaAsistencia({
   debe,
   aviso,
   estado,
+  noSeCobra = false,
   alTocar,
   alJustificar,
 }: {
@@ -484,6 +485,7 @@ export function FilaAsistencia({
   debe: string | null;       // el monto escrito, o null si está al día
   aviso?: string | null;
   estado?: 'vino' | 'falto' | 'justificado';   // sin nada, todavía no se marcó
+  noSeCobra?: boolean;       // paga por clase: justificada, esta no se le cobra
   alTocar: () => void;
   alJustificar: () => void;
 }) {
@@ -511,9 +513,10 @@ export function FilaAsistencia({
               se leía mal. "Faltó" va acá y no al costado, que partía el nombre en dos. */}
           <span className="plata flex flex-wrap gap-x-2 text-sm leading-snug text-tenue [&>span]:whitespace-nowrap">
             {estado === 'falto' && <span>Faltó</span>}
+            {estado === 'justificado' && noSeCobra && <span>no se le cobra</span>}
             {debe
               ? <span className="font-semibold text-alerta">debe {debe}</span>
-              : estado !== 'falto' && <span>al día</span>}
+              : estado !== 'falto' && !(estado === 'justificado' && noSeCobra) && <span>al día</span>}
             {aviso && <span>{aviso}</span>}
           </span>
         </span>

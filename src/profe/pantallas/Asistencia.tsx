@@ -17,6 +17,10 @@
 // clase y se vaya sin pagar: no porque la app lo impida —no puede, la persona
 // está parada en la sala— sino porque en el momento exacto en que le tomás
 // asistencia tenés el número adelante y preguntás.
+//
+// LO QUE SE COBRA SALE DE ACÁ (migración 0055). Al que paga por clase se le cobra la que
+// vino, la que faltó y la que quedó sin marcar. La justificada, no. Lo acomoda la base
+// apenas se marca; acá se vuelve a leer lo que debe.
 // ============================================================================
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -52,6 +56,11 @@ export default function Asistencia({
   const [cuentas, setCuentas] = useState<Record<string, Cuenta>>({});
   const [error, setError] = useState<string | null>(null);
 
+  const ponerCuentas = (deudas: FilaDeuda[]) =>
+    setCuentas(Object.fromEntries(
+      deudas.map((d) => [d.alumno.id, { saldo: d.saldo, pendiente: d.pendiente }]),
+    ));
+
   useEffect(() => {
     let vivo = true;
     setError(null);
@@ -71,11 +80,7 @@ export default function Asistencia({
         const previas: Record<string, EstadoAsistencia> = {};
         asis.forEach((a) => { previas[a.student_id] = a.status; });
         setMarcas(previas);
-        const cuenta: Record<string, Cuenta> = {};
-        deudas.forEach((d) => {
-          cuenta[d.alumno.id] = { saldo: d.saldo, pendiente: d.pendiente };
-        });
-        setCuentas(cuenta);
+        ponerCuentas(deudas);
       })
       .catch((e: Error) => vivo && setError(e.message));
     return () => { vivo = false; };
@@ -106,6 +111,12 @@ export default function Asistencia({
           return copia;
         });
         setError((e as Error).message);
+        return;
+      }
+      // Justificar saca el cobro de la clase, y dejar de justificar lo trae. Si falla, la
+      // marca ya entró: queda el número de antes hasta la próxima vez que se abra.
+      if (estado === 'excused' || alumnos.some((id) => antes[id] === 'excused')) {
+        await traerDeudas(espacio.id).then(ponerCuentas).catch(() => {});
       }
     });
   }
@@ -114,6 +125,10 @@ export default function Asistencia({
   const sinMarcar = gente.filter(({ alumno }) => !marcas[alumno.id]);
   const vinieron = gente.filter(({ alumno }) => marcas[alumno.id] === 'present').length;
   const marcados = gente.length - sinMarcar.length;
+  const pagaPorClase = (g: AlumnoDelGrupo) => g.vigente.billing_mode === 'per_session';
+  // Para el que no sabe que se puede: sólo si hay alguien a quien le cambie algo.
+  const faltoAlguienQuePagaPorClase =
+    gente.some((g) => marcas[g.alumno.id] === 'absent' && pagaPorClase(g));
   // Recién cuando tocó a alguno: antes, "Los otros 12 faltaron" era lo primero que se veía.
   const puedeCerrar = marcados > 0 && sinMarcar.length > 0;
 
@@ -152,7 +167,8 @@ export default function Asistencia({
             />
           }
         >
-          {inscriptos.map(({ alumno }) => {
+          {inscriptos.map((g) => {
+            const { alumno } = g;
             const cuenta = cuentas[alumno.id];
             const marca = marcas[alumno.id];
             return (
@@ -163,12 +179,19 @@ export default function Asistencia({
                 debe={(cuenta?.saldo ?? 0) > 0 ? plata(cuenta.saldo) : null}
                 aviso={cuenta?.pendiente > 0 ? `avisó ${plata(cuenta.pendiente)}` : null}
                 estado={marca ? COMO[marca] : undefined}
+                noSeCobra={pagaPorClase(g)}
                 alTocar={() => marcar([alumno.id], marca === 'present' ? 'absent' : 'present')}
                 alJustificar={() => marcar([alumno.id], marca === 'excused' ? 'absent' : 'excused')}
               />
             );
           })}
         </PanelConAvance>
+      )}
+      {faltoAlguienQuePagaPorClase && (
+        <p className="mt-3 text-sm leading-snug text-tenue">
+          Al que paga por clase se le cobra aunque falte. Si te avisó, tocá Justificar y no
+          se le cobra.
+        </p>
       )}
 
       <Recap clase={clase} />
