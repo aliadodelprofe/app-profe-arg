@@ -390,9 +390,9 @@ export const enPetroleo = {
 // la que tiene que entrar en dos tercios del ancho de un teléfono.
 // ----------------------------------------------------------------------------
 // La hoja del calendario. Arriba el día en petróleo y abajo el número o la hora.
-// La usan la clase destacada y los grupos: es la forma que tiene la app de decir
+// Los grupos tienen una más chica, en `FilaGrupo`: es la forma que tiene la app de decir
 // "esto pasa tal día".
-export function Hojita({
+function Hojita({
   arriba,
   apagada = false,
   children,
@@ -2449,19 +2449,25 @@ export function Partes({ children }: { children: ReactNode }) {
 
 
 // ----------------------------------------------------------------------------
-// SUBRAYADAS — las solapas de una pantalla de adentro
+// SUBRAYADAS — las solapas de todos los días
 //
-// Lo mismo que `Segmentos`, con menos presencia. La carpeta sobre el celeste es para las
-// pantallas madre, como Cobros. Adentro de un grupo llamaba más la atención que la lista
-// de la que se venía, y dejaba de verse que uno había ENTRADO a algo. Acá son títulos con
-// una raya que se desliza de uno a otro, sobre el fondo común.
+// Lo mismo que `Segmentos`, con menos presencia: títulos con una raya que se desliza de
+// uno a otro, sobre el fondo común. Las llevan la lista de grupos y el detalle de uno.
+//
+// LA CARPETA QUEDA PARA COBROS, a propósito: es la pantalla de la plata y tiene que
+// resaltar. Si todas la llevan, no resalta ninguna. Adentro de un grupo, además, llamaba
+// más la atención que la lista de la que se venía.
 // ----------------------------------------------------------------------------
 export function Subrayadas<T extends string>({
   valor,
   opciones,
   alElegir,
+  chicas = false,
 }: {
   valor: T;
+  // Para tres nombres largos, que en el celular no entraban: "Regulares", "Formaciones" y
+  // "Particulares". Letra más chica y el número suelto, sin su globito.
+  chicas?: boolean;
   opciones: { id: T; texto: string; cuantos?: number }[];
   alElegir: (id: T) => void;
 }) {
@@ -2489,7 +2495,10 @@ export function Subrayadas<T extends string>({
       {/* Dos píxeles más abajo, para que la raya pise la línea y no quede apoyada arriba. */}
       <div
         ref={fila}
-        className="relative -mb-0.5 flex gap-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-8"
+        className={
+          'relative -mb-0.5 flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-8 '
+          + (chicas ? 'gap-[0.9375rem]' : 'gap-6')
+        }
       >
         {opciones.map((o) => {
           const activa = o.id === valor;
@@ -2500,18 +2509,19 @@ export function Subrayadas<T extends string>({
               aria-current={activa ? 'true' : undefined}
               onClick={() => alElegir(o.id)}
               className={
-                'flex min-h-12 shrink-0 items-center gap-2 whitespace-nowrap pb-1 text-[1.0625rem] font-bold tracking-[-0.02em] '
+                'flex min-h-12 shrink-0 items-center whitespace-nowrap pb-1 font-bold tracking-[-0.02em] '
                 + 'transition-colors duration-150 sm:text-lg '
+                + (chicas ? 'gap-1.5 text-[0.9375rem] ' : 'gap-2 text-[1.0625rem] ')
                 + (activa ? 'text-acento' : 'text-tenue hover:text-tinta')
               }
             >
               {o.texto}
               {o.cuantos !== undefined && o.cuantos > 0 && (
                 <span
-                  className={
-                    'inline-flex h-[1.375rem] min-w-[1.375rem] items-center justify-center rounded-full px-1.5 text-xs leading-none tracking-normal tabular-nums transition-colors duration-150 '
-                    + (activa ? 'bg-acento text-sobre-acento' : 'bg-linea/70 text-tenue')
-                  }
+                  className={chicas
+                    ? 'text-[0.8125rem] font-semibold leading-none tracking-normal tabular-nums opacity-70'
+                    : 'inline-flex h-[1.375rem] min-w-[1.375rem] items-center justify-center rounded-full px-1.5 text-xs leading-none tracking-normal tabular-nums transition-colors duration-150 '
+                      + (activa ? 'bg-acento text-sobre-acento' : 'bg-linea/70 text-tenue')}
                 >
                   {o.cuantos}
                 </span>

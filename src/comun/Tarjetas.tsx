@@ -12,7 +12,7 @@
 // ============================================================================
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Avatar, Hojita, Lista, Medidor, Selector } from './ui';
+import { Avatar, Lista, Medidor, Selector } from './ui';
 
 const claseTarjeta = 'rounded-2xl bg-panel shadow-apoyo';
 
@@ -115,24 +115,19 @@ export function PanelConAvance({ avance, children }: { avance: ReactNode; childr
 // ----------------------------------------------------------------------------
 // CUÁNTO VA Y CUÁNTO FALTA
 //
-// La barra de los alumnos contra el cupo y la de la asistencia contra la clase.
-// Cada número lleva su palabra: decía "6 de 15" y no se entendía de qué. Cuando
-// se completa lo dice, porque es el dato que se viene a buscar.
-//
-// Son `span` porque a veces va adentro de una tarjeta que se toca entera.
+// La barra de la asistencia. Cada número lleva su palabra: decía "6 de 15" y no se
+// entendía de qué. Cuando se completa lo dice, porque es el dato que se viene a buscar.
 // ----------------------------------------------------------------------------
 export function Avance({
   va,
   falta,
   listo,
   parte,
-  apagado = false,
 }: {
   va: string;
   falta?: string;            // lo de la derecha mientras no se completa
   listo?: string | null;     // lo que dice cuando se completó
   parte?: number | null;     // de 0 a 1; sin esto no hay barra
-  apagado?: boolean;
 }) {
   return (
     <span className="block">
@@ -152,27 +147,12 @@ export function Avance({
       {parte !== undefined && parte !== null && (
         <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-linea" aria-hidden="true">
           <span
-            className={
-              'block h-full rounded-full transition-[width] duration-300 '
-              + (apagado ? 'bg-tenue/40' : 'bg-acento')
-            }
+            className="block h-full rounded-full bg-acento transition-[width] duration-300"
             style={{ width: `${Math.min(parte * 100, 100)}%` }}
           />
         </span>
       )}
     </span>
-  );
-}
-
-function Cupo({ alumnos, cupo, apagado }: { alumnos: number; cupo?: number | null; apagado?: boolean }) {
-  return (
-    <Avance
-      va={`${alumnos} ${alumnos === 1 ? 'alumno' : 'alumnos'}`}
-      falta={cupo ? `cupo máximo ${cupo}` : undefined}
-      listo={cupo && alumnos >= cupo ? 'Cupo completo' : null}
-      parte={cupo ? alumnos / cupo : null}
-      apagado={apagado}
-    />
   );
 }
 
@@ -383,25 +363,16 @@ export function TarjetaPlata({
 // UN GRUPO
 //
 // La hojita dice cuándo es, que es como un profe nombra a sus grupos: "el de los
-// martes". Es la misma de la clase de hoy, así que se reconoce sin aprender nada.
+// martes". Es la misma de las clases, así que se reconoce sin aprender nada.
 //
-// Y abajo cuánta gente tiene, contra el cupo.
+// ES UN RENGLÓN Y NO UNA TARJETA (24/12/2026). Con la barra del cupo cada uno medía
+// ciento cuarenta píxeles, y con doce grupos la lista eran tres pantallas. La barra pasó
+// a ser una frase, que dice lo mismo.
+//
+// EL NOMBRE VA ENTERO, sin cortar. Los que se llaman parecido se distinguen por el final
+// —"Influence – Nivel 1" y "Influence – Nivel 2"— y es justo lo que se comía el corte.
 // ----------------------------------------------------------------------------
-function HojitaDeGrupo({ dias, hora, apagada }: { dias: string | null; hora: string | null; apagada?: boolean }) {
-  return (
-    <Hojita arriba={dias ?? 'fechas'} apagada={apagada}>
-      {dias === null ? (
-        <span className="text-sm">sueltas</span>
-      ) : hora ? (
-        <span className="text-[1.375rem] tracking-[-0.04em]">{hora}</span>
-      ) : (
-        <span className="text-xs font-semibold leading-tight">varios horarios</span>
-      )}
-    </Hojita>
-  );
-}
-
-export function TarjetaGrupo({
+export function FilaGrupo({
   nombre,
   dias,
   hora,
@@ -409,7 +380,6 @@ export function TarjetaGrupo({
   detalle,
   alumnos,
   cupo,
-  nota,
   apagada = false,
   alTocar,
 }: {
@@ -420,38 +390,57 @@ export function TarjetaGrupo({
   detalle?: string | null;
   alumnos: number | null;    // null mientras no se sabe
   cupo?: number | null;
-  nota?: string | null;
   apagada?: boolean;
   alTocar: () => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={alTocar}
-      className={
-        claseTarjeta + ' group block w-full p-4 text-left transition duration-200 '
-        + 'hover:-translate-y-0.5 hover:shadow-flota active:translate-y-0 active:scale-[0.99] sm:p-5'
-      }
-    >
-      <span className="flex items-center gap-4">
-        <HojitaDeGrupo dias={dias} hora={hora} apagada={apagada} />
-
-        <span className="min-w-0 flex-1">
+    <li>
+      <button
+        type="button"
+        onClick={alTocar}
+        className="group flex w-full items-center gap-3.5 px-5 py-4 text-left transition-colors hover:bg-acento-suave/40 active:bg-acento-suave"
+      >
+        <span
+          className={
+            'flex h-12 w-14 shrink-0 flex-col overflow-hidden rounded-lg text-center ring-1 ring-inset '
+            + (apagada ? 'bg-fondo ring-linea' : 'bg-panel shadow-apoyo ring-contorno')
+          }
+        >
           <span
             className={
-              'line-clamp-2 text-lg font-bold leading-tight tracking-[-0.02em] '
+              'whitespace-nowrap py-0.5 text-[11px] font-semibold leading-tight '
+              + (apagada ? 'bg-linea/70 text-tenue' : 'bg-acento text-sobre-acento')
+            }
+          >
+            {dias ?? 'fechas'}
+          </span>
+          <span
+            className={
+              'plata flex flex-1 items-center justify-center font-bold leading-none '
+              + (hora ? 'text-base tracking-[-0.03em] ' : 'text-xs ')
+              + (apagada ? 'text-tenue' : 'text-tinta')
+            }
+          >
+            {hora ?? (dias === null ? 'sueltas' : 'varias')}
+          </span>
+        </span>
+
+        <span className="min-w-0 flex-1 text-sm leading-snug">
+          <span
+            className={
+              'block break-words text-[1.0625rem] font-semibold leading-snug tracking-[-0.01em] '
               + (apagada ? 'text-tenue' : 'text-tinta')
             }
           >
             {nombre}
           </span>
-          {horario && (
-            <span className="plata mt-1 block text-sm font-medium leading-snug text-tinta">{horario}</span>
+          {horario && <span className="plata mt-0.5 block font-medium text-tinta">{horario}</span>}
+          {detalle && <span className="mt-0.5 block text-tenue">{detalle}</span>}
+          {alumnos !== null && (
+            <span className={'plata mt-0.5 block ' + (apagada ? 'text-tenue' : 'font-medium text-tinta')}>
+              {cuantaGente(alumnos, cupo)}
+            </span>
           )}
-          {detalle && (
-            <span className="mt-0.5 line-clamp-2 text-sm leading-snug text-tenue">{detalle}</span>
-          )}
-          {nota && <span className="mt-0.5 block text-sm leading-snug text-tenue">{nota}</span>}
         </span>
 
         <svg
@@ -460,17 +449,15 @@ export function TarjetaGrupo({
         >
           <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-      </span>
-
-      {/* A todo el ancho y no al lado de la hojita: ahí, en el celular, cada texto
-          se partía en dos renglones. */}
-      {alumnos !== null && (
-        <span className="mt-4 block">
-          <Cupo alumnos={alumnos} cupo={cupo} apagado={apagada} />
-        </span>
-      )}
-    </button>
+      </button>
+    </li>
   );
+}
+
+function cuantaGente(alumnos: number, cupo?: number | null): string {
+  if (alumnos === 0) return 'sin alumnos todavía';
+  if (!cupo) return alumnos === 1 ? '1 alumno' : `${alumnos} alumnos`;
+  return `${alumnos} de ${cupo} ` + (alumnos >= cupo ? '· completo' : 'alumnos');
 }
 
 // ----------------------------------------------------------------------------

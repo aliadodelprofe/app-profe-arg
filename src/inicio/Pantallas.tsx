@@ -24,14 +24,14 @@
 import type { ReactNode } from 'react';
 import {
   Barritas, Boton, BotonSecundario, ChipFecha, claseOpcion, CopiarDato, Dato, Destacada,
-  EnEspera, Etiqueta, Fila, Indicador, Interior, Medidor, Partes, Segmentos,
+  EnEspera, Etiqueta, Fila, Indicador, Interior, Lista, Medidor, Partes, Segmentos, Subrayadas,
 } from '../comun/ui';
 import { Elegir } from '../comun/Formulario';
 import { Mosaico } from '../comun/Isotipo';
 import {
-  Avance, claseEnlace, FilaAsistencia, IconoComprobante, LaQueToca, MesPlegable, Panel,
+  Avance, claseEnlace, FilaAsistencia, FilaGrupo, IconoComprobante, LaQueToca, MesPlegable, Panel,
   PanelConAvance, PanelDeDisciplinas, PanelDeLista, Rotulo,
-  TarjetaGrupo, TarjetaPago, TarjetaPlata,
+  TarjetaPago, TarjetaPlata,
 } from '../comun/Tarjetas';
 import {
   cuantoFalta, diaYMes, fecha, hoyISO, mesCorto, mesDe, mesDeCorte, mesEnPalabras, NOMBRE_MES, plata, porMes, sumarDias,
@@ -171,27 +171,36 @@ export function PantallaHoy() {
   );
 }
 
+// Sin formaciones: con las tres pestañas no entran en este ancho, y la app sólo muestra
+// las que tienen algo.
 export function PantallaGrupos() {
   return (
     <Telefono escuela={DEL_PROFE} titulo="Grupos">
-      <div className="flex flex-col gap-3">
-        <TarjetaGrupo
+      <Subrayadas
+        chicas valor="regular" alElegir={nada}
+        opciones={[
+          { id: 'regular', texto: 'Regulares', cuantos: 4 },
+          { id: 'private', texto: 'Particulares', cuantos: 1 },
+        ]}
+      />
+      <Lista enPanel>
+        <FilaGrupo
           nombre="Torno inicial" dias="mar" hora="19:00" detalle="Cerámica · Taller Norte"
-          alumnos={9} cupo={12} alTocar={nada}
+          alumnos={7} cupo={10} alTocar={nada}
         />
-        <TarjetaGrupo
+        <FilaGrupo
           nombre="Torno intermedio" dias="jue" hora="20:30" detalle="Cerámica · Taller Norte"
-          alumnos={12} cupo={12} alTocar={nada}
+          alumnos={8} cupo={8} alTocar={nada}
         />
-        <TarjetaGrupo
-          nombre="Taller de esmaltes" dias="sáb" hora="10:00" detalle="Cerámica · Taller Sur"
-          alumnos={6} cupo={10} alTocar={nada}
+        <FilaGrupo
+          nombre="Modelado a mano" dias="vie" hora="18:00" detalle="Cerámica · Taller Sur"
+          alumnos={5} cupo={8} alTocar={nada}
         />
-        <TarjetaGrupo
-          nombre="Paula, particular" dias="vie" hora="09:00" detalle="Cerámica"
-          alumnos={1} alTocar={nada}
+        <FilaGrupo
+          nombre="Esmaltes" dias="sáb" hora="10:00" detalle="Cerámica · Taller Sur"
+          alumnos={3} cupo={8} alTocar={nada}
         />
-      </div>
+      </Lista>
     </Telefono>
   );
 }

@@ -18,7 +18,7 @@ import { NuevaClave } from '../comun/Clave';
 import { LLEGADA } from '../comun/llegada';
 import { supabase } from '../lib/supabase';
 import { traerEspacios } from './datos';
-import type { Espacio, Grupo, Clase } from './datos';
+import type { Espacio, Formato, Grupo, Clase } from './datos';
 import {
   Marco, Cargando, Aviso, useCarga,
   Navegacion, IconoHoy, IconoGrupos, IconoCobros, IconoResumen, IconoEscuela,
@@ -93,6 +93,8 @@ type Vista =
 function Adentro({ sesion }: { sesion: Session }) {
   const espacios = useCarga(traerEspacios, []);
   const [vista, setVista] = useState<Vista | null>(null);
+  // La pestaña abierta en Grupos. Ver `Grupos`.
+  const [tipoDeGrupo, setTipoDeGrupo] = useState<Formato | null>(null);
 
   // Con los espacios en la mano, decidir por dónde se entra.
   useEffect(() => {
@@ -172,6 +174,8 @@ function Adentro({ sesion }: { sesion: Session }) {
         {tab === 'grupos' && (
           <Grupos
             espacio={espacio}
+            tipo={tipoDeGrupo}
+            alCambiarTipo={setTipoDeGrupo}
             alVolver={volverAEspacios}
             alElegir={(grupo) => setVista({ pantalla: 'grupo', espacio, grupo })}
           />
