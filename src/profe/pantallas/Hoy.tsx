@@ -20,14 +20,14 @@
 import { useState } from 'react';
 import {
   traerClasesDelEspacio, traerDeudas, traerPagosPorConfirmar,
-  traerListosParaVolver, plata, hoyISO, sumarDias,
+  traerListosParaVolver, dejoLaEscuela, plata, hoyISO, sumarDias,
 } from '../datos';
 import type { Alumno, Espacio, ClaseDelEspacio } from '../datos';
 import {
   Marco, Aviso, Vacio, Cargando, Celebracion, Destacada, AgendaDeHoy, ChipFecha, Lista, Fila,
   BotonSecundario, Hoja, useCarga,
 } from '../../comun/ui';
-import { Rotulo, TarjetaPlata } from '../../comun/Tarjetas';
+import { Rotulo, TarjetaEnPausa, TarjetaPlata } from '../../comun/Tarjetas';
 import type { SolapaDeCobros } from './Cobros';
 import Pausa from './Pausa';
 import PortadaDelEspacio from './PortadaDelEspacio';
@@ -67,6 +67,10 @@ export default function Hoy({
   const hayClase = deHoy.length > 0 || proxima !== undefined;
 
   const deudores = (deudas.datos ?? []).filter((f) => f.saldo > 0);
+  // En pausa, y con lo que avisaron cubren todo lo que deben. Si avisó una parte no: todavía
+  // no puede volver, y ya figura entre los que esperan.
+  const porVolver = deudores.filter((f) =>
+    f.alumno.paused_at && !dejoLaEscuela(f.alumno) && f.pendiente >= f.saldo);
   const totalDeuda = deudores.reduce((s, f) => s + f.saldo, 0);
   const porConfirmar = pagos.datos ?? [];
   const totalPorConfirmar = porConfirmar.reduce((s, p) => s + p.amount, 0);
@@ -160,25 +164,38 @@ export default function Hoy({
             </>
           )}
 
-          {listos.datos && listos.datos.length > 0 && (
+          {/* En dos tiempos, porque la plata entra cuando el profe la confirma: primero
+              "avisó y con eso queda al día", y recién confirmado, el botón de reanudar. */}
+          {(porVolver.length > 0 || (listos.datos ?? []).length > 0) && (
             <>
-              <Rotulo>{listos.datos.length === 1 ? 'Se puso al día' : 'Se pusieron al día'}</Rotulo>
-              <Lista enPanel>
-                {listos.datos.map((a) => (
-                  <Fila
-                    key={a.id}
-                    avatar={a.full_name}
-                    foto={a.avatar_url}
-                    titulo={a.full_name}
-                    detalle="Sigue en pausa"
-                    valor={
+              <Rotulo>En pausa</Rotulo>
+              <div className="flex flex-col gap-3">
+                {(listos.datos ?? []).map((a) => (
+                  <TarjetaEnPausa
+                    key={a.id} nombre={a.full_name} foto={a.avatar_url}
+                    accion={
                       <BotonSecundario type="button" onClick={() => setReanudando(a)}>
                         Reanudar
                       </BotonSecundario>
                     }
-                  />
+                  >
+                    Ya está al día. Puede volver cuando quieras.
+                  </TarjetaEnPausa>
                 ))}
-              </Lista>
+                {porVolver.map((f) => (
+                  <TarjetaEnPausa
+                    key={f.alumno.id} nombre={f.alumno.full_name} foto={f.alumno.avatar_url}
+                    accion={
+                      <BotonSecundario type="button" onClick={() => alVerCobros('confirmar')}>
+                        Ver el pago
+                      </BotonSecundario>
+                    }
+                  >
+                    Avisó que te pagó {plata(f.pendiente)} y con eso queda al día. Cuando lo
+                    confirmes, ya puede volver.
+                  </TarjetaEnPausa>
+                ))}
+              </div>
             </>
           )}
 

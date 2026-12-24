@@ -566,6 +566,7 @@ export function TarjetaPago({
   detalle,
   monto,
   nota,
+  aclaracion,
   comprobante,
   acciones,
 }: {
@@ -574,6 +575,7 @@ export function TarjetaPago({
   detalle: string;
   monto: string;
   nota?: string | null;
+  aclaracion?: string | null;   // lo que dice la app, no el alumno
   comprobante: ReactNode;
   acciones: ReactNode;
 }) {
@@ -591,7 +593,41 @@ export function TarjetaPago({
         <p className="mt-3 rounded-xl bg-fondo px-3.5 py-2.5 text-sm leading-snug text-tinta">{nota}</p>
       )}
       <div className="mt-3 text-sm text-tenue">{comprobante}</div>
+      {aclaracion && (
+        <p className="mt-3 text-sm font-semibold leading-snug text-acento">{aclaracion}</p>
+      )}
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] gap-2">{acciones}</div>
+    </article>
+  );
+}
+
+// ----------------------------------------------------------------------------
+// UNO QUE ESTÁ EN PAUSA Y PUEDE VOLVER
+//
+// Dice qué pasó y qué falta, con el botón de lo que falta. El texto va entero: en un
+// renglón de lista se cortaba justo donde decía qué hacer.
+// ----------------------------------------------------------------------------
+export function TarjetaEnPausa({
+  nombre,
+  foto,
+  children,
+  accion,
+}: {
+  nombre: string;
+  foto?: string | null;
+  children: ReactNode;
+  accion: ReactNode;
+}) {
+  return (
+    <article className={claseTarjeta + ' p-4'}>
+      <div className="flex items-start gap-3.5">
+        <Avatar nombre={nombre} foto={foto} />
+        <div className="min-w-0 flex-1">
+          <p className="font-bold leading-snug tracking-[-0.01em] text-tinta">{nombre}</p>
+          <p className="mt-0.5 text-[0.9375rem] leading-snug text-tenue">{children}</p>
+        </div>
+      </div>
+      <div className="mt-3.5 grid">{accion}</div>
     </article>
   );
 }

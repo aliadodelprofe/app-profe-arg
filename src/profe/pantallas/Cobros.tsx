@@ -61,7 +61,11 @@ export default function Cobros({
   // sola cuando llegan los datos, pero deja de moverse apenas tocás una.
   const [elegida, setElegida] = useState<Cual | null>(solapa ?? null);
 
-  const porConfirmar = pagos.datos?.length ?? 0;
+  // Los que ya se confirmaron o rechazaron se sacan acá y no volviendo a pedir la lista:
+  // recargarla hacía desaparecer un instante a los otros que esperan.
+  const [resueltos, setResueltos] = useState<string[]>([]);
+  const sinResolver = pagos.datos?.filter((p) => !resueltos.includes(p.id)) ?? null;
+  const porConfirmar = sinResolver?.length ?? 0;
   const deudores = deudas.datos?.filter((f) => f.saldo > 0).length ?? 0;
   const sugerida: Cual = porConfirmar > 0 ? 'confirmar' : deudores > 0 ? 'deben' : 'cobrado';
   const cual = elegida ?? sugerida;
@@ -118,11 +122,16 @@ export default function Cobros({
 
       {cual === 'confirmar' && (
         <ParaConfirmar
-          pagos={pagos.datos}
+          pagos={sinResolver}
+          deudas={deudas.datos}
           error={pagos.error}
           aviso={aviso}
-          alResolver={() => {
+          alResolver={(pagoId) => {
+            // Se queda acá, igual que abajo: sin nada más para confirmar saltaría a otra.
+            setElegida('confirmar');
+            if (pagoId) setResueltos((r) => [...r, pagoId]);
             deudas.recargar();
+            cargos.recargar();
             cobros.recargar();
           }}
         />

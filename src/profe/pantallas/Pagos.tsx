@@ -19,9 +19,10 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { confirmarPago, rechazarPago, fecha, diaLocal, plata } from '../datos';
-import type { PagoPorConfirmar, ResultadoConfirmacion } from '../datos';
-import { Aviso, Vacio, Dato, Esqueleto, Boton, BotonSecundario, Interior } from '../../comun/ui';
-import { claseEnlace, IconoComprobante, TarjetaPago } from '../../comun/Tarjetas';
+import type { Alumno, FilaDeuda, PagoPorConfirmar, ResultadoConfirmacion } from '../datos';
+import { Aviso, Vacio, Dato, Esqueleto, Boton, BotonSecundario, Hoja, Interior } from '../../comun/ui';
+import { claseEnlace, IconoComprobante, TarjetaEnPausa, TarjetaPago } from '../../comun/Tarjetas';
+import Pausa from './Pausa';
 
 // LAS DOS FECHAS DE UN AVISO, Y CUÁNDO VALE LA PENA MOSTRAR LAS DOS.
 //
@@ -49,14 +50,16 @@ function cuandoDice(p: { declared_at: string; paid_on: string | null }): string 
 
 export default function ParaConfirmar({
   pagos: datos,
+  deudas,
   error,
   aviso,
   alResolver,
 }: {
   pagos: PagoPorConfirmar[] | null;
+  deudas: FilaDeuda[] | null;
   error: string | null;
   aviso?: ReactNode;         // lo que Cobros tenga para decir, debajo de la hoja
-  alResolver: () => void;
+  alResolver: (pagoId?: string) => void;
 }) {
 
   // Lo que ya se resolvió en esta pantalla, para sacarlo de la lista sin
@@ -64,6 +67,10 @@ export default function ParaConfirmar({
   const [resueltos, setResueltos] = useState<Record<string, string>>({});
   const [trabajando, setTrabajando] = useState<string | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
+  // De quiénes se confirmó algo recién. Si alguno estaba en pausa y ya no debe nada, se
+  // ofrece reanudarlo acá: es el momento en que el profe lo tiene en la cabeza.
+  const [confirmados, setConfirmados] = useState<string[]>([]);
+  const [reanudando, setReanudando] = useState<Alumno | null>(null);
 
   async function confirmar(p: PagoPorConfirmar) {
     setTrabajando(p.id);
@@ -71,7 +78,8 @@ export default function ParaConfirmar({
     try {
       const r: ResultadoConfirmacion = await confirmarPago(p.id);
       setResueltos((m) => ({ ...m, [p.id]: mensaje(r) }));
-      alResolver();
+      setConfirmados((c) => [...c, p.student_id]);
+      alResolver(p.id);
     } catch (e) {
       setErrorAccion((e as Error).message);
     }
@@ -84,7 +92,7 @@ export default function ParaConfirmar({
     try {
       await rechazarPago(p.id);
       setResueltos((m) => ({ ...m, [p.id]: 'Rechazado.' }));
-      alResolver();
+      alResolver(p.id);
     } catch (e) {
       setErrorAccion((e as Error).message);
     }
@@ -92,6 +100,14 @@ export default function ParaConfirmar({
   }
 
   const pendientes = datos?.filter((p) => !resueltos[p.id]) ?? [];
+
+  const enPausa = (deudas ?? []).filter((f) => f.alumno.paused_at && f.alumno.status === 'active');
+  const puedenVolver = enPausa.filter((f) => f.saldo <= 0 && confirmados.includes(f.alumno.id));
+  const aclaracion = (p: PagoPorConfirmar): string | null => {
+    const f = enPausa.find((x) => x.alumno.id === p.student_id);
+    if (!f || f.saldo <= 0) return null;
+    return p.amount >= f.saldo ? 'Está en pausa. Con este pago queda al día.' : 'Está en pausa.';
+  };
 
   return (
     <>
@@ -122,6 +138,31 @@ export default function ParaConfirmar({
           />
         )}
       </Interior>
+      {puedenVolver.length > 0 && (
+        <div className="mt-4 flex flex-col gap-3">
+          {puedenVolver.map(({ alumno }) => (
+            <TarjetaEnPausa
+              key={alumno.id} nombre={alumno.full_name} foto={alumno.avatar_url}
+              accion={
+                <BotonSecundario type="button" onClick={() => setReanudando(alumno)}>
+                  Reanudar
+                </BotonSecundario>
+              }
+            >
+              Con este pago quedó al día. Sigue en pausa hasta que toques Reanudar.
+            </TarjetaEnPausa>
+          ))}
+        </div>
+      )}
+      {reanudando && (
+        <Hoja titulo={`Reanudar a ${reanudando.full_name}`} alCerrar={() => setReanudando(null)}>
+          <Pausa
+            alumno={reanudando}
+            alTerminar={() => { setReanudando(null); alResolver(); }}
+            alCancelar={() => setReanudando(null)}
+          />
+        </Hoja>
+      )}
       {aviso}
 
       {pendientes.length > 0 && (
@@ -134,6 +175,7 @@ export default function ParaConfirmar({
               detalle={cuandoDice(p)}
               monto={plata(p.amount)}
               nota={p.note}
+              aclaracion={aclaracion(p)}
               comprobante={p.enlace ? (
                 <a href={p.enlace} target="_blank" rel="noreferrer" className={claseEnlace}>
                   <IconoComprobante /> Ver comprobante
