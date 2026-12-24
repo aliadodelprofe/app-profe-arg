@@ -91,6 +91,19 @@ export default function MiEscuela({
     </div>
   ));
 
+  // La clase que todavía no terminó y que él paga aparte. Es a quien le sirve saber que, si
+  // avisa, no se la cobran: al de la cuota no le cambia nada, y en pausa no se cobra ninguna.
+  const seCobraSuelta = (c: MiClase): boolean => {
+    const hoy = hoyISO();
+    if (c.status === 'cancelled' || c.date < hoy || ficha.paused_at) return false;
+    if (c.date === hoy && agendaDelDia([c])[0].estado === 'termino') return false;
+    if (asistencias.datos?.some((a) => a.session_id === c.id && a.status === 'excused')) return false;
+    return (arreglos.datos ?? []).some((a) =>
+      a.grupo?.id === c.group_id && a.billing_mode === 'per_session'
+      && a.grupo.price_per_session !== null
+      && (!a.start_date || a.start_date <= c.date) && (!a.end_date || a.end_date >= c.date));
+  };
+
   // No dice por qué: puede ser una deuda, un viaje o una lesión, y eso lo hablaron ellos.
   const enPausa = ficha.paused_at !== null && (
     <div className="mb-5">
@@ -154,6 +167,7 @@ export default function MiEscuela({
         <MisClases
           clases={clases.datos}
           error={clases.error}
+          seCobraSuelta={seCobraSuelta}
           antes={<>{enPausa}{porResponder(true)}</>}
         />
       )}
@@ -890,10 +904,12 @@ const MESES_DE_A = 6;
 function MisClases({
   clases,
   error,
+  seCobraSuelta,
   antes,
 }: {
   clases: MiClase[] | null;
   error: string | null;
+  seCobraSuelta: (c: MiClase) => boolean;
   antes?: ReactNode;         // lo que hay que contestar primero, si hay algo
 }) {
   type Cual = 'proximas' | 'vimos';
@@ -1035,6 +1051,8 @@ function MisClases({
       {abierta && (
         <Hoja titulo={diaLargo(abierta.date)} alCerrar={() => setAbierta(null)}>
           <DetalleClase clase={abierta} />
+          {/* Acá y no sólo en Pagos: el que no puede ir abre la clase. */}
+          {seCobraSuelta(abierta) && <SiNoVenis />}
         </Hoja>
       )}
     </>
