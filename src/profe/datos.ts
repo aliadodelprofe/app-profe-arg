@@ -72,7 +72,10 @@ export type Grupo = {
   capacity: number | null;
   start_date: string | null;
   end_date: string | null;
-  status: string;
+  status: 'active' | 'ended';
+  // El día que se dejó de dar (migración 0054). Vacío mientras se da. No es end_date, que
+  // es hasta cuándo dura una formación.
+  ended_on: string | null;
   venue: string | null;
   address: string | null;
   // Los precios del grupo, uno por cada forma de pago. El descuento del mes
@@ -204,7 +207,7 @@ export async function traerEspacios(): Promise<Espacio[]> {
 
 const COLUMNAS_GRUPO =
   'id, name, format, discipline_slug, disciplina:disciplines(name), ' +
-  'level, capacity, start_date, end_date, status, venue, address, ' +
+  'level, capacity, start_date, end_date, status, ended_on, venue, address, ' +
   'price_per_session, price_per_period, price_one_time, online, meeting_url, ' +
   'horarios:group_schedule(id, weekday, start_time, duration_min, por_mes)';
 
@@ -782,6 +785,38 @@ export async function editarGrupo(grupoId: string, datos: DatosGrupo): Promise<G
     horarios,
   );
   return traerGrupo(grupoId);
+}
+
+// ---------------------------------------------------------------------------
+// DEJAR DE DAR UN GRUPO  (migración 0054)
+//
+// Va por una función de la base: borra las clases que venían, cancela sus cobros y
+// devuelve lo que alguien hubiera pagado de más, todo junto o nada.
+//
+// Los alumnos no se tocan. Siguen en el grupo, y por eso conservan lo que vieron.
+// ---------------------------------------------------------------------------
+export async function dejarDeDar(grupoId: string): Promise<Grupo> {
+  const { error } = await supabase.rpc('dejar_de_dar_el_grupo', {
+    p_grupo_id: grupoId,
+    // El día de acá. Para la base, a las diez de la noche ya es mañana.
+    p_hoy: hoyISO(),
+  });
+  if (error) throw new Error(error.message);
+  return traerGrupo(grupoId);
+}
+
+export async function volverADar(grupoId: string): Promise<Grupo> {
+  const { error } = await supabase.rpc('volver_a_dar_el_grupo', { p_grupo_id: grupoId });
+  if (error) throw new Error(error.message);
+  return traerGrupo(grupoId);
+}
+
+// Desde cuándo no se da más, por lo que haya pasado primero: el profe lo dejó, o la
+// formación llegó a su fecha. Vacío si se sigue dando.
+export function noSeDaDesde(g: Grupo, hoy: string): string | null {
+  const termino = g.format === 'cycle' && g.end_date !== null && g.end_date < hoy ? g.end_date : null;
+  if (g.ended_on && termino) return g.ended_on < termino ? g.ended_on : termino;
+  return g.ended_on ?? termino;
 }
 
 export async function crearAlumno(

@@ -451,6 +451,8 @@ export type MiArreglo = {
   grupo: {
     id: string;
     name: string;
+    status: string;
+    end_date: string | null;
     disciplina: { name: string } | null;
     price_per_session: number | null;
     price_per_period: number | null;
@@ -466,7 +468,7 @@ export async function misArreglos(ficha: MiFicha): Promise<MiArreglo[]> {
     .from('enrollments')
     .select(
       'id, billing_mode, start_date, end_date, ' +
-      'grupo:groups(id, name, disciplina:disciplines(name), ' +
+      'grupo:groups(id, name, status, end_date, disciplina:disciplines(name), ' +
       'price_per_session, price_per_period, ' +
       'horarios:group_schedule(id, por_mes))',
     )
@@ -475,7 +477,12 @@ export async function misArreglos(ficha: MiFicha): Promise<MiArreglo[]> {
     .eq('status', 'active')
     .order('start_date');
   if (error) throw new Error(error.message);
-  return (data ?? []) as unknown as MiArreglo[];
+  // Los de un grupo que ya no se da siguen activos, para que conserve sus clases. Pero no
+  // hay nada que elegir ni que ahorrar en algo que no se cobra más.
+  const hoy = hoyISO();
+  return ((data ?? []) as unknown as MiArreglo[]).filter(
+    (a) => !a.grupo || (a.grupo.status === 'active' && (!a.grupo.end_date || a.grupo.end_date >= hoy)),
+  );
 }
 
 // Devuelve desde cuándo vale el cambio.

@@ -10,7 +10,7 @@ import {
   mesEnPalabras, precioDe, precioDelGrupo, asegurarCargos,
   buscarPorCorreo, formasDelGrupo, mesQueArrancaLaCuota, mesSiguiente, ponerFormaDePago, sinNombre,
   nombreFormato, nombreCobro, fecha, plata,
-  periodoDe, porAlumno, porMes, mesDeCorte, NOMBRE_MES,
+  dejarDeDar, volverADar, noSeDaDesde, periodoDe, porAlumno, porMes, mesDeCorte, NOMBRE_MES,
 } from '../datos';
 import FormularioGrupo from './FormularioGrupo';
 import Invitacion from './Invitacion';
@@ -96,7 +96,7 @@ export default function DetalleGrupo({
   // página y la empujaban para abajo.
   type Vista = 'alumnos' | 'clases' | 'info';
   const [vista, setVista] = useState<Vista>('alumnos');
-  const [hoja, setHoja] = useState<null | 'editar' | 'anotar' | 'clase' | 'fechas'>(null);
+  const [hoja, setHoja] = useState<null | 'editar' | 'anotar' | 'clase' | 'fechas' | 'dejar' | 'volver'>(null);
   // El que se acaba de anotar, mientras se le ofrece al profe el mensaje para
   // avisarle. Es el momento justo: lo tiene en la cabeza y en el chat abierto.
   const [recien, setRecien] = useState<Invitado | null>(null);
@@ -118,21 +118,40 @@ export default function DetalleGrupo({
       `Se aplicaron ${imputados} ${imputados === 1 ? 'pago' : 'pagos'} que había a favor. A esos alumnos no les figura como deuda.`,
   ].filter(Boolean) as string[];
 
-  // Lo primero en Alumnos y en Clases, en su tarjeta.
-  const avisos = (errorGen || novedades.length > 0) && (
+  // El profe lo dejó de dar (migración 0054). No es lo mismo que una formación que llegó a
+  // su fecha: esa terminó sola, y no hay nada para volver a dar.
+  const cerrado = grupo.status === 'ended';
+  const hoy = hoyISO();
+  const quedanPorDar =
+    clases.datos?.filter((c) => c.status === 'scheduled' && c.date > hoy) ?? [];
+
+  // Lo primero en cada pestaña, en su tarjeta.
+  const avisos = (cerrado || errorGen || novedades.length > 0) && (
     <div className="mb-4">
       <Panel>
-        <div className="flex flex-col gap-2 text-sm leading-snug text-tinta">
-          {errorGen && <Aviso>{errorGen}</Aviso>}
-          {novedades.map((n) => <p key={n}>{n}</p>)}
-        </div>
+        {cerrado && (
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+            <p className="font-medium leading-snug text-tinta">
+              Dejaste de dar este grupo el {diaYMes(grupo.ended_on!, hoy)}.
+            </p>
+            {!(grupo.end_date && grupo.end_date < hoy) && (
+              <BotonSecundario onClick={() => setHoja('volver')}>Volver a darlo</BotonSecundario>
+            )}
+          </div>
+        )}
+        {(errorGen || novedades.length > 0) && (
+          <div className="flex flex-col gap-2 text-sm leading-snug text-tinta">
+            {errorGen && <Aviso>{errorGen}</Aviso>}
+            {novedades.map((n) => <p key={n}>{n}</p>)}
+          </div>
+        )}
       </Panel>
     </div>
   );
 
   return (
     <Marco
-      conAccion={vista !== 'info'}
+      conAccion={vista !== 'info' && !cerrado}
       portada={
         <Portada
           titulo={grupo.name}
@@ -140,11 +159,11 @@ export default function DetalleGrupo({
             .filter(Boolean).join(' · ')}
           volver={{ texto: 'Mis grupos', alTocar: alVolver }}
           // Blanco: el celeste de siempre es el del encabezado.
-          derecha={
+          derecha={!cerrado && (
             <BotonSecundario className="!bg-panel shadow-apoyo" onClick={() => setHoja('editar')}>
               Editar
             </BotonSecundario>
-          }
+          )}
         />
       }
     >
@@ -167,14 +186,14 @@ export default function DetalleGrupo({
           {!inscripciones.datos && !inscripciones.error && <Esqueleto />}
           {inscripciones.datos && gente.length === 0 && (
             <Vacio
-              pasos={[
+              pasos={cerrado ? undefined : [
                 ['Tocá "Anotar alumno"', 'Abajo de todo.'],
                 ['Poné su correo', 'Es con el que va a entrar.'],
                 ['Pasale la invitación', 'Te la damos escrita, para pegar en WhatsApp.'],
                 ['El alumno hace el resto', 'Acepta, pone su nombre y elige cómo paga.'],
               ]}
             >
-              Todavía no hay nadie anotado en este grupo.
+              {cerrado ? 'No había nadie anotado en este grupo.' : 'Todavía no hay nadie anotado en este grupo.'}
             </Vacio>
           )}
 
@@ -223,7 +242,7 @@ export default function DetalleGrupo({
             >
               {/* Abajo de las que vienen y no arriba: explica la lista, así que se lee
                   si hace falta. Arriba empujaba las clases fuera de la pantalla. */}
-              {grupo.horarios.length > 0 && (
+              {grupo.horarios.length > 0 && !cerrado && (
                 <p className="px-5 py-4 text-sm leading-snug text-tenue">
                   Se crean solas hasta fin del mes que viene.
                   {/* Más de cuatro POR DÍA de la semana: un grupo de martes y jueves
@@ -243,16 +262,46 @@ export default function DetalleGrupo({
       {/* En su pestaña y no arriba de los alumnos: el día, el lugar y el precio el profe
           ya los sabe, y en el celular empujaban la lista hasta abajo de todo. */}
       {vista === 'info' && (
-        <Panel>
-          <FichaDelGrupo
-            grupo={grupo}
-            anotados={inscripciones.datos ? activos.length : null}
-            suClase={clases.datos?.length === 1 ? clases.datos[0] : undefined}
-          />
-        </Panel>
+        <>
+          {avisos}
+          <Panel>
+            <FichaDelGrupo
+              grupo={grupo}
+              anotados={inscripciones.datos ? activos.length : null}
+              suClase={clases.datos?.length === 1 ? clases.datos[0] : undefined}
+            />
+          </Panel>
+          {/* Abajo de todo y no en "Editar": no es un dato del grupo que se corrige, y se
+              hace una vez. */}
+          {!noSeDaDesde(grupo, hoy) && clases.datos && (
+            <div className="mt-4 overflow-hidden rounded-2xl bg-panel shadow-apoyo">
+              <Accion
+                titulo="Dejar de dar este grupo"
+                detalle="No se crean más clases ni se cobra nada más."
+                onClick={() => setHoja('dejar')}
+              />
+            </div>
+          )}
+        </>
       )}
 
       {/* --------------------------------------------------------- las hojas */}
+      {(hoja === 'dejar' || hoja === 'volver') && (
+        <Hoja
+          titulo={hoja === 'dejar' ? `Dejar de dar ${grupo.name}` : `Volver a dar ${grupo.name}`}
+          alCerrar={() => setHoja(null)}
+        >
+          <DejarOVolver
+            grupo={grupo}
+            volver={hoja === 'volver'}
+            quedan={quedanPorDar}
+            alumnos={activos.length}
+            alCerrar={() => setHoja(null)}
+            alGuardar={(g) => { setHoja(null); setCreadas([]); setGrupo(g); clases.recargar(); }}
+          />
+        </Hoja>
+      )}
+
       {hoja === 'editar' && (
         <Hoja titulo="Editar grupo" alCerrar={() => setHoja(null)}>
           <FormularioGrupo
@@ -340,7 +389,7 @@ export default function DetalleGrupo({
           Sin número al costado: decía "6 alumnos, de 15 de cupo", que es lo que
           ya dice Info. En Info no hay barra: lo único para hacer ahí es editar, y ese
           botón está arriba. */}
-      {vista !== 'info' && (
+      {vista !== 'info' && !cerrado && (
         <BarraAccion>
           {vista === 'alumnos' ? (
             <Boton onClick={() => setHoja('anotar')}>Anotar alumno</Boton>
@@ -355,6 +404,70 @@ export default function DetalleGrupo({
         </BarraAccion>
       )}
     </Marco>
+  );
+}
+
+// ----------------------------------------------------------------------------
+// Dejar de dar el grupo, y volver a darlo  (migración 0054)
+//
+// Dice qué va a pasar con cada cosa, porque de esto no se vuelve del todo: las clases que
+// venían se borran.
+// ----------------------------------------------------------------------------
+function DejarOVolver({
+  grupo, volver, quedan, alumnos, alCerrar, alGuardar,
+}: {
+  grupo: Grupo;
+  volver: boolean;
+  quedan: Clase[];
+  alumnos: number;
+  alCerrar: () => void;
+  alGuardar: (g: Grupo) => void;
+}) {
+  const [trabajando, setTrabajando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const renglones = volver
+    ? [
+        alumnos > 0 && `${alumnos === 1 ? 'Vuelve con el alumno que tenía' : `Vuelve con sus ${alumnos} alumnos`}. Si alguno no sigue, dalo de baja antes.`,
+        grupo.horarios.length > 0
+          ? 'Las clases se crean solas, con el mismo día y hora.'
+          : 'No tiene día fijo: las fechas las cargás vos.',
+        alumnos > 0 && 'Se vuelve a cobrar como antes.'
+          + (grupo.price_per_period !== null ? ' Al que paga por mes, la cuota de este mes incluida.' : ''),
+      ]
+    : [
+        quedan.length > 0 && (quedan.length === 1
+          ? 'Se borra la clase que quedaba.'
+          : `Se borran las ${quedan.length} clases que quedaban.`)
+          + (grupo.horarios.length === 0 ? ' Si volvés a darlo, las fechas las cargás de nuevo.' : ''),
+        'Lo que ya te deben, lo siguen debiendo. Lo que alguien pagó de una clase que no va a haber, le queda a favor.',
+        'Tus alumnos conservan lo que vieron. Avisales vos: la app no les manda nada.',
+      ];
+
+  async function guardar() {
+    setTrabajando(true);
+    setError(null);
+    try {
+      alGuardar(await (volver ? volverADar : dejarDeDar)(grupo.id));
+    } catch (e) {
+      setError((e as Error).message);
+      setTrabajando(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {error && <Aviso>{error}</Aviso>}
+      <ul className="flex list-disc flex-col gap-2 pl-5 leading-snug text-tinta marker:text-tenue">
+        {renglones.filter(Boolean).map((r) => <li key={String(r)}>{r}</li>)}
+      </ul>
+      <div className="flex flex-wrap gap-2">
+        <Boton type="button" disabled={trabajando} onClick={guardar}>
+          {volver ? 'Sí, volver a darlo' : 'Sí, dejar de darlo'}
+        </Boton>
+        <BotonSecundario type="button" onClick={alCerrar}>No</BotonSecundario>
+      </div>
+    </div>
   );
 }
 
@@ -1193,7 +1306,7 @@ function FichaDelGrupo({
   const hoy = hoyISO();
   const deUnDia = esDeUnSoloDia(grupo);
   const encuentros = cuandoEntero(grupo, hoy, deUnDia ? suClase : undefined);
-  const periodo = grupo.format === 'cycle' && !deUnDia ? periodoDe(grupo, hoy) : null;
+  const periodo = grupo.format === 'cycle' && !deUnDia && !grupo.ended_on ? periodoDe(grupo, hoy) : null;
   const direccion = grupo.online ? null : grupo.address;
   const precios = [
     { monto: grupo.price_per_session, como: 'por clase' },
@@ -1334,6 +1447,8 @@ function FilaAlumno({
   const [confirmandoEscuela, setConfirmandoEscuela] = useState(false);
 
   const activa = persona.activo;
+  // En un grupo que ya no se da no se invita, no se anota ni se elige cómo se paga.
+  const cerrado = grupo.status === 'ended';
   const enLaEscuela = persona.alumno.status !== 'inactive';
 
   async function hacer(accion: () => Promise<void>) {
@@ -1487,7 +1602,7 @@ function FilaAlumno({
                 {/* La invitación, mientras no la haya aceptado. Si dijo "no soy
                     yo" no se ofrece: el correo está mal, y volver a mandarla
                     es invitar otra vez a la persona equivocada. */}
-                {activa && persona.alumno.email && !persona.alumno.user_id
+                {activa && !cerrado && persona.alumno.email && !persona.alumno.user_id
                   && !persona.alumno.invite_rejected_at && (
                   <div className="mb-2">
                     <Invitacion
@@ -1513,7 +1628,7 @@ function FilaAlumno({
                     se puede hacer. */}
                 {!persona.alumno.user_id && (
                   <div className="mt-2 divide-y divide-linea overflow-hidden rounded-2xl border border-linea">
-                    {activa && formasDelGrupo(grupo).length > 1 && (
+                    {activa && !cerrado && formasDelGrupo(grupo).length > 1 && (
                       <Accion
                         titulo="Cambiar cómo paga"
                         detalle="Si no usa la app. Cuando acepte, elige el alumno."
@@ -1534,7 +1649,7 @@ function FilaAlumno({
                     explicar, y además podía pisar la cuota del mes. */}
                 <div className="mt-4">
                   <p className="mb-2 text-sm font-semibold text-tinta">
-                    {activa ? 'Si deja de venir' : 'Si vuelve, o fue un error'}
+                    {activa ? 'Si deja de venir' : cerrado ? 'Si fue un error' : 'Si vuelve, o fue un error'}
                   </p>
                   <div className="divide-y divide-linea overflow-hidden rounded-2xl border border-linea">
                     {activa ? (
@@ -1543,7 +1658,7 @@ function FilaAlumno({
                         detalle="Deja este grupo. Lo que debe, lo sigue debiendo."
                         onClick={() => hacer(() => darDeBaja(persona.tramos, hoyISO()))}
                       />
-                    ) : (
+                    ) : !cerrado && (
                       <Accion
                         titulo="Volver a anotar" disabled={trabajando}
                         detalle="Vuelve a este grupo, con la misma forma de pago."

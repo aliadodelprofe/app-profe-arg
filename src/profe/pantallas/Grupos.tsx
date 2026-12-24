@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  traerGrupos, traerCuantosPorGrupo, periodoDe, hoyISO, diaYMes,
+  traerGrupos, traerCuantosPorGrupo, periodoDe, noSeDaDesde, hoyISO, diaYMes, fecha,
 } from '../datos';
 import type { Espacio, Formato, Grupo } from '../datos';
 import {
@@ -19,10 +19,24 @@ import PortadaDelEspacio from './PortadaDelEspacio';
 //
 // Adentro de cada una van en el orden de la semana, que empieza el lunes. Alfabético
 // ponía el del jueves antes que el del martes porque uno se llama "Avanzados".
-const TIPOS: { formato: Formato; titulo: string }[] = [
-  { formato: 'regular', titulo: 'Regulares' },
-  { formato: 'cycle', titulo: 'Formaciones' },
-  { formato: 'private', titulo: 'Particulares' },
+const TIPOS: {
+  formato: Formato; titulo: string;
+  // Los que no se dan más: cómo se llama esa lista, cómo se nombra al último, y qué dice
+  // la pestaña cuando sólo quedan esos.
+  antes: string; ultimo: string; ninguno: string;
+}[] = [
+  {
+    formato: 'regular', titulo: 'Regulares',
+    antes: 'Ya no los das', ultimo: 'el último', ninguno: 'No estás dando ningún grupo regular.',
+  },
+  {
+    formato: 'cycle', titulo: 'Formaciones',
+    antes: 'Terminadas', ultimo: 'la última', ninguno: 'No tenés ninguna formación en marcha.',
+  },
+  {
+    formato: 'private', titulo: 'Particulares',
+    antes: 'Ya no las das', ultimo: 'la última', ninguno: 'No estás dando ninguna particular.',
+  },
 ];
 
 const enLaSemana = (g: Grupo) =>
@@ -31,9 +45,6 @@ const enLaSemana = (g: Grupo) =>
     : [...g.horarios]
         .map((h) => `${(h.weekday + 6) % 7} ${h.start_time ?? ''}`)
         .sort()[0];
-
-const terminado = (g: Grupo) =>
-  g.format === 'cycle' && g.end_date !== null && g.end_date < hoyISO();
 
 export default function Grupos({
   espacio,
@@ -59,18 +70,17 @@ export default function Grupos({
 
   const hoy = hoyISO();
   const pestanas = TIPOS
-    .map(({ formato, titulo }) => {
-      const suyos = (datos ?? []).filter((g) => g.format === formato);
+    .map((t) => {
+      const suyos = (datos ?? []).filter((g) => g.format === t.formato);
       return {
-        formato,
-        titulo,
+        ...t,
         activos: suyos
-          .filter((g) => !terminado(g))
+          .filter((g) => !noSeDaDesde(g, hoy))
           .sort((a, b) => enLaSemana(a).localeCompare(enLaSemana(b))),
         // De la última a la primera: si se busca una, es de las recientes.
         terminados: suyos
-          .filter(terminado)
-          .sort((a, b) => (b.end_date ?? '').localeCompare(a.end_date ?? '')),
+          .filter((g) => noSeDaDesde(g, hoy))
+          .sort((a, b) => noSeDaDesde(b, hoy)!.localeCompare(noSeDaDesde(a, hoy)!)),
       };
     })
     .filter((p) => p.activos.length + p.terminados.length > 0);
@@ -81,6 +91,7 @@ export default function Grupos({
 
   const fila = (g: Grupo) => {
     const { dias, hora, aparte } = cuando(g);
+    const termino = noSeDaDesde(g, hoy);
     return (
       <FilaGrupo
         key={g.id}
@@ -89,11 +100,13 @@ export default function Grupos({
         hora={hora}
         horario={aparte}
         // En una formación, hasta cuándo dura. En las demás, qué es y dónde.
-        detalle={periodoDe(g, hoy)
+        detalle={(g.ended_on === termino && termino ? `lo dejaste el ${fecha(termino)}` : null)
+          ?? periodoDe(g, hoy)
           ?? [g.disciplina?.name, g.level, g.online ? 'online' : g.venue].filter(Boolean).join(' · ')}
         alumnos={cuantos.datos ? cuantos.datos.get(g.id) ?? 0 : null}
-        cupo={g.capacity}
-        apagada={terminado(g)}
+        // En uno que ya no se da, el cupo no es de nadie.
+        cupo={termino ? null : g.capacity}
+        apagada={termino !== null}
         alTocar={() => alElegir(g)}
       />
     );
@@ -145,11 +158,11 @@ export default function Grupos({
         <div key={actual.formato} className="anim-aparecer">
           {actual.activos.length > 0
             ? <Lista enPanel>{actual.activos.map(fila)}</Lista>
-            : <Vacio>No tenés ninguna formación en marcha.</Vacio>}
+            : <Vacio>{actual.ninguno}</Vacio>}
           {actual.terminados.length > 0 && (
             <Desplegable
-              titulo="Terminadas"
-              resumen={`${actual.terminados.length} · la última, el ${diaYMes(actual.terminados[0].end_date!, hoy)}`}
+              titulo={actual.antes}
+              resumen={`${actual.terminados.length} · ${actual.ultimo}, el ${diaYMes(noSeDaDesde(actual.terminados[0], hoy)!, hoy)}`}
             >
               <Lista enPanel>{actual.terminados.map(fila)}</Lista>
             </Desplegable>

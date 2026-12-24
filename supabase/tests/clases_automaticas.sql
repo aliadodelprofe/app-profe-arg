@@ -74,14 +74,15 @@ select set_config('request.jwt.claims',
 set local role authenticated;
 
 with nuevos as (
-  insert into public.groups (tenant_id, name, format, status, end_date)
-  select t.id, n.nombre, 'regular', n.estado, n.fin
+  insert into public.groups (tenant_id, name, format, status, end_date, ended_on)
+  select t.id, n.nombre, 'regular', n.estado, n.fin,
+         case when n.estado = 'ended' then current_date end
     from public.tenants t,
          (values
            ('PRUEBA horario normal',   'active',   2, null::date),
            ('PRUEBA horario con fin',  'active',   2, (current_date + 10)),
            ('PRUEBA sin dia fijo',     'active',   null, null::date),
-           ('PRUEBA archivado',        'archived', 2, null::date)
+           ('PRUEBA archivado',        'ended',    2, null::date)
          ) as n(nombre, estado, dia, fin)
    where t.name = 'Escuela de Prueba 2'
   returning id, tenant_id, name
