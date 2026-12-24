@@ -1626,16 +1626,22 @@ function FilaAlumno({
                   </div>
                 )}
                 {/* También con el que ya no cursa: irse no borra lo que debía. */}
-                <BotonSecundario
-                  type="button" className="w-full"
-                  onClick={() => { setAbierto(false); setMePago(true); }}
-                >
-                  Me pagó
-                </BotonSecundario>
+                <div>
+                  <BotonSecundario
+                    type="button" className="w-full"
+                    onClick={() => { setAbierto(false); setMePago(true); }}
+                  >
+                    Me pagó
+                  </BotonSecundario>
+                  {/* La misma que en Cobros: el que usa la app avisa el pago él. */}
+                  <p className="mt-2 text-center text-sm leading-snug text-tenue">
+                    Para efectivo, o si no usa la app.
+                  </p>
+                </div>
                 {/* Arriba y no con las bajas: el que está en pausa está esperando esto. */}
                 {enPausa && enLaEscuela && (
                   <BotonSecundario
-                    type="button" className="w-full"
+                    type="button" className="mt-2 w-full"
                     onClick={() => { setAbierto(false); setPausando(true); }}
                   >
                     Reanudar
