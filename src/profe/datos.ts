@@ -1165,6 +1165,38 @@ export async function reanudarAlumno(alumnoId: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
+// LOS QUE YA PUEDEN VOLVER: están en pausa, no deben nada y pagaron algo desde que se los
+// pausó. Sin eso último entraría también el que se pausó por un viaje, y de ese no hay nada
+// que avisar.
+export async function traerListosParaVolver(espacioId: string): Promise<Alumno[]> {
+  const { data, error } = await supabase
+    .from('students')
+    .select('id, full_name, avatar_url, status, paused_at')
+    .eq('tenant_id', espacioId)
+    .eq('status', 'active')
+    .not('paused_at', 'is', null)
+    .order('full_name');
+  if (error) throw new Error(error.message);
+  const pausados = (data ?? []) as Alumno[];
+  if (pausados.length === 0) return [];
+
+  const [cuentas, pagos] = await Promise.all([
+    traerCuentas(espacioId),
+    supabase
+      .from('payments')
+      .select('student_id, confirmed_at')
+      .eq('status', 'confirmed')
+      .in('student_id', pausados.map((a) => a.id)),
+  ]);
+  if (pagos.error) throw new Error(pagos.error.message);
+
+  return pausados.filter((a) =>
+    !cuentas.some((c) => c.student_id === a.id && c.saldo > 0)
+    && ((pagos.data ?? []) as { student_id: string; confirmed_at: string | null }[]).some((p) =>
+      p.student_id === a.id && p.confirmed_at !== null
+      && new Date(p.confirmed_at) >= new Date(a.paused_at!)));
+}
+
 // Se reabre UNO solo: el último. Dar de baja borró o cerró los tramos que
 // venían después y no guardamos qué fecha de fin tenía cada uno antes, así que
 // revivirlos a todos dejaría dos arreglos abiertos a la vez sobre el mismo

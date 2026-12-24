@@ -11,22 +11,25 @@
 //      concreta a un toque (tomar asistencia).
 //   2. Lo que espera una decisión suya: transferencias declaradas. Si no las
 //      confirma, el estado de cuenta de sus alumnos miente.
+//      Y los que estaban en pausa y ya pagaron: si no se avisa acá, nadie los reanuda.
 //   3. Lo que debe mirar pero no hoy: las deudas.
 //
 // Lo que no hay que hacer no se muestra. Una pantalla de inicio que siempre
 // tiene seis tarjetas, estén vacías o no, deja de leerse a la semana.
 // ============================================================================
+import { useState } from 'react';
 import {
   traerClasesDelEspacio, traerDeudas, traerPagosPorConfirmar,
-  plata, hoyISO, sumarDias,
+  traerListosParaVolver, plata, hoyISO, sumarDias,
 } from '../datos';
-import type { Espacio, ClaseDelEspacio } from '../datos';
+import type { Alumno, Espacio, ClaseDelEspacio } from '../datos';
 import {
   Marco, Aviso, Vacio, Cargando, Celebracion, Destacada, AgendaDeHoy, ChipFecha, Lista, Fila,
-  useCarga,
+  BotonSecundario, Hoja, useCarga,
 } from '../../comun/ui';
 import { Rotulo, TarjetaPlata } from '../../comun/Tarjetas';
 import type { SolapaDeCobros } from './Cobros';
+import Pausa from './Pausa';
 import PortadaDelEspacio from './PortadaDelEspacio';
 
 export default function Hoy({
@@ -52,6 +55,9 @@ export default function Hoy({
   );
   const deudas = useCarga(() => traerDeudas(espacio.id), [espacio.id]);
   const pagos = useCarga(() => traerPagosPorConfirmar(espacio.id), [espacio.id]);
+  // Si falla no se avisa: es un renglón que no aparece, y lo demás anda.
+  const listos = useCarga(() => traerListosParaVolver(espacio.id), [espacio.id]);
+  const [reanudando, setReanudando] = useState<Alumno | null>(null);
 
   const proximas = (clases.datos ?? []).filter((c) => c.status === 'scheduled');
   const deHoy = proximas.filter((c) => c.date === hoy);
@@ -154,6 +160,28 @@ export default function Hoy({
             </>
           )}
 
+          {listos.datos && listos.datos.length > 0 && (
+            <>
+              <Rotulo>{listos.datos.length === 1 ? 'Se puso al día' : 'Se pusieron al día'}</Rotulo>
+              <Lista enPanel>
+                {listos.datos.map((a) => (
+                  <Fila
+                    key={a.id}
+                    avatar={a.full_name}
+                    foto={a.avatar_url}
+                    titulo={a.full_name}
+                    detalle="Sigue en pausa"
+                    valor={
+                      <BotonSecundario type="button" onClick={() => setReanudando(a)}>
+                        Reanudar
+                      </BotonSecundario>
+                    }
+                  />
+                ))}
+              </Lista>
+            </>
+          )}
+
           {/* ------------------------------------------------------------ la deuda */}
           {deudores.length > 0 && (
             <>
@@ -184,6 +212,16 @@ export default function Hoy({
             </>
           )}
         </>
+      )}
+
+      {reanudando && (
+        <Hoja titulo={`Reanudar a ${reanudando.full_name}`} alCerrar={() => setReanudando(null)}>
+          <Pausa
+            alumno={reanudando}
+            alTerminar={() => { setReanudando(null); listos.recargar(); deudas.recargar(); }}
+            alCancelar={() => setReanudando(null)}
+          />
+        </Hoja>
       )}
     </Marco>
   );
