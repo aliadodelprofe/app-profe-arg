@@ -2455,24 +2455,29 @@ export function Partes({ children }: { children: ReactNode }) {
 // uno a otro, sobre el fondo común. Las llevan la lista de grupos y el detalle de uno.
 //
 // LA CARPETA QUEDA PARA COBROS, a propósito: es la pantalla de la plata y tiene que
-// resaltar. Si todas la llevan, no resalta ninguna. Adentro de un grupo, además, llamaba
-// más la atención que la lista de la que se venía.
+// resaltar. Si todas la llevan, no resalta ninguna.
+//
+// DOS TAMAÑOS, y dicen dónde estás (24/12/2026). Grandes en la lista de grupos, que es la
+// madre; `deAdentro` en el detalle de uno. Estaban al revés, y el detalle llamaba más la
+// atención que la lista de la que se venía.
 // ----------------------------------------------------------------------------
 export function Subrayadas<T extends string>({
   valor,
   opciones,
   alElegir,
-  chicas = false,
+  deAdentro = false,
 }: {
   valor: T;
-  // Para tres nombres largos, que en el celular no entraban: "Regulares", "Formaciones" y
-  // "Particulares". Letra más chica y el número suelto, sin su globito.
-  chicas?: boolean;
+  // Las de adentro de algo: letra más chica, raya más fina y el número suelto.
+  deAdentro?: boolean;
   opciones: { id: T; texto: string; cuantos?: number }[];
   alElegir: (id: T) => void;
 }) {
   const fila = useRef<HTMLDivElement>(null);
   const [raya, setRaya] = useState<{ x: number; ancho: number } | null>(null);
+  // "Regulares", "Formaciones" y "Particulares" en grande y con su globito no entran en un
+  // celular. Va a lo ancho, y sólo la que se mira dice cuántos tiene.
+  const justas = !deAdentro && opciones.length > 2;
 
   useLayoutEffect(() => {
     const caja = fila.current;
@@ -2496,8 +2501,8 @@ export function Subrayadas<T extends string>({
       <div
         ref={fila}
         className={
-          'relative -mb-0.5 flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-8 '
-          + (chicas ? 'gap-[0.9375rem]' : 'gap-6')
+          'relative -mb-0.5 flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden '
+          + (deAdentro ? 'gap-6' : justas ? 'gap-2.5 max-sm:justify-between sm:gap-8' : 'gap-6 sm:gap-8')
         }
       >
         {opciones.map((o) => {
@@ -2509,18 +2514,21 @@ export function Subrayadas<T extends string>({
               aria-current={activa ? 'true' : undefined}
               onClick={() => alElegir(o.id)}
               className={
-                'flex min-h-12 shrink-0 items-center whitespace-nowrap pb-1 font-bold tracking-[-0.02em] '
-                + 'transition-colors duration-150 sm:text-lg '
-                + (chicas ? 'gap-1.5 text-[0.9375rem] ' : 'gap-2 text-[1.0625rem] ')
+                'flex shrink-0 items-center whitespace-nowrap pb-1 transition-colors duration-150 '
+                + (deAdentro
+                  ? 'min-h-11 gap-1.5 text-[0.9375rem] font-semibold tracking-[-0.01em] '
+                  : 'min-h-12 gap-2 text-[1.0625rem] font-bold tracking-[-0.02em] sm:text-lg '
+                    + (justas ? 'max-[374px]:gap-1.5 max-[374px]:text-base ' : ''))
                 + (activa ? 'text-acento' : 'text-tenue hover:text-tinta')
               }
             >
               {o.texto}
               {o.cuantos !== undefined && o.cuantos > 0 && (
                 <span
-                  className={chicas
-                    ? 'text-[0.8125rem] font-semibold leading-none tracking-normal tabular-nums opacity-70'
-                    : 'inline-flex h-[1.375rem] min-w-[1.375rem] items-center justify-center rounded-full px-1.5 text-xs leading-none tracking-normal tabular-nums transition-colors duration-150 '
+                  className={deAdentro
+                    ? 'text-[0.8125rem] leading-none tracking-normal tabular-nums opacity-70'
+                    : (justas && !activa ? 'hidden sm:inline-flex ' : 'inline-flex ')
+                      + 'h-[1.375rem] min-w-[1.375rem] items-center justify-center rounded-full px-1.5 text-xs leading-none tracking-normal tabular-nums transition-colors duration-150 '
                       + (activa ? 'bg-acento text-sobre-acento' : 'bg-linea/70 text-tenue')}
                 >
                   {o.cuantos}
@@ -2532,7 +2540,8 @@ export function Subrayadas<T extends string>({
         {raya && (
           <span
             aria-hidden="true"
-            className="absolute bottom-0 left-0 h-1 rounded-t-full bg-acento transition-[transform,width] duration-250 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
+            className={'absolute bottom-0 left-0 rounded-t-full bg-acento transition-[transform,width] duration-250 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none '
+              + (deAdentro ? 'h-0.5' : 'h-1')}
             style={{ width: raya.ancho, transform: `translateX(${raya.x}px)` }}
           />
         )}

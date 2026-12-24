@@ -144,7 +144,6 @@ export default function Grupos({
 
       {pestanas.length > 1 && (
         <Subrayadas<Formato>
-          chicas
           valor={actual.formato}
           alElegir={alCambiarTipo}
           opciones={pestanas.map((p) => ({

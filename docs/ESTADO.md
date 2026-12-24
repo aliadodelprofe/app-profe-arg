@@ -160,7 +160,7 @@ publica.
 | `0051_el_profe_pone_como_paga.sql` | El profe puede poner cómo paga un alumno que todavía no aceptó (`poner_forma_de_pago()`); cuando entra, elige él igual. Y corrige dos funciones de la 0050, que con dos tramos seguidos miraban el que ya había terminado | Aplicada |
 | `0052_me_pago_en_mano.sql` | "Me pagó": el profe anota un pago en efectivo o de quien no usa la app (`anotar_pago()`), ya confirmado, y lo borra si se equivocó (`borrar_pago_anotado()`). `payments.recorded_by_teacher` dice cuáles son | Aplicada |
 | `0053_se_va_en_que_semana_vienen.sql` | Borra la vista de la 0047: el panel "En qué momento del mes vienen" se sacó del Resumen el 23/12/2026. No toca datos | Aplicada |
-| `0054_dejar_de_dar_un_grupo.sql` | "Dejar de dar este grupo" y volver a darlo: `dejar_de_dar_el_grupo()`, `volver_a_dar_el_grupo()` y `groups.ended_on`. Los alumnos no se dan de baja: siguen en el grupo y conservan lo que vieron. Corrige que la cuota de una formación terminada se siguiera cobrando, y que el Resumen contara como activos a los de un grupo terminado | **Falta correrla en `aliado-dev`** |
+| `0054_dejar_de_dar_un_grupo.sql` | "Dejar de dar este grupo" y volver a darlo: `dejar_de_dar_el_grupo()`, `volver_a_dar_el_grupo()` y `groups.ended_on`. Los alumnos no se dan de baja: siguen en el grupo y conservan lo que vieron. Corrige que la cuota de una formación terminada se siguiera cobrando, y que el Resumen contara como activos a los de un grupo terminado | Aplicada |
 
 **Nada se aplicó todavía en `aliado-prod`.**
 

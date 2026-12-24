@@ -177,7 +177,7 @@ export function PantallaGrupos() {
   return (
     <Telefono escuela={DEL_PROFE} titulo="Grupos">
       <Subrayadas
-        chicas valor="regular" alElegir={nada}
+        valor="regular" alElegir={nada}
         opciones={[
           { id: 'regular', texto: 'Regulares', cuantos: 4 },
           { id: 'private', texto: 'Particulares', cuantos: 1 },

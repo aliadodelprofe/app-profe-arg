@@ -169,6 +169,7 @@ export default function DetalleGrupo({
     >
       {/* ------------------------------------------------------- las solapas */}
       <Subrayadas<Vista>
+        deAdentro
         valor={vista}
         alElegir={setVista}
         opciones={[
