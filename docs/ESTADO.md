@@ -96,7 +96,7 @@ publica.
 | Poner el Site URL en el dominio nuevo | Supabase, mismo lugar |
 | Agregar `https://<dominio>` a *Authorized JavaScript origins* | Google Cloud → Clients |
 | **Sacar `http://localhost:3000`** de esos orígenes | Google Cloud, mismo lugar |
-| Correr las migraciones 0001 → 0055 en `aliado-prod` | SQL Editor |
+| Correr las migraciones 0001 → 0056 en `aliado-prod` | SQL Editor |
 | Encender `Confirm email` en `aliado-prod` | Supabase → Authentication |
 | **Configurar el correo propio (SMTP) también en `aliado-prod`**, con otra clave de Resend. En `aliado-dev` ya está, y tadan.app quedó verificado en Resend el 23/12/2026: el de Supabase sólo le escribe a los miembros del equipo y manda 2 por hora. Sin esto, nadie de afuera puede confirmar su cuenta ni recuperar la contraseña | Supabase → Authentication → Emails → SMTP Settings |
 | Pegar los textos de `supabase/correos/`, cambiando la dirección del logo por `https://tadan.app/logo-tadan-correo.png` (hoy sale del depósito `marca` de `aliado-dev`, porque la web no está publicada) | Supabase → Authentication → Emails |
@@ -161,7 +161,8 @@ publica.
 | `0052_me_pago_en_mano.sql` | "Me pagó": el profe anota un pago en efectivo o de quien no usa la app (`anotar_pago()`), ya confirmado, y lo borra si se equivocó (`borrar_pago_anotado()`). `payments.recorded_by_teacher` dice cuáles son | Aplicada |
 | `0053_se_va_en_que_semana_vienen.sql` | Borra la vista de la 0047: el panel "En qué momento del mes vienen" se sacó del Resumen el 23/12/2026. No toca datos | Aplicada |
 | `0054_dejar_de_dar_un_grupo.sql` | "Dejar de dar este grupo" y volver a darlo: `dejar_de_dar_el_grupo()`, `volver_a_dar_el_grupo()` y `groups.ended_on`. Los alumnos no se dan de baja: siguen en el grupo y conservan lo que vieron. Corrige que la cuota de una formación terminada se siguiera cobrando, y que el Resumen contara como activos a los de un grupo terminado | Aplicada |
-| `0055_la_clase_que_no_se_cobra.sql` | Al que paga por clase no se le cobra la justificada ni la cancelada; la que faltó sin avisar y la que quedó sin asistencia, sí. Si estaba paga, queda a favor, y si se corrige el cobro vuelve. El cobro sigue a la clase que se mueve de día. Dos disparadores, en `attendance` y en `sessions`. Corrige los cobros que ya estaban mal | **Falta correrla en `aliado-dev`** |
+| `0055_la_clase_que_no_se_cobra.sql` | Al que paga por clase no se le cobra la justificada ni la cancelada; la que faltó sin avisar y la que quedó sin asistencia, sí. Si estaba paga, queda a favor, y si se corrige el cobro vuelve. El cobro sigue a la clase que se mueve de día. Dos disparadores, en `attendance` y en `sessions`. Corrige los cobros que ya estaban mal | Aplicada |
+| `0056_pausar_a_un_alumno.sql` | Pausar a un alumno en toda la escuela, y reanudarlo: `pausar_alumno()`, `reanudar_alumno()` y `students.paused_at`. Mientras dura no se le cobra nada nuevo; lo que debe lo sigue debiendo y conserva sus grupos. Lo que hubo en la pausa queda justificado | **Falta correrla en `aliado-dev`** |
 
 **Nada se aplicó todavía en `aliado-prod`.**
 
@@ -210,6 +211,7 @@ publica.
 | `supabase/tests/dejar_la_escuela.sql` | `dejar_la_escuela()` (0040): que cierre todas las inscripciones activas, que no toque las ya cerradas, que el alumno archivado no aparezca en el listado, que volver **no** reabra las inscripciones, y que nadie archive una ficha de un espacio ajeno. En una transacción que se deshace. Repetible |
 | `supabase/tests/dejar_de_dar_un_grupo.sql` | La 0054: que se borren las clases que venían y queden las dadas, que lo pagado por adelantado quede a favor, que la deuda no se pierda, que no genere nada más, que vuelva con sus alumnos, que el alumno conserve lo que vio, y que ni él ni otro profe puedan usarla. Arma su propia escuela. En una transacción que se deshace |
 | `supabase/tests/la_clase_que_no_se_cobra.sql` | La 0055: la tabla de qué se cobra, que lo pagado quede a favor, que corregir no cobre dos veces, que mover la clase mueva el cobro, y que no toque la cuota. Arma su propia escuela. En una transacción que se deshace |
+| `supabase/tests/pausar_a_un_alumno.sql` | La 0056: que en pausa no sume deuda ni pierda la que tenía, que al volver no se le cobre lo que se perdió, que conserve lo que vio, y que ni él ni otro profe la puedan tocar. Arma su propia escuela. En una transacción que se deshace |
 | `supabase/tests/precio_de_la_clase.sql` | El precio anotado en la cuota (0048): que se complete solo, que cambiar el precio no toque las anteriores, que no se lo ponga a otros cargos, que un grupo sin precio por clase genere la cuota igual, y que el alumno lo lea pero no lo cambie. En una transacción que se deshace. Repetible |
 | `supabase/tests/archivos_sueltos.sql` | El barrido de fotos (0041 y 0049): que la que volvió a usarse no se borre, que un borrado que no salió se vuelva a pedir, que anote la huérfana, que no anote la que está en uso, que contar de nuevo sume sin duplicar la fila, que no borre antes de los siete días, y que ningún profesor pueda ejecutarla. Correr como `postgres`. Repetible. El paso de los siete días se mide sobre el archivo propio y no sobre `pedidos`, que cuenta toda la tabla: los sueltos reales van sumando noches y en cuanto alguno pasa las siete, esa cuenta deja de medir lo que la prueba quiere medir |
 | `npm run prueba:fechas` | Las cuentas de fechas y de precios del front (`src/comun/fechas.ts`, `src/comun/precios.ts`). **56 casos.** No toca la base ni el navegador. Correr después de cualquier cambio ahí |
@@ -296,7 +298,7 @@ esto necesita el SQL Editor.
 | Qué | Tamaño | Nota |
 |---|---|---|
 | **Publicar** | Mediano | Vercel, dominio, y los cinco ajustes de Supabase y Google Cloud de la sección "Dos apps, dos despliegues" |
-| Correr 0001 → 0055 en `aliado-prod` | Mediano | En orden, una por una, con `control_general.sql` después de cada una |
+| Correr 0001 → 0056 en `aliado-prod` | Mediano | En orden, una por una, con `control_general.sql` después de cada una |
 | El logo y la paleta | Chico | El nombre ya está: **Tadán**, desde el 11/11/2026. Falta la identidad visual, que trabaja Astrid, y presentar la marca en INPI |
 | Imputación dirigida | Chico | Elegir a qué cuota va un pago, en vez del orden automático |
 | El `limit` que le falta a `cambiar_forma_de_pago` | Chico | Si un alumno llegara a tener dos fichas reclamadas en la misma escuela, el `select` de la ficha devuelve dos filas y la función tira un error de Postgres sin explicación. No pasa hoy, pero no está atado |
@@ -1508,6 +1510,7 @@ diferencia, y faltaba la tercera.
 |---|---|---|
 | **Quitar** | Borra la inscripción como si no hubiera existido | Se anotó mal. No hay historia que conservar |
 | **Dar de baja** | Cierra la inscripción con fecha: deja de generar clases y cargos, y lo cobrado queda | Dejó ese grupo. Sigue siendo alumno de la escuela |
+| **Pausar** | `pausar_alumno()` (0056): sigue en sus grupos, pero no se le cobra nada nuevo ni aparece al tomar lista | Un tiempo sin venir, o hasta que se ponga al día. Es de la escuela entera |
 | **Dejar la escuela** | `dejar_la_escuela()` (0040): cierra **todas** sus inscripciones activas y archiva la ficha | Se va del todo. Deja de aparecer en los listados |
 
 `volver_a_la_escuela()` desarchiva la ficha y **no reabre ninguna inscripción**, a propósito:

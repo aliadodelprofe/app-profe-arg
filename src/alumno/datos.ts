@@ -17,6 +17,8 @@ export type MiFicha = {
   full_name: string;
   avatar_url: string | null;
   tenant_id: string;
+  // Desde cuándo está en pausa (migración 0056). Vacío, no lo está.
+  paused_at: string | null;
   escuela: {
     name: string;
     avatar_url: string | null;
@@ -197,7 +199,7 @@ export async function misFichas(): Promise<MiFicha[]> {
   const { data, error } = await supabase
     .from('students')
     .select(
-      'id, full_name, avatar_url, tenant_id, ' +
+      'id, full_name, avatar_url, tenant_id, paused_at, ' +
       'escuela:tenants(name, avatar_url, ' +
       'disciplinas:tenant_disciplines(nota, disciplina:disciplines(name, orden)))',
     )

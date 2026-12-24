@@ -165,6 +165,7 @@ export type Inscripcion = {
     // 'active' o 'inactive' (migración 0040). Inactivo es alguien que dejó la
     // escuela entera, no un grupo.
     status: string;
+    paused_at: string | null;
   } | null;
 };
 
@@ -229,7 +230,7 @@ export async function traerInscripciones(grupoId: string): Promise<Inscripcion[]
     .from('enrollments')
     .select(
       'id, billing_mode, billing_chosen_at, status, start_date, end_date, ' +
-      'alumno:students(id, full_name, avatar_url, email, user_id, invite_rejected_at, status)',
+      'alumno:students(id, full_name, avatar_url, email, user_id, invite_rejected_at, status, paused_at)',
     )
     .eq('group_id', grupoId);
   if (error) throw new Error(error.message);
@@ -437,6 +438,8 @@ export type Alumno = {
   full_name: string;
   avatar_url: string | null;
   status: string;
+  // Desde cuándo está en pausa (migración 0056). Vacío, no lo está.
+  paused_at: string | null;
 };
 
 export type PagoPendiente = {
@@ -461,7 +464,7 @@ const num = (v: unknown): number => Number(v ?? 0);
 export async function traerAlumnos(espacioId: string): Promise<Alumno[]> {
   const { data, error } = await supabase
     .from('students')
-    .select('id, full_name, avatar_url, status')
+    .select('id, full_name, avatar_url, status, paused_at')
     .eq('tenant_id', espacioId)
     .eq('status', 'active')
     .order('full_name');
@@ -477,7 +480,7 @@ export async function traerAlumnos(espacioId: string): Promise<Alumno[]> {
 async function traerAlumnosDeSiempre(espacioId: string): Promise<Alumno[]> {
   const { data, error } = await supabase
     .from('students')
-    .select('id, full_name, avatar_url, status')
+    .select('id, full_name, avatar_url, status, paused_at')
     .eq('tenant_id', espacioId)
     .order('full_name');
   if (error) throw new Error(error.message);
@@ -826,7 +829,7 @@ export async function crearAlumno(
   const { data, error } = await supabase
     .from('students')
     .insert({ tenant_id: espacioId, ...datos })
-    .select('id, full_name, avatar_url, status')
+    .select('id, full_name, avatar_url, status, paused_at')
     .single();
   if (error) throw new Error(error.message);
   return data as Alumno;
@@ -1141,6 +1144,24 @@ export async function dejarLaEscuela(alumnoId: string): Promise<number> {
 
 export async function volverALaEscuela(alumnoId: string): Promise<void> {
   const { error } = await supabase.rpc('volver_a_la_escuela', { p_alumno: alumnoId });
+  if (error) throw new Error(error.message);
+}
+
+// ---------------------------------------------------------------------------
+// PAUSAR, QUE NO ES IRSE  (migración 0056)
+//
+// Sigue en la escuela y en sus grupos, y no se le cobra nada nuevo. Las dos mandan la zona
+// horaria: la base tiene que saber qué clases ya empezaron, y vive en otra hora.
+// ---------------------------------------------------------------------------
+const zona = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+export async function pausarAlumno(alumnoId: string): Promise<void> {
+  const { error } = await supabase.rpc('pausar_alumno', { p_alumno: alumnoId, p_zona: zona() });
+  if (error) throw new Error(error.message);
+}
+
+export async function reanudarAlumno(alumnoId: string): Promise<void> {
+  const { error } = await supabase.rpc('reanudar_alumno', { p_alumno: alumnoId, p_zona: zona() });
   if (error) throw new Error(error.message);
 }
 

@@ -91,6 +91,15 @@ export default function MiEscuela({
     </div>
   ));
 
+  // No dice por qué: puede ser una deuda, un viaje o una lesión, y eso lo hablaron ellos.
+  const enPausa = ficha.paused_at !== null && (
+    <div className="mb-5">
+      <EnEspera titulo="Tu lugar está en pausa">
+        Hablá con tu profe para volver. Mientras tanto no se te cobra nada nuevo.
+      </EnEspera>
+    </div>
+  );
+
   const pestanas: Pestana<Tab>[] = [
     { id: 'clases', texto: 'Clases', icono: IconoClases },
     // "Pagos" y no "Mi cuenta": en la app del profe "Mi cuenta" es el correo y cerrar
@@ -145,10 +154,11 @@ export default function MiEscuela({
         <MisClases
           clases={clases.datos}
           error={clases.error}
-          antes={porResponder(true)}
+          antes={<>{enPausa}{porResponder(true)}</>}
         />
       )}
 
+      {tab === 'cuenta' && enPausa}
       {tab === 'cuenta' && porResponder(false)}
 
       {tab === 'progreso' && (

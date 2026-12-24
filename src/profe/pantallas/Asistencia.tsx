@@ -50,6 +50,9 @@ export default function Asistencia({
   alVolver: () => void;
 }) {
   const [inscriptos, setInscriptos] = useState<AlumnoDelGrupo[] | null>(null);
+  // Los que estaban en pausa cuando empezó la clase (migración 0056). No van en la lista:
+  // "Los otros 5 faltaron" los marcaría a ellos también.
+  const [enPausa, setEnPausa] = useState<string[]>([]);
   // Lo marcado hasta ahora, por alumno. Se actualiza apenas tocás, sin
   // esperar a la base: si la base rechaza, se vuelve atrás y se avisa.
   const [marcas, setMarcas] = useState<Record<string, EstadoAsistencia>>({});
@@ -76,9 +79,14 @@ export default function Asistencia({
         // la clase. Y se mira la fecha DE LA CLASE, no la de hoy: quien se dio
         // de baja ayer igual tiene que poder figurar en la asistencia de una
         // clase de la semana pasada.
-        setInscriptos(porAlumno(ins, clase.date).filter((g) => g.activo));
         const previas: Record<string, EstadoAsistencia> = {};
         asis.forEach((a) => { previas[a.student_id] = a.status; });
+        const empieza = new Date(`${clase.date}T${clase.start_time ?? '00:00'}`);
+        const pausado = ({ alumno }: AlumnoDelGrupo) =>
+          alumno.paused_at !== null && !previas[alumno.id] && new Date(alumno.paused_at) <= empieza;
+        const suyos = porAlumno(ins, clase.date).filter((g) => g.activo);
+        setInscriptos(suyos.filter((g) => !pausado(g)));
+        setEnPausa(suyos.filter(pausado).map((g) => g.alumno.full_name));
         setMarcas(previas);
         ponerCuentas(deudas);
       })
@@ -150,7 +158,9 @@ export default function Asistencia({
       {error && <div className="mb-4"><Aviso>{error}</Aviso></div>}
       {!inscriptos && !error && <Cargando>Buscando…</Cargando>}
       {inscriptos?.length === 0 && (
-        <Vacio>No hay nadie anotado en este grupo.</Vacio>
+        <Vacio>
+          {enPausa.length > 0 ? 'Los de este grupo están en pausa.' : 'No hay nadie anotado en este grupo.'}
+        </Vacio>
       )}
 
       {inscriptos && inscriptos.length > 0 && (
@@ -191,6 +201,12 @@ export default function Asistencia({
         <p className="mt-3 text-sm leading-snug text-tenue">
           Al que paga por clase se le cobra aunque falte. Si te avisó, tocá Justificar y no
           se le cobra.
+        </p>
+      )}
+
+      {enPausa.length > 0 && inscriptos && inscriptos.length > 0 && (
+        <p className="mt-3 text-sm leading-snug text-tenue">
+          En pausa: {enPausa.join(', ')}.
         </p>
       )}
 

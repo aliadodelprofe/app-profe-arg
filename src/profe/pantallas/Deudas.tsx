@@ -14,9 +14,10 @@ import { dejoLaEscuela, hoyISO, plata, fecha } from '../datos';
 import type { FilaDeuda, CargoVencido } from '../datos';
 import {
   Avatar,
-  Aviso, Boton, Vacio, Dato, Lista, Fila, Esqueleto, EnEspera, Hoja, Interior, Medidor,
+  Aviso, Boton, BotonSecundario, Vacio, Dato, Lista, Fila, Esqueleto, EnEspera, Hoja, Interior, Medidor,
 } from '../../comun/ui';
 import MePago from './MePago';
+import Pausa from './Pausa';
 import { PanelDeLista, Rotulo } from '../../comun/Tarjetas';
 import { vencidas } from '../../comun/palabras';
 
@@ -69,7 +70,8 @@ export default function QuienDebe({
   // alumno por vez.
   const [mirando, setMirando] = useState<FilaDeuda | null>(null);
   const [anotando, setAnotando] = useState(false);
-  const cerrar = () => { setMirando(null); setAnotando(false); };
+  const [pausando, setPausando] = useState(false);
+  const cerrar = () => { setMirando(null); setAnotando(false); setPausando(false); };
   const cargosDe = (f: FilaDeuda) => porAlumno.get(f.alumno.id) ?? [];
 
   const deudores = datos?.filter((f) => f.saldo > 0) ?? [];
@@ -158,6 +160,7 @@ export default function QuienDebe({
                         {/* Cortos los dos: en el celular la fila corta al segundo
                             renglón, y lo que se perdía era que ya avisó. */}
                         {dejoLaEscuela(f.alumno) && <span className="block">dejó la escuela</span>}
+                        {f.alumno.paused_at && <span className="block">en pausa</span>}
                         {desde && <span className="block">desde el {diaCorto(desde)}</span>}
                         {f.pendiente > 0 && (
                           <span className="block">
@@ -217,7 +220,20 @@ export default function QuienDebe({
         </Hoja>
       )}
 
-      {mirando && !anotando && (
+      {mirando && pausando && (
+        <Hoja
+          titulo={`${mirando.alumno.paused_at ? 'Reanudar' : 'Pausar'} a ${mirando.alumno.full_name}`}
+          alCerrar={cerrar}
+        >
+          <Pausa
+            alumno={mirando.alumno}
+            alTerminar={() => { cerrar(); alAnotar(); }}
+            alCancelar={() => setPausando(false)}
+          />
+        </Hoja>
+      )}
+
+      {mirando && !anotando && !pausando && (
         <Hoja titulo={mirando.alumno.full_name} alCerrar={cerrar}>
           <div>
             <div className="flex items-center gap-4">
@@ -230,6 +246,7 @@ export default function QuienDebe({
                   <p className="mt-1.5 text-sm leading-snug text-tenue">
                     {vencidas(cargosDe(mirando).map((c) => c.concept), 'cobro')}
                     {dejoLaEscuela(mirando.alumno) && ' · dejó la escuela'}
+                    {mirando.alumno.paused_at && ' · en pausa'}
                   </p>
                 )}
               </div>
@@ -278,6 +295,15 @@ export default function QuienDebe({
                 Para efectivo, o si no usa la app.
               </p>
             </div>
+
+            {/* La otra salida de esta conversación: que no venga hasta ponerse al día. */}
+            {!dejoLaEscuela(mirando.alumno) && (
+              <div className="mt-5 grid">
+                <BotonSecundario type="button" onClick={() => setPausando(true)}>
+                  {mirando.alumno.paused_at ? 'Reanudar' : 'Pausar hasta que se ponga al día'}
+                </BotonSecundario>
+              </div>
+            )}
           </div>
         </Hoja>
       )}

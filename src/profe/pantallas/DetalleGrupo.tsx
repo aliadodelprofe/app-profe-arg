@@ -15,9 +15,10 @@ import {
 import FormularioGrupo from './FormularioGrupo';
 import Invitacion from './Invitacion';
 import MePago from './MePago';
+import Pausa from './Pausa';
 import type { Invitado } from './Invitacion';
 import { cuandoEntero } from '../cuando';
-import { diaYMes, duracionEnPalabras } from '../../comun/fechas';
+import { diaLocal, diaYMes, duracionEnPalabras } from '../../comun/fechas';
 import { Avance, claseEnlace, LaQueToca, MesPlegable, Panel, Rotulo } from '../../comun/Tarjetas';
 import { Acciones, Agregado, Bloque, Elegir, Nota, Pregunta } from '../../comun/Formulario';
 import type {
@@ -201,7 +202,8 @@ export default function DetalleGrupo({
           {/* Los que se fueron van aparte y al final: mezclados, había que leer
               renglón por renglón para saber quién viene. */}
           {[
-            { titulo: null, personas: activos },
+            { titulo: null, personas: activos.filter((g) => !g.alumno.paused_at) },
+            { titulo: 'En pausa', personas: activos.filter((g) => g.alumno.paused_at) },
             { titulo: 'Ya no cursan', personas: seFueron },
           ].filter((t) => t.personas.length > 0).map((t) => (
             <div key={t.titulo ?? 'cursan'}>
@@ -1446,6 +1448,7 @@ function FilaAlumno({
   const [editandoFicha, setEditandoFicha] = useState(false);
   const [poniendoComoPaga, setPoniendoComoPaga] = useState(false);
   const [mePago, setMePago] = useState(false);
+  const [pausando, setPausando] = useState(false);
   // La hoja del alumno. Las acciones viven adentro: en la fila eran cuatro
   // botones por persona, y seis personas hacían veinticuatro botones iguales.
   const [abierto, setAbierto] = useState(false);
@@ -1458,6 +1461,7 @@ function FilaAlumno({
   // En un grupo que ya no se da no se invita, no se anota ni se elige cómo se paga.
   const cerrado = grupo.status === 'ended';
   const enLaEscuela = persona.alumno.status !== 'inactive';
+  const enPausa = persona.alumno.paused_at;
 
   async function hacer(accion: () => Promise<void>) {
     setTrabajando(true);
@@ -1487,6 +1491,7 @@ function FilaAlumno({
   // centímetros a la derecha, debajo del precio.
   const detalles = [
     !enLaEscuela && 'dejó la escuela',
+    activa && enPausa && `desde el ${diaYMes(diaLocal(enPausa), hoyISO())}`,
     enLaEscuela && !activa && (inscripcion.end_date ? `cursó hasta el ${fecha(inscripcion.end_date)}` : 'ya no cursa'),
     activa && !persona.alumno.email && 'sin correo: no va a poder entrar a la app',
     activa && persona.alumno.email && !persona.alumno.user_id && !persona.alumno.invite_rejected_at &&
@@ -1539,6 +1544,7 @@ function FilaAlumno({
                 </p>
                 <p className="mt-0.5 break-words text-sm leading-snug text-tenue">
                   {!activa ? 'Ya no cursa este grupo'
+                    : enPausa ? `En pausa desde el ${diaYMes(diaLocal(enPausa), hoyISO())}`
                     : anonimo ? 'Va a poner su nombre cuando acepte'
                     : persona.alumno.email ?? 'Sin correo'}
                 </p>
@@ -1626,6 +1632,15 @@ function FilaAlumno({
                 >
                   Me pagó
                 </BotonSecundario>
+                {/* Arriba y no con las bajas: el que está en pausa está esperando esto. */}
+                {enPausa && enLaEscuela && (
+                  <BotonSecundario
+                    type="button" className="w-full"
+                    onClick={() => { setAbierto(false); setPausando(true); }}
+                  >
+                    Reanudar
+                  </BotonSecundario>
+                )}
                 {/* Las dos sólo mientras nadie la reclamó, y en renglones con su
                     explicación: eran dos botones más, iguales a "Me pagó", para algo
                     que se hace una vez o ninguna.
@@ -1660,6 +1675,13 @@ function FilaAlumno({
                     {activa ? 'Si deja de venir' : cerrado ? 'Si fue un error' : 'Si vuelve, o fue un error'}
                   </p>
                   <div className="divide-y divide-linea overflow-hidden rounded-2xl border border-linea">
+                    {activa && enLaEscuela && !enPausa && (
+                      <Accion
+                        titulo="Pausar"
+                        detalle="Por un tiempo, o hasta que se ponga al día. Conserva su lugar."
+                        onClick={() => { setAbierto(false); setPausando(true); }}
+                      />
+                    )}
                     {activa ? (
                       <Accion
                         titulo="Dar de baja" disabled={trabajando}
@@ -1707,6 +1729,19 @@ function FilaAlumno({
       {mePago && (
         <Hoja titulo={`Me pagó ${nombre}`} alCerrar={() => setMePago(false)}>
           <MePago alumnoId={persona.alumno.id} alCerrar={() => setMePago(false)} />
+        </Hoja>
+      )}
+
+      {pausando && (
+        <Hoja
+          titulo={`${enPausa ? 'Reanudar' : 'Pausar'} a ${nombre}`}
+          alCerrar={() => setPausando(false)}
+        >
+          <Pausa
+            alumno={persona.alumno}
+            alTerminar={() => { setPausando(false); alCambiar(); }}
+            alCancelar={() => setPausando(false)}
+          />
         </Hoja>
       )}
 

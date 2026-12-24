@@ -56,6 +56,7 @@ const PRUEBAS = [
   'dejar_la_escuela.sql',
   'dejar_de_dar_un_grupo.sql',
   'la_clase_que_no_se_cobra.sql',
+  'pausar_a_un_alumno.sql',
   'precio_de_la_clase.sql',
   'archivos_sueltos.sql',
   'control_general.sql',
