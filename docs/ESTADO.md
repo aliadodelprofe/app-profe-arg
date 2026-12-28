@@ -163,7 +163,7 @@ publica.
 | `0054_dejar_de_dar_un_grupo.sql` | "Dejar de dar este grupo" y volver a darlo: `dejar_de_dar_el_grupo()`, `volver_a_dar_el_grupo()` y `groups.ended_on`. Los alumnos no se dan de baja: siguen en el grupo y conservan lo que vieron. Corrige que la cuota de una formación terminada se siguiera cobrando, y que el Resumen contara como activos a los de un grupo terminado | Aplicada |
 | `0055_la_clase_que_no_se_cobra.sql` | Al que paga por clase no se le cobra la justificada ni la cancelada; la que faltó sin avisar y la que quedó sin asistencia, sí. Si estaba paga, queda a favor, y si se corrige el cobro vuelve. El cobro sigue a la clase que se mueve de día. Dos disparadores, en `attendance` y en `sessions`. Corrige los cobros que ya estaban mal | Aplicada |
 | `0056_pausar_a_un_alumno.sql` | Pausar a un alumno en toda la escuela, y reanudarlo: `pausar_alumno()`, `reanudar_alumno()` y `students.paused_at`. Mientras dura no se le cobra nada nuevo; lo que debe lo sigue debiendo y conserva sus grupos. Lo que hubo en la pausa queda justificado | Aplicada |
-| `0057_el_plan_no_lo_toca_el_profe.sql` | El dueño podía cambiarse el `plan` y la fecha de alta desde la consola del navegador (probado). De `tenants` ahora sólo edita `name` y `avatar_url`; una columna nueva nace cerrada | **Falta correrla en `aliado-dev`** |
+| `0057_el_plan_no_lo_toca_el_profe.sql` | El dueño podía cambiarse el `plan` y la fecha de alta desde la consola del navegador (probado). De `tenants` ahora sólo edita `name` y `avatar_url`; una columna nueva nace cerrada | Aplicada |
 
 **Nada se aplicó todavía en `aliado-prod`.**
 

@@ -50,7 +50,7 @@ Todo lo que hace un profesor entra en tres formatos. **Comparten alumno, asisten
 |---|---|---|
 | `cycle` | Grupo cerrado, cupo, contenidos que progresan. La "formación". **Un workshop es un ciclo de una sola sesión.** | Sí |
 | `regular` | Recurrente, abierta, gente que entra y sale. **Es lo que hace la mayoría del mercado.** | No |
-| `private` | Uno a uno, agendada, por hora. Módulo pago aparte. | No |
+| `private` | Uno a uno, agendada, por hora. Incluida en todos los planes. | No |
 
 ---
 
@@ -135,14 +135,13 @@ Confirmado el 28/12/2026. Reemplaza a los cuatro planes viejos (Esencial, Pro, E
 
 **Fundadores:** los primeros 10 profes, durante 6 meses. Se muestran siempre los dos precios y se avisa 30 días antes de que termine.
 
-- Producto completo en todos los planes. **Sin comisión por transacción** — es el diferencial.
+- Producto completo en todos los planes, **clases particulares incluidas**. **Sin comisión por transacción** — es el diferencial.
 - El precio que ve el profe es final: sin cargos ni impuestos agregados.
 - **Los montos no van en el código.** Se cambian a mano, con 30 días de aviso.
-- Clases particulares como módulo aparte (~$12.000/mes): **a confirmar**. Viene de la tabla vieja.
 
 **La suscripción es del profe, no de cada escuela.** Se suman los alumnos de todas sus escuelas.
 
-**Alumno activo:** vino a una clase o tuvo un cargo en los últimos 30 días.
+**Alumno activo:** vino a una clase o tuvo un cargo en los últimos 30 días. Da igual si es de un grupo regular, una formación o una particular, y el que está en varios grupos cuenta una sola vez.
 
 **El plan se asigna solo; el profe no lo elige.** Se cuenta unos días antes de cada cobro y se le avisa.
 
