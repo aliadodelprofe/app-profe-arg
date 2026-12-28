@@ -96,7 +96,7 @@ publica.
 | Poner el Site URL en el dominio nuevo | Supabase, mismo lugar |
 | Agregar `https://<dominio>` a *Authorized JavaScript origins* | Google Cloud → Clients |
 | **Sacar `http://localhost:3000`** de esos orígenes | Google Cloud, mismo lugar |
-| Correr las migraciones 0001 → 0056 en `aliado-prod` | SQL Editor |
+| Correr las migraciones 0001 → 0057 en `aliado-prod` | SQL Editor |
 | Encender `Confirm email` en `aliado-prod` | Supabase → Authentication |
 | **Configurar el correo propio (SMTP) también en `aliado-prod`**, con otra clave de Resend. En `aliado-dev` ya está, y tadan.app quedó verificado en Resend el 23/12/2026: el de Supabase sólo le escribe a los miembros del equipo y manda 2 por hora. Sin esto, nadie de afuera puede confirmar su cuenta ni recuperar la contraseña | Supabase → Authentication → Emails → SMTP Settings |
 | Pegar los textos de `supabase/correos/`, cambiando la dirección del logo por `https://tadan.app/logo-tadan-correo.png` (hoy sale del depósito `marca` de `aliado-dev`, porque la web no está publicada) | Supabase → Authentication → Emails |
@@ -163,6 +163,7 @@ publica.
 | `0054_dejar_de_dar_un_grupo.sql` | "Dejar de dar este grupo" y volver a darlo: `dejar_de_dar_el_grupo()`, `volver_a_dar_el_grupo()` y `groups.ended_on`. Los alumnos no se dan de baja: siguen en el grupo y conservan lo que vieron. Corrige que la cuota de una formación terminada se siguiera cobrando, y que el Resumen contara como activos a los de un grupo terminado | Aplicada |
 | `0055_la_clase_que_no_se_cobra.sql` | Al que paga por clase no se le cobra la justificada ni la cancelada; la que faltó sin avisar y la que quedó sin asistencia, sí. Si estaba paga, queda a favor, y si se corrige el cobro vuelve. El cobro sigue a la clase que se mueve de día. Dos disparadores, en `attendance` y en `sessions`. Corrige los cobros que ya estaban mal | Aplicada |
 | `0056_pausar_a_un_alumno.sql` | Pausar a un alumno en toda la escuela, y reanudarlo: `pausar_alumno()`, `reanudar_alumno()` y `students.paused_at`. Mientras dura no se le cobra nada nuevo; lo que debe lo sigue debiendo y conserva sus grupos. Lo que hubo en la pausa queda justificado | Aplicada |
+| `0057_el_plan_no_lo_toca_el_profe.sql` | El dueño podía cambiarse el `plan` y la fecha de alta desde la consola del navegador (probado). De `tenants` ahora sólo edita `name` y `avatar_url`; una columna nueva nace cerrada | **Falta correrla en `aliado-dev`** |
 
 **Nada se aplicó todavía en `aliado-prod`.**
 
@@ -185,6 +186,7 @@ publica.
 |---|---|
 | `supabase/tests/control_general.sql` | Después de **cada** migración. Ninguna tabla puede decir `ABIERTA` |
 | `supabase/tests/aislamiento.sql` | La prueba de los dos profesores sobre `tenants` y `tenant_members`. La Parte 1 se corre una sola vez; la Parte 2 es repetible |
+| `supabase/tests/el_plan_no_se_toca.sql` | La 0057: que el dueño no cambie el plan ni la fecha de alta, ni colándolos al lado del nombre, que el nombre y el logo sí se guarden, y que ni otro profe ni uno del equipo toquen nada. Arma su propia escuela. En una transacción que se deshace |
 | `supabase/tests/aislamiento_cargos.sql` | La misma prueba sobre las tablas de plata (`charges`, `payments`, `payment_allocations`) y la vista `student_account`. Intenta leer **y escribir** en el espacio ajeno. Repetible |
 | `supabase/tests/aislamiento_alumno.sql` | El portal del alumno, **verificado por propiedad y no por cantidad**: que un alumno vea lo suyo y **no lo de su compañero de grupo**. Requiere `alumno1@prueba.com`. Dispara la alerta de Supabase a propósito. Repetible |
 | `supabase/tests/confirmar_pago.sql` | La función que mueve plata: que solo la use el profesor dueño, que impute bien y que el doble toque no impute dos veces. Corre dentro de una transacción que se deshace. Repetible |
@@ -298,7 +300,7 @@ esto necesita el SQL Editor.
 | Qué | Tamaño | Nota |
 |---|---|---|
 | **Publicar** | Mediano | Vercel, dominio, y los cinco ajustes de Supabase y Google Cloud de la sección "Dos apps, dos despliegues" |
-| Correr 0001 → 0056 en `aliado-prod` | Mediano | En orden, una por una, con `control_general.sql` después de cada una |
+| Correr 0001 → 0057 en `aliado-prod` | Mediano | En orden, una por una, con `control_general.sql` después de cada una |
 | El logo y la paleta | Chico | El nombre ya está: **Tadán**, desde el 11/11/2026. Falta la identidad visual, que trabaja Astrid, y presentar la marca en INPI |
 | Imputación dirigida | Chico | Elegir a qué cuota va un pago, en vez del orden automático |
 | El `limit` que le falta a `cambiar_forma_de_pago` | Chico | Si un alumno llegara a tener dos fichas reclamadas en la misma escuela, el `select` de la ficha devuelve dos filas y la función tira un error de Postgres sin explicación. No pasa hoy, pero no está atado |

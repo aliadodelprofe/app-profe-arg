@@ -30,6 +30,7 @@ const raiz = join(aca, '..', '..');
 // ---------------------------------------------------------------------------
 const PRUEBAS = [
   'aislamiento.sql',
+  'el_plan_no_se_toca.sql',
   'aislamiento_alumno.sql',
   'aislamiento_cargos.sql',
   'confirmar_pago.sql',

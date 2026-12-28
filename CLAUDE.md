@@ -118,27 +118,49 @@ benefits           id, tenant_id (nullable si es global), brand, description,
 
 **Notas:**
 - Un **pago puede cubrir varios cargos** — de ahí `payment_allocations`.
-- `tenant_members` permite que Tomás y su pareja compartan un tenant, y habilita el plan Multi sin rediseñar nada.
+- `tenant_members` permite que Tomás y su pareja compartan un tenant, y deja la puerta abierta a varios profesores en una misma escuela sin rediseñar nada.
 - Los **cargos se generan** por asistencia (`per_session`), por período (`per_period`) o al inscribirse (`one_time`). Todo cargo va enlazado a su inscripción (`enrollment_id`): es lo que dice de qué grupo viene esa deuda.
 
 ---
 
 ## Planes y límites
 
-El límite es **alumnos activos** = alumnos con actividad en los últimos 30 días.
+Confirmado el 28/12/2026. Reemplaza a los cuatro planes viejos (Esencial, Pro, Estudio y Multi).
 
-| Plan | Alumnos activos | Precio (ARS) |
-|---|---|---|
-| Esencial | hasta 20 | $8.000 |
-| Pro | 21 – 50 | $16.000 |
-| Estudio | 51 – 90 | $32.000 |
-| Multi | 91 en adelante | $64.000 |
+| Plan | Alumnos activos | Precio final por mes | Fundadores |
+|---|---|---|---|
+| Esencial | hasta 15 | $14.000 | $8.000 |
+| Pro | 16 a 35 | $23.000 | $14.000 |
+| Estudio | 36 o más | $34.000 | $22.000 |
+
+**Fundadores:** los primeros 10 profes, durante 6 meses. Se muestran siempre los dos precios y se avisa 30 días antes de que termine.
 
 - Producto completo en todos los planes. **Sin comisión por transacción** — es el diferencial.
-- Módulo aparte: **clases particulares**, ~$12.000/mes.
-- **Prueba de 30 días**, producto completo, sin tarjeta. NO hay plan gratuito permanente.
-- El precio está anclado a "una clase de un alumno". Se revisa cada trimestre.
-- **Tolerancia:** se puede exceder el tramo un 10% durante un mes antes de que cambie el plan.
+- El precio que ve el profe es final: sin cargos ni impuestos agregados.
+- **Los montos no van en el código.** Se cambian a mano, con 30 días de aviso.
+- Clases particulares como módulo aparte (~$12.000/mes): **a confirmar**. Viene de la tabla vieja.
+
+**La suscripción es del profe, no de cada escuela.** Se suman los alumnos de todas sus escuelas.
+
+**Alumno activo:** vino a una clase o tuvo un cargo en los últimos 30 días.
+
+**El plan se asigna solo; el profe no lo elige.** Se cuenta unos días antes de cada cobro y se le avisa.
+
+**Tolerancia del 10%:** hasta 16 en Esencial y 38 en Pro.
+- Dentro del margen paga su plan por un solo cobro. Si al siguiente sigue arriba, sube.
+- Si se pasa por más, sube en el próximo cobro.
+- Para bajar no hay espera.
+
+**Prueba:** 30 días, producto completo, sin tarjeta, desde que crea su primer grupo. Una por persona. La controla Tadán, no Mercado Pago. No hay plan gratuito permanente.
+
+**El acceso depende de una fecha, "pagado hasta".**
+- **No paga:** avisos y, a los 15 días, solo lectura. Sus alumnos no pierden el acceso y no se borra nada.
+- **Baja:** no se cobra más, usa la app hasta el fin del mes pagado y después queda en solo lectura.
+- **Arrepentimiento:** dentro de los 10 días de contratar, se devuelve la plata y se corta el acceso.
+
+**Quién escribe el plan y el "pagado hasta":** solo el servidor. El profe los lee y no los modifica, y el modo solo lectura se controla en la base, no solo en las pantallas.
+
+La integración con Mercado Pago Suscripciones va del 4/2 al 26/2/2027: no construirla antes. El receso (hasta dos meses al año sin cargo) queda afuera de la versión 1 y tiene que estar antes de diciembre de 2027.
 
 ---
 
