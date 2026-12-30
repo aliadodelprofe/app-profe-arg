@@ -28,17 +28,17 @@ const TIPOS: {
   {
     formato: 'regular', titulo: 'Regulares',
     antes: 'Ya no los das', uno: 'grupo', varios: 'grupos', ultimo: 'el último', solo: 'desde',
-    ninguno: 'No tenés ningún grupo regular en marcha.',
+    ninguno: 'Actualmente no tenés grupos regulares.',
   },
   {
     formato: 'cycle', titulo: 'Formaciones',
     antes: 'Terminadas', uno: 'formación', varios: 'formaciones', ultimo: 'la última', solo: 'terminó',
-    ninguno: 'No tenés ninguna formación en marcha.',
+    ninguno: 'Actualmente no tenés formaciones.',
   },
   {
     formato: 'private', titulo: 'Particulares',
     antes: 'Ya no las das', uno: 'particular', varios: 'particulares', ultimo: 'la última', solo: 'desde',
-    ninguno: 'No tenés ninguna particular en marcha.',
+    ninguno: 'Actualmente no tenés particulares.',
   },
 ];
 
@@ -138,7 +138,7 @@ export default function Grupos({
           pasos={[
             ['Ponele nombre', '"Principiantes, martes".'],
             ['Elegí el día y la hora', 'Las clases se crean solas.'],
-            ['Poné el precio', 'Por clase o por mes.'],
+            ['Poné el precio', 'Por clase y/o por mes.'],
           ]}
         >
           Todavía no tenés ningún grupo.
