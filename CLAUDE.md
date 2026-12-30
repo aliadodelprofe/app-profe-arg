@@ -139,9 +139,11 @@ Confirmado el 28/12/2026. Reemplaza a los cuatro planes viejos (Esencial, Pro, E
 - El precio que ve el profe es final: sin cargos ni impuestos agregados.
 - **Los montos no van en el código.** Se cambian a mano, con 30 días de aviso.
 
-**La suscripción es del profe, no de cada escuela.** Se suman los alumnos de todas sus escuelas.
+**La suscripción es del profe, no de cada escuela.** El plan sale de sumar los alumnos activos de todas sus escuelas.
 
-**Alumno activo:** vino a una clase o tuvo un cargo en los últimos 30 días. Da igual si es de un grupo regular, una formación o una particular, y el que está en varios grupos cuenta una sola vez.
+**Alumno activo:** vino a una clase o tuvo un cargo en los últimos 30 días. Da igual si es de un grupo regular, una formación o una particular.
+- **Dentro de una escuela** cuenta una sola vez, aunque vaya a varios grupos.
+- **En varias escuelas del mismo profe** cuenta una vez por cada una: si va a tres, cuenta tres. No hay que comparar correos entre escuelas. (Confirmado el 30/12/2026.)
 
 **El plan se asigna solo; el profe no lo elige.** Se cuenta unos días antes de cada cobro y se le avisa.
 
