@@ -57,7 +57,7 @@ export default function Invitacion({
   return (
     <div className="rounded-2xl bg-fondo p-4">
       <p className="text-sm leading-snug text-tenue">
-        La app no le avisa. Pasale vos este mensaje para que entre:
+        Pasale este mensaje para que entre:
       </p>
       <p className="mt-3 select-text whitespace-pre-line break-words rounded-xl border border-linea bg-panel px-3.5 py-3 text-[0.9375rem] leading-relaxed text-tinta">
         {mensaje}
