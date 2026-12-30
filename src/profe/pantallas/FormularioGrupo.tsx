@@ -299,10 +299,10 @@ export default function FormularioGrupo({
         return 'Falta el precio.';
       }
       if (esFormacion && forma === 'varias' && !porClase && !pagoUnico) {
-        return 'Poné al menos un precio: por clase, todo junto, o los dos.';
+        return 'Poné al menos un precio: por clase, el pago único, o los dos.';
       }
       if (esParticular && ritmo === 'pedido' && !porClase && !pagoUnico) {
-        return 'Poné al menos un precio: por clase, todo junto, o los dos.';
+        return 'Poné al menos un precio: por clase, el pago único, o los dos.';
       }
       if (!pidePaquete && !porClase && !porMes) {
         return 'Poné al menos un precio: por clase, por mes, o los dos.';
@@ -458,9 +458,9 @@ export default function FormularioGrupo({
   const ayudaDelTodo = (() => {
     const suelto = Number(porClase);
     const entero = Number(pagoUnico);
-    if (!suelto || !entero) return 'Con los dos precios, cada alumno elige: clase a clase o todo junto.';
+    if (!suelto || !entero) return 'Con los dos precios, cada alumno elige: por clase o en un pago único.';
     const cuantas = Math.round((entero / suelto) * 10) / 10;
-    return `Pagar todo junto le sale como ${cuantas} clases sueltas. Si son más que esas, le `
+    return `El pago único le sale como ${cuantas} clases sueltas. Si son más que esas, le `
       + 'conviene, y a vos te entra la plata por adelantado.';
   })();
 
@@ -588,7 +588,7 @@ export default function FormularioGrupo({
             <Campo etiqueta="Nombre">
               <Texto value={nuevoNombre} placeholder="Juan Pérez" onChange={(e) => setNuevoNombre(e.target.value)} />
             </Campo>
-            <Campo etiqueta="Correo" ayuda="Con este correo entra a ver sus clases y su cuenta.">
+            <Campo etiqueta="Correo" ayuda="Con este correo entra a ver sus clases y sus pagos.">
               <Texto
                 type="email" value={nuevoEmail}
                 onChange={(e) => setNuevoEmail(e.target.value)}
@@ -825,7 +825,7 @@ export default function FormularioGrupo({
             Un solo día       → entero. Por clase o por mes no quieren decir nada
                                 cuando hay una sola clase.
             Varias clases, o una particular por pedido
-                              → por clase o todo junto. NO por mes: un programa de
+                              → por clase o en un pago único. NO por mes: un programa de
                                 seis semanas no se factura en meses.
             Regular, o particular fija
                               → por clase o por mes, y lo elige el alumno. */}
@@ -847,7 +847,7 @@ export default function FormularioGrupo({
                 />
               </Campo>
               {pidePaquete ? (
-                <Campo etiqueta="Todo junto">
+                <Campo etiqueta="Pago único">
                   <Texto
                     type="number" min="0" step="any" value={pagoUnico} placeholder="70000"
                     onChange={(e) => setPagoUnico(e.target.value)}

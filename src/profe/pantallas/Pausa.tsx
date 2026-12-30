@@ -25,13 +25,13 @@ export default function Pausa({
 
   const renglones = enPausa
     ? [
-        'Vuelve a aparecer al tomar lista, en todos sus grupos.',
+        'Vuelve a aparecer al tomar asistencia, en todos sus grupos.',
         'Si paga por clase, se le cobra desde la próxima. Las que se perdió, no.',
         'Si paga por mes, se le cobra la cuota de este mes, entera.',
       ]
     : [
         'No se le cobra nada nuevo, ni clases ni cuotas. Lo que debe, lo sigue debiendo.',
-        'No aparece al tomar lista, en ninguno de tus grupos. Conserva su lugar y lo que vio.',
+        'No aparece al tomar asistencia, en ninguno de tus grupos. Conserva su lugar y lo que vio.',
         'En su app lee: "Tu lugar está en pausa. Hablá con tu profe".',
       ];
 

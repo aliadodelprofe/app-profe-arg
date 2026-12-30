@@ -9,7 +9,7 @@ import {
   traerFicha, editarFicha,
   mesEnPalabras, precioDe, precioDelGrupo, asegurarCargos,
   buscarPorCorreo, formasDelGrupo, mesQueArrancaLaCuota, mesSiguiente, ponerFormaDePago, sinNombre,
-  nombreFormato, nombreCobro, fecha, plata,
+  nombreFormato, nombreCobro, plata,
   dejarDeDar, volverADar, noSeDaDesde, periodoDe, porAlumno, porMes, mesDeCorte, NOMBRE_MES,
 } from '../datos';
 import FormularioGrupo from './FormularioGrupo';
@@ -18,7 +18,7 @@ import MePago from './MePago';
 import Pausa from './Pausa';
 import type { Invitado } from './Invitacion';
 import { cuandoEntero } from '../cuando';
-import { diaLocal, diaYMes, duracionEnPalabras } from '../../comun/fechas';
+import { diaLocal, diaYMes, diaYMesCorto, duracionEnPalabras, mesCorto } from '../../comun/fechas';
 import { Avance, claseEnlace, LaQueToca, MesPlegable, Panel, Rotulo } from '../../comun/Tarjetas';
 import { Acciones, Agregado, Bloque, Elegir, Nota, Pregunta } from '../../comun/Formulario';
 import type {
@@ -112,11 +112,16 @@ export default function DetalleGrupo({
   // abajo del pliegue. Van juntas, en una.
   const novedades = [
     creadas.length > 0 &&
-      `Se agregaron ${creadas.length} ${creadas.length === 1 ? 'clase' : 'clases'} según el horario del grupo: ${creadas.map((f) => fecha(f)).join(', ')}.`,
+      // La última y no todas: con dos meses de un martes y jueves eran quince fechas.
+      (creadas.length === 1
+        ? `Se agregó la clase del ${diaYMesCorto(creadas[0], hoyISO())}.`
+        : `Se agregaron ${creadas.length} clases, hasta el ${diaYMesCorto([...creadas].sort().at(-1)!, hoyISO())}.`),
     cargosCreados > 0 &&
-      `${cargosCreados === 1 ? 'Se generó 1 cobro' : `Se generaron ${cargosCreados} cobros`} por lo que viene.`,
+      (cargosCreados === 1 ? 'Se creó 1 cobro nuevo.' : `Se crearon ${cargosCreados} cobros nuevos.`),
     imputados > 0 &&
-      `Se aplicaron ${imputados} ${imputados === 1 ? 'pago' : 'pagos'} que había a favor. A esos alumnos no les figura como deuda.`,
+      (imputados === 1
+        ? 'Se descontó 1 pago que había a favor.'
+        : `Se descontaron ${imputados} pagos que había a favor.`),
   ].filter(Boolean) as string[];
 
   // El profe lo dejó de dar (migración 0054). No es lo mismo que una formación que llegó a
@@ -158,7 +163,7 @@ export default function DetalleGrupo({
           titulo={grupo.name}
           bajada={[grupo.disciplina?.name, grupo.level, nombreFormato[grupo.format]]
             .filter(Boolean).join(' · ')}
-          volver={{ texto: 'Mis grupos', alTocar: alVolver }}
+          volver={{ texto: 'Grupos', alTocar: alVolver }}
           // Blanco: el celeste de siempre es el del encabezado.
           derecha={!cerrado && (
             <BotonSecundario className="!bg-panel shadow-apoyo" onClick={() => setHoja('editar')}>
@@ -195,7 +200,7 @@ export default function DetalleGrupo({
                 ['El alumno hace el resto', 'Acepta, pone su nombre y elige cómo paga.'],
               ]}
             >
-              {cerrado ? 'No había nadie anotado en este grupo.' : 'Todavía no hay nadie anotado en este grupo.'}
+              {cerrado ? 'No había nadie anotado en este grupo.' : 'Todavía no hay nadie anotado.'}
             </Vacio>
           )}
 
@@ -246,13 +251,15 @@ export default function DetalleGrupo({
               {/* Abajo de las que vienen y no arriba: explica la lista, así que se lee
                   si hace falta. Arriba empujaba las clases fuera de la pantalla. */}
               {grupo.horarios.length > 0 && !cerrado && (
-                <p className="px-5 py-4 text-sm leading-snug text-tenue">
+                <p className="text-pretty px-5 py-4 text-sm leading-snug text-tenue">
                   Se crean solas hasta fin del mes que viene.
                   {/* Más de cuatro POR DÍA de la semana: un grupo de martes y jueves
                       tiene ocho todos los meses y no hay nada que avisar. */}
                   {cuantasEsteMes > 4 * grupo.horarios.length && (
-                    ` Este mes son ${cuantasEsteMes}: la cuota no cambia, y al que paga por clase`
-                    + ' se le suma la de más.'
+                    ` Este mes son ${cuantasEsteMes} clases.`
+                    + (grupo.price_per_period !== null ? ' La cuota mensual no cambia.' : '')
+                    + (grupo.price_per_session !== null
+                      ? ' Al que paga por clase se le cobran todas.' : '')
                   )}
                 </p>
               )}
@@ -436,15 +443,15 @@ function DejarOVolver({
           ? 'Las clases se crean solas, con el mismo día y hora.'
           : 'No tiene día fijo: las fechas las cargás vos.',
         alumnos > 0 && 'Se vuelve a cobrar como antes.'
-          + (grupo.price_per_period !== null ? ' Al que paga por mes, la cuota de este mes incluida.' : ''),
+          + (grupo.price_per_period !== null ? ' Al que paga por mes, también la cuota de este mes.' : ''),
       ]
     : [
         quedan.length > 0 && (quedan.length === 1
           ? 'Se borra la clase que quedaba.'
           : `Se borran las ${quedan.length} clases que quedaban.`)
           + (grupo.horarios.length === 0 ? ' Si volvés a darlo, las fechas las cargás de nuevo.' : ''),
-        'Lo que ya te deben, lo siguen debiendo. Lo que alguien pagó de una clase que no va a haber, le queda a favor.',
-        'Tus alumnos conservan lo que vieron. Avisales vos: la app no les manda nada.',
+        'Lo que ya te deben, lo siguen debiendo. Si alguien pagó una clase que no se va a dar, le queda a favor.',
+        'Tus alumnos conservan lo que vieron. Acordate de avisarles.',
       ];
 
   async function guardar() {
@@ -589,7 +596,7 @@ function FormularioAlumno({
   const enLaLista: Record<ModoCobro, (p: string) => string> = {
     per_session: (p) => `por clase (${p})`,
     per_period: (p) => `por mes (${p})`,
-    one_time: (p) => `todo junto (${p})`,
+    one_time: (p) => `en un pago único (${p})`,
   };
 
   return (
@@ -606,7 +613,7 @@ function FormularioAlumno({
 
         {quien === 'nuevo' ? (
           <>
-            <Campo etiqueta="Su correo" ayuda="Con este correo entra a ver sus clases y su cuenta.">
+            <Campo etiqueta="Su correo" ayuda="Con este correo entra a ver sus clases y sus pagos.">
               <Texto
                 type="email" required value={email} placeholder="juan@gmail.com"
                 onChange={(e) => setEmail(e.target.value)}
@@ -925,7 +932,9 @@ function ListaDeClases({
         <div className="mt-9">
           <Desplegable
             titulo="Clases dadas"
-            resumen={`${dadas.length} · la última, el ${diaYMes(dadas[0].date, hoy)}`}
+            resumen={dadas.length === 1
+              ? `1 clase, el ${diaYMesCorto(dadas[0].date, hoy)}`
+              : `${dadas.length} clases · la última, el ${diaYMesCorto(dadas[0].date, hoy)}`}
           >
             <div className="divide-y divide-linea">
               {mesesDados.slice(0, cuantosMeses).map((tramo, i) => (
@@ -1268,7 +1277,7 @@ function FormularioFechas({
         <div className="flex flex-wrap gap-2">
           {fechas.map((f) => (
             <Agregado key={f} alSacar={() => setFechas((xs) => xs.filter((x) => x !== f))}>
-              {fecha(f)}
+              {diaYMesCorto(f, hoyISO())}
             </Agregado>
           ))}
         </div>
@@ -1321,7 +1330,7 @@ function FichaDelGrupo({
   const precios = [
     { monto: grupo.price_per_session, como: 'por clase' },
     { monto: grupo.price_per_period, como: 'por mes' },
-    { monto: grupo.price_one_time, como: deUnDia ? 'el taller' : 'todo junto' },
+    { monto: grupo.price_one_time, como: deUnDia ? 'el taller' : 'pago único' },
   ].filter((p) => p.monto !== null);
 
   return (
@@ -1334,7 +1343,7 @@ function FichaDelGrupo({
               {e.dura && <span className="block text-sm leading-snug text-tenue">{e.dura}</span>}
             </span>
           ))}
-          {periodo && <span className="plata mt-1 block text-sm leading-snug text-tenue">{periodo}</span>}
+          {periodo && <span className="plata mt-1 block text-sm leading-snug text-tenue">{periodo[0].toUpperCase() + periodo.slice(1)}</span>}
         </DatoConIcono>
 
         <DatoConIcono
@@ -1489,20 +1498,23 @@ function FilaAlumno({
   // cursa, si no va a poder entrar a la app, y si su forma de pago cambia el
   // mes que viene. Ya NO repite la forma de pago actual: esa está dos
   // centímetros a la derecha, debajo del precio.
+  //
+  // CADA UNA ENTRA EN UN RENGLÓN: si no, unas filas quedaban más altas que otras. Lo que
+  // falta explicar está adentro, al tocar al alumno.
   const detalles = [
     !enLaEscuela && 'dejó la escuela',
-    activa && enPausa && `desde el ${diaYMes(diaLocal(enPausa), hoyISO())}`,
-    enLaEscuela && !activa && (inscripcion.end_date ? `cursó hasta el ${fecha(inscripcion.end_date)}` : 'ya no cursa'),
-    activa && !persona.alumno.email && 'sin correo: no va a poder entrar a la app',
+    activa && enPausa && `desde el ${diaYMesCorto(diaLocal(enPausa), hoyISO())}`,
+    enLaEscuela && !activa && (inscripcion.end_date ? `hasta el ${diaYMesCorto(inscripcion.end_date, hoyISO())}` : 'ya no cursa'),
+    activa && !persona.alumno.email && 'sin correo',
     activa && persona.alumno.email && !persona.alumno.user_id && !persona.alumno.invite_rejected_at &&
-      'todavía no aceptó la invitación',
+      'invitación pendiente',
     // Ya entró y lo sumaron a este grupo, pero no contestó. Se le cobra por clase.
     activa && persona.alumno.user_id && !inscripcion.billing_chosen_at
-      && formasDelGrupo(grupo).length > 1 && 'todavía no eligió cómo paga',
+      && formasDelGrupo(grupo).length > 1 && 'no eligió cómo paga',
     // El segundo arreglo, dicho como lo que es: un cambio anunciado, no otro
     // alumno. Es lo que antes aparecía como una fila duplicada.
     activa && persona.futuro && persona.futuro.start_date &&
-      `pasa a ${nombreCobro[persona.futuro.billing_mode]} desde ${mesEnPalabras(mesDe(persona.futuro.start_date))}`,
+      `${nombreCobro[persona.futuro.billing_mode]} desde ${mesCorto(persona.futuro.start_date)}`,
   ].filter(Boolean) as string[];
 
   return (
@@ -1546,7 +1558,7 @@ function FilaAlumno({
                   {!activa ? 'Ya no cursa este grupo'
                     : enPausa ? `En pausa desde el ${diaYMes(diaLocal(enPausa), hoyISO())}`
                     : anonimo ? 'Va a poner su nombre cuando acepte'
-                    : persona.alumno.email ?? 'Sin correo'}
+                    : persona.alumno.email ?? 'Sin correo: no puede entrar a la app'}
                 </p>
               </div>
             </div>
@@ -1573,8 +1585,8 @@ function FilaAlumno({
               <div>
                 <p className="mb-3 text-sm text-tenue">
                   Sale de <span className="text-tinta">todos</span> los grupos de la
-                  escuela, no solo de este, y no se le genera nada más para pagar. Lo que ya
-                  debe lo sigue debiendo: irse no borra una deuda.
+                  escuela, no sólo de este, y no se le cobra nada más. Lo que debe, lo sigue
+                  debiendo.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Boton
@@ -1591,8 +1603,8 @@ function FilaAlumno({
             ) : confirmando ? (
               <div>
                 <p className="mb-3 text-sm text-tenue">
-                  Quitar lo borra del grupo como si nunca hubiera estado. Si el
-                  alumno cursó, lo que corresponde es darlo de baja.
+                  Se borra del grupo, como si nunca hubiera estado. Si vino a alguna clase,
+                  mejor dalo de baja.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Boton
@@ -1660,7 +1672,7 @@ function FilaAlumno({
                     {activa && !cerrado && formasDelGrupo(grupo).length > 1 && (
                       <Accion
                         titulo="Cambiar cómo paga"
-                        detalle="Si no usa la app. Cuando acepte, elige el alumno."
+                        detalle="Sólo si no usa la app."
                         onClick={() => { setError(null); setPoniendoComoPaga(true); }}
                       />
                     )}
@@ -1794,7 +1806,7 @@ function PonerComoPaga({
     per_session: { titulo: 'Por clase', detalle: `${precio('per_session')} cada clase.` },
     per_period: { titulo: 'Por mes', detalle: `${precio('per_period')} todos los meses.${desde}` },
     one_time: {
-      titulo: 'Todo junto',
+      titulo: 'Pago único',
       detalle: `${precio('one_time')} una sola vez. Reemplaza las clases sueltas.`,
     },
   };
@@ -1879,7 +1891,7 @@ function FormularioFicha({
         etiqueta="Correo"
         ayuda={yaEntro
           ? 'Ya entró a la app: cambiarlo acá no le saca el acceso.'
-          : 'Con este correo entra a ver sus clases y su cuenta.'}
+          : 'Con este correo entra a ver sus clases y sus pagos.'}
       >
         <Texto type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
       </Campo>

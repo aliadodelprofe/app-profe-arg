@@ -39,7 +39,7 @@ export default function Invitacion({
     `¡Hola${nombre ? ` ${nombre}` : ''}! Ya te anoté en ${grupo}.`,
     `Entrá a ${ENTRADA} con este correo:`,
     invitado.correo,
-    'Ahí vas a ver tus clases y tu cuenta.',
+    'Ahí vas a ver tus clases y tus pagos.',
   ].join('\n');
 
   async function copiar() {
@@ -57,7 +57,7 @@ export default function Invitacion({
   return (
     <div className="rounded-2xl bg-fondo p-4">
       <p className="text-sm leading-snug text-tenue">
-        La app no le avisa por su cuenta. Pasale este mensaje para que entre:
+        La app no le avisa. Pasale vos este mensaje para que entre:
       </p>
       <p className="mt-3 select-text whitespace-pre-line break-words rounded-xl border border-linea bg-panel px-3.5 py-3 text-[0.9375rem] leading-relaxed text-tinta">
         {mensaje}

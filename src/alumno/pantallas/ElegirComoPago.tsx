@@ -41,7 +41,7 @@ export function opcionesDe(f: FormaDePago): { valor: Modo; titulo: string; detal
       detalle: `${plata(f.por_mes)} todos los meses.${cuandoArranca(f, 'per_period')}`,
     },
     f.todo_junto !== null && {
-      valor: 'one_time' as Modo, titulo: 'Todo junto',
+      valor: 'one_time' as Modo, titulo: 'Pago único',
       detalle: `${plata(f.todo_junto)} una sola vez. Se paga ahora.`,
     },
   ].filter(Boolean) as { valor: Modo; titulo: string; detalle: string }[];

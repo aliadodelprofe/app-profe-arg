@@ -82,7 +82,7 @@ export default function MePago({
   return (
     <form onSubmit={guardar} className="flex flex-col gap-4">
       {pendiente > 0 && (
-        <EnEspera titulo={`Ya avisó ${plata(pendiente)}`}>
+        <EnEspera titulo={`Ya avisó que pagó ${plata(pendiente)}`}>
           Si es ese pago, no lo anotes acá: confirmalo en Cobros, en "A confirmar".
         </EnEspera>
       )}
