@@ -20,6 +20,9 @@ import { Acciones, Agregado, Bloque, Elegir, Nota, Pregunta } from '../../comun/
 import { compararFormas, clasesPorAnioDe, MESES_POR_ANIO } from '../../comun/precios';
 import { duracionEnPalabras, diaSemana } from '../../comun/fechas';
 
+// "6,7": los decimales van con coma.
+const conComa = (n: number) => String(n).replace('.', ',');
+
 export default function FormularioGrupo({
   espacio,
   grupo,
@@ -105,8 +108,8 @@ export default function FormularioGrupo({
   function conParticipantes(siguiente: Participante[]) {
     setParticipantes(siguiente);
     setNombre((n) =>
-      !n || n.startsWith('Particular — ')
-        ? (siguiente.length ? `Particular — ${enLista(siguiente)}` : '')
+      !n || n.startsWith('Particular de ')
+        ? (siguiente.length ? `Particular de ${enLista(siguiente)}` : '')
         : n,
     );
   }
@@ -340,7 +343,7 @@ export default function FormularioGrupo({
       : null;
 
     const datos: DatosGrupo = {
-      name: nombre.trim() || `Particular — ${enLista(todos)}`,
+      name: nombre.trim() || `Particular de ${enLista(todos)}`,
       format: formato,
       discipline_slug: actividad || null,
       level: esParticular ? null : (nivel.trim() || null),
@@ -460,8 +463,8 @@ export default function FormularioGrupo({
     const entero = Number(pagoUnico);
     if (!suelto || !entero) return 'Con los dos precios, cada alumno elige: por clase o en un pago único.';
     const cuantas = Math.round((entero / suelto) * 10) / 10;
-    return `El pago único le sale como ${cuantas} clases sueltas. Si son más que esas, le `
-      + 'conviene, y a vos te entra la plata por adelantado.';
+    return `El pago único equivale a ${conComa(cuantas)} clases. Si se dan más que esas, al alumno `
+      + 'le conviene, y vos cobrás por adelantado.';
   })();
 
   const ayudaDelMes = (() => {
@@ -469,15 +472,15 @@ export default function FormularioGrupo({
     // Cuántas clases son, cuando el horario no es "una vez por semana": de ahí sale
     // el número que viene después, y sin eso parece sacado de la galera.
     const base = clasesAlAnio !== 52
-      ? `Son ${Math.round(clasesAlMes * 10) / 10} clases por mes. `
+      ? `Son ${conComa(Math.round(clasesAlMes * 10) / 10)} clases por mes. `
       : '';
     // Cuando el precio no funciona, decirle cuál sí — no solo que está mal.
     if (!comparacion.conviene) {
-      return base + 'Así la cuota le sale más que venir suelto, y nadie la va a elegir. Ponela por '
-        + `debajo de ${plata(comparacion.cuotaSinDescuento)}.`;
+      return base + 'Así, la cuota mensual sale más cara que pagar por clase. Para que convenga, '
+        + `ponela por debajo de ${plata(comparacion.cuotaSinDescuento)}.`;
     }
-    return base + `Con la cuota cada clase le sale ${plata(comparacion.porClaseConCuota)}: un `
-      + `${comparacion.porcentaje}% menos. A cambio, vos tenés el mes asegurado.`;
+    return base + `Con la cuota mensual, cada clase sale ${plata(comparacion.porClaseConCuota)}: un `
+      + `${comparacion.porcentaje}% menos. Y vos tenés el mes asegurado.`;
   })();
 
   const campoNombre = (
@@ -487,7 +490,7 @@ export default function FormularioGrupo({
     >
       <Texto
         required={!esParticular || Boolean(grupo)} value={nombre}
-        placeholder={esParticular ? `Particular — ${enLista(todos) || 'Juan'}` : 'Principiantes, martes'}
+        placeholder={esParticular ? `Particular de ${enLista(todos) || 'Juan'}` : 'Principiantes, martes'}
         onChange={(e) => setNombre(e.target.value)}
       />
     </Campo>
@@ -515,7 +518,7 @@ export default function FormularioGrupo({
         {/* Con una sola actividad en la escuela no aparece: ya está respondido y
             el valor se guarda igual. */}
         {deLaEscuela.length > 1 && (
-          <Pregunta etiqueta="De qué es">
+          <Pregunta etiqueta="Qué actividad es">
             <div className="flex flex-wrap gap-2">
               {deLaEscuela.map((d) => {
                 const puesta = actividad === d.slug;
@@ -540,18 +543,18 @@ export default function FormularioGrupo({
           valor={formato}
           alElegir={setFormato}
           opciones={[
-            { valor: 'regular', titulo: 'Regular', detalle: 'Todas las semanas, sin fecha de fin. La gente entra y sale.' },
-            { valor: 'cycle', titulo: 'Formación', detalle: 'Con principio y fin: un taller, un curso de dos meses.' },
-            { valor: 'private', titulo: 'Particular', detalle: 'Para una persona o un grupito, con su horario y su precio.' },
+            { valor: 'regular', titulo: 'Regular', detalle: 'Todas las semanas, sin fecha de fin.' },
+            { valor: 'cycle', titulo: 'Formación', detalle: 'Con principio y fin: taller o curso.' },
+            { valor: 'private', titulo: 'Particular', detalle: 'Para una persona o un grupito.' },
           ]}
         />
       </Bloque>
 
       {/* --------------------------------------------------- PARA QUIÉN ES
           Va antes del horario y del precio porque es lo primero que define una
-          particular: "Particular — Juan" es de Juan. */}
+          particular: "Particular de Juan" es de Juan. */}
       {!grupo && esParticular && (
-        <Bloque titulo="Para quién es" bajada="Uno, o los que compartan la hora. Cada uno paga el precio que pongas abajo.">
+        <Bloque titulo="Para quién es" bajada="Una persona o varias. Cada una paga el precio que pongas abajo.">
           {participantes.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {participantes.map((x, i) => (
@@ -568,12 +571,12 @@ export default function FormularioGrupo({
           {/* El select vuelve a "Elegí…" porque no es un valor elegido, es una
               acción. Sin nadie en la escuela no hay a quién elegir. */}
           {(alumnos.datos ?? []).length > 0 && (
-            <Campo etiqueta="Alguien que ya tenés">
+            <Campo etiqueta="Alguien de tu escuela">
               <Selector
                 value=""
                 onChange={(e) => { if (e.target.value) sumarExistente(e.target.value); }}
               >
-                <option value="">Elegí de tu escuela…</option>
+                <option value="">Elegí…</option>
                 {(alumnos.datos ?? [])
                   .filter((a) => !participantes.some((x) => x.alumnoId === a.id))
                   .map((a) => (
@@ -629,8 +632,8 @@ export default function FormularioGrupo({
             valor={ritmo}
             alElegir={setRitmo}
             opciones={[
-              { valor: 'fijas', titulo: 'Siempre el mismo día', detalle: 'Las clases se crean solas, sin fecha de fin.' },
-              { valor: 'pedido', titulo: 'Por pedido', detalle: 'Acuerdan las fechas y las cargás vos. Cuando se terminan, se terminan.' },
+              { valor: 'fijas', titulo: 'Siempre el mismo día', detalle: 'Las clases se crean solas.' },
+              { valor: 'pedido', titulo: 'Fechas sueltas', detalle: 'Las acuerdan y las cargás vos.' },
             ]}
           />
         )}
@@ -678,7 +681,7 @@ export default function FormularioGrupo({
         )}
         {esFormacion && forma === 'varias' && (
           <div className="grid grid-cols-2 gap-3">
-            <Campo etiqueta="Arranca">
+            <Campo etiqueta="Empieza">
               <Texto type="date" required value={desde} onChange={(e) => setDesde(e.target.value)} />
             </Campo>
             <Campo etiqueta="Termina">
@@ -788,7 +791,7 @@ export default function FormularioGrupo({
                     <option value="">Todas las semanas</option>
                     <option value="4">4 por mes, nunca 5</option>
                     <option value="3">3 por mes</option>
-                    <option value="2">2 por mes, una por medio</option>
+                    <option value="2">2 por mes</option>
                     <option value="1">1 por mes</option>
                   </Selector>
                 </Campo>
@@ -806,13 +809,13 @@ export default function FormularioGrupo({
             <p className="text-xs leading-relaxed text-tenue">
               {esFormacion
                 ? 'Con día fijo las clases se crean solas. Sin día, las cargás vos desde el grupo.'
-                : 'Las clases se crean solas hasta fin del mes que viene. Si un día no se da, cancelás esa.'}
+                : 'Las clases se crean solas hasta fin del mes que viene. Si un día no das clase, la cancelás.'}
             </p>
           </>
         )}
 
         {!esFormacion && (
-          <Campo etiqueta="Empieza (opcional)" ayuda="Dejalo vacío si ya viene andando.">
+          <Campo etiqueta="Empieza (opcional)" ayuda="Dejalo vacío si el grupo ya empezó.">
             <Texto type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
           </Campo>
         )}
@@ -831,7 +834,7 @@ export default function FormularioGrupo({
                               → por clase o por mes, y lo elige el alumno. */}
       <Bloque titulo="Cuánto sale">
         {esFormacion && forma === 'unico' ? (
-          <Campo etiqueta="Precio" ayuda="Se cobra entero, el día que el alumno se anota.">
+          <Campo etiqueta="Precio" ayuda="Se cobra una sola vez, cuando el alumno se anota.">
             <Texto
               type="number" min="0" step="any" required value={pagoUnico} placeholder="15000"
               onChange={(e) => setPagoUnico(e.target.value)}
@@ -875,7 +878,7 @@ export default function FormularioGrupo({
           valor={online ? 'online' : 'sala'}
           alElegir={(v) => setOnline(v === 'online')}
           opciones={[
-            { valor: 'sala', texto: 'En una sala' },
+            { valor: 'sala', texto: 'Presencial' },
             { valor: 'online', texto: 'Online' },
           ]}
         />
