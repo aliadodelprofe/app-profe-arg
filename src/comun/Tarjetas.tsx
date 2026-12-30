@@ -454,7 +454,7 @@ export function FilaGrupo({
   );
 }
 
-function cuantaGente(alumnos: number, cupo?: number | null): string {
+export function cuantaGente(alumnos: number, cupo?: number | null): string {
   if (alumnos === 0) return 'sin alumnos todavía';
   if (!cupo) return alumnos === 1 ? '1 alumno' : `${alumnos} alumnos`;
   return `${alumnos} de ${cupo} ` + (alumnos >= cupo ? '· completo' : 'alumnos');
@@ -483,7 +483,7 @@ export function FilaAsistencia({
   nombre: string;
   foto?: string | null;
   debe: string | null;       // el monto escrito, o null si está al día
-  aviso?: string | null;
+  aviso?: string | null;     // el monto que avisó que pagó y falta confirmar
   estado?: 'vino' | 'falto' | 'justificado';   // sin nada, todavía no se marcó
   noSeCobra?: boolean;       // paga por clase: justificada, esta no se le cobra
   alTocar: () => void;
@@ -509,15 +509,18 @@ export function FilaAsistencia({
           <span className={'line-clamp-2 font-medium leading-snug ' + (noVino ? 'text-tenue' : 'text-tinta')}>
             {nombre}
           </span>
-          {/* Si no entra, baja un dato entero: "debe" en un renglón y el monto en el otro
-              se leía mal. "Faltó" va acá y no al costado, que partía el nombre en dos. */}
+          {/* UN SOLO RENGLÓN, así todos los alumnos ocupan lo mismo. Al que está, lo que
+              importa es la plata: en rojo lo que debe, en ámbar lo que avisó que pagó. Al
+              que faltó no hay a quién preguntarle: el pago avisado está en Hoy y en Cobros.
+              "Faltó" va acá y no al costado, que partía el nombre en dos. */}
           <span className="plata flex flex-wrap gap-x-2 text-sm leading-snug text-tenue [&>span]:whitespace-nowrap">
             {estado === 'falto' && <span>Faltó</span>}
             {estado === 'justificado' && noSeCobra && <span>no se le cobra</span>}
-            {debe
-              ? <span className="font-semibold text-alerta">debe {debe}</span>
-              : estado !== 'falto' && !(estado === 'justificado' && noSeCobra) && <span>al día</span>}
-            {aviso && <span>{aviso}</span>}
+            {estado === 'justificado' && noSeCobra ? null
+              : debe ? <span className="font-semibold text-alerta">debe {debe}</span>
+              : noVino ? estado === 'justificado' && !aviso && <span>al día</span>
+              : aviso ? <span className="font-semibold text-espera">{aviso} a confirmar</span>
+              : <span>al día</span>}
           </span>
         </span>
         {!noVino && (

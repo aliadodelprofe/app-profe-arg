@@ -34,7 +34,7 @@ import type {
 
 type Cuenta = { saldo: number; pendiente: number };
 import { Marco, Portada, Aviso, Vacio, Cargando, Area, BarraAccion, Boton } from '../../comun/ui';
-import { Avance, FilaAsistencia, Panel, PanelConAvance, Rotulo } from '../../comun/Tarjetas';
+import { Avance, cuantaGente, FilaAsistencia, Panel, PanelConAvance, Rotulo } from '../../comun/Tarjetas';
 
 const COMO = { present: 'vino', absent: 'falto', excused: 'justificado' } as const;
 
@@ -159,7 +159,9 @@ export default function Asistencia({
       {!inscriptos && !error && <Cargando>Buscando…</Cargando>}
       {inscriptos?.length === 0 && (
         <Vacio>
-          {enPausa.length > 0 ? 'Los de este grupo están en pausa.' : 'No hay nadie anotado en este grupo.'}
+          {enPausa.length > 0
+            ? 'Todos los alumnos de este grupo están en pausa.'
+            : 'Todavía no hay nadie anotado. Sumá a tus alumnos desde el grupo.'}
         </Vacio>
       )}
 
@@ -168,10 +170,11 @@ export default function Asistencia({
         <PanelConAvance
           avance={
             <Avance
-              va={marcados === 0
-                ? 'Tocá a los que vinieron'
+              // "Sin presentes" recién con todos marcados: antes, falta tocar a alguno.
+              va={vinieron === 0
+                ? sinMarcar.length > 0 ? 'Tocá a los que vinieron' : 'Sin presentes'
                 : vinieron === 1 ? 'Vino 1' : `Vinieron ${vinieron}`}
-              falta={marcados === 0 ? `son ${inscriptos.length}` : `${sinMarcar.length} sin marcar`}
+              falta={marcados === 0 ? cuantaGente(inscriptos.length) : `${sinMarcar.length} sin marcar`}
               listo={sinMarcar.length === 0 ? 'Asistencia completa' : null}
               parte={marcados / inscriptos.length}
             />
@@ -181,13 +184,16 @@ export default function Asistencia({
             const { alumno } = g;
             const cuenta = cuentas[alumno.id];
             const marca = marcas[alumno.id];
+            // Lo que ya avisó que pagó no se le vuelve a pedir: se muestra lo que falta. Si
+            // con eso queda al día, se muestra el pago que espera.
+            const falta = Math.max((cuenta?.saldo ?? 0) - (cuenta?.pendiente ?? 0), 0);
             return (
               <FilaAsistencia
                 key={alumno.id}
                 nombre={alumno.full_name}
                 foto={alumno.avatar_url}
-                debe={(cuenta?.saldo ?? 0) > 0 ? plata(cuenta.saldo) : null}
-                aviso={cuenta?.pendiente > 0 ? `avisó ${plata(cuenta.pendiente)}` : null}
+                debe={falta > 0 ? plata(falta) : null}
+                aviso={cuenta?.pendiente > 0 ? plata(cuenta.pendiente) : null}
                 estado={marca ? COMO[marca] : undefined}
                 noSeCobra={pagaPorClase(g)}
                 alTocar={() => marcar([alumno.id], marca === 'present' ? 'absent' : 'present')}
@@ -263,8 +269,7 @@ function Recap({ clase }: { clase: Clase }) {
           onChange={(e) => { setTexto(e.target.value); setGuardado(false); }}
         />
         <p className="mt-2 text-sm leading-snug text-tenue">
-          Es lo que tus alumnos van a leer después. Para muchos es el motivo por el
-          que abren la app.
+          Tus alumnos lo leen después, en su app.
         </p>
 
         {error && <div className="mt-3"><Aviso>{error}</Aviso></div>}
