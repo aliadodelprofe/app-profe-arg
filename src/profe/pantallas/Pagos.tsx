@@ -18,7 +18,7 @@
 // ============================================================================
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { confirmarPago, rechazarPago, fecha, diaLocal, plata } from '../datos';
+import { confirmarPago, rechazarPago, diaLocal, diaYMesCorto, hoyISO, plata } from '../datos';
 import type { Alumno, FilaDeuda, PagoPorConfirmar, ResultadoConfirmacion } from '../datos';
 import { Aviso, Vacio, Dato, Esqueleto, Boton, BotonSecundario, Hoja, Interior } from '../../comun/ui';
 import { claseEnlace, IconoComprobante, TarjetaEnPausa, TarjetaPago } from '../../comun/Tarjetas';
@@ -43,9 +43,10 @@ import Pausa from './Pausa';
 // nombra el hueco en vez de esconderlo.
 function cuandoDice(p: { declared_at: string; paid_on: string | null }): string {
   const aviso = diaLocal(p.declared_at);
-  if (!p.paid_on) return `avisó el ${fecha(aviso)}`;
-  if (p.paid_on === aviso) return `transfirió el ${fecha(p.paid_on)}`;
-  return `transfirió el ${fecha(p.paid_on)} · avisó el ${fecha(aviso)}`;
+  const dia = (iso: string) => diaYMesCorto(iso, hoyISO());
+  if (!p.paid_on) return `avisó el ${dia(aviso)}`;
+  if (p.paid_on === aviso) return `transfirió el ${dia(p.paid_on)}`;
+  return `transfirió el ${dia(p.paid_on)}, avisó el ${dia(aviso)}`;
 }
 
 export default function ParaConfirmar({
@@ -77,7 +78,7 @@ export default function ParaConfirmar({
     setErrorAccion(null);
     try {
       const r: ResultadoConfirmacion = await confirmarPago(p.id);
-      setResueltos((m) => ({ ...m, [p.id]: mensaje(r) }));
+      setResueltos((m) => ({ ...m, [p.id]: mensaje(p, r) }));
       setConfirmados((c) => [...c, p.student_id]);
       alResolver(p.id);
     } catch (e) {
@@ -91,7 +92,7 @@ export default function ParaConfirmar({
     setErrorAccion(null);
     try {
       await rechazarPago(p.id);
-      setResueltos((m) => ({ ...m, [p.id]: 'Rechazado.' }));
+      setResueltos((m) => ({ ...m, [p.id]: `Rechazaste el pago de ${p.alumno}.` }));
       alResolver(p.id);
     } catch (e) {
       setErrorAccion((e as Error).message);
@@ -125,15 +126,15 @@ export default function ParaConfirmar({
         ))}
 
         {datos && pendientes.length === 0 && (
-          <Vacio>No hay transferencias esperando. Todo al día.</Vacio>
+          <Vacio>No tenés pagos para confirmar.</Vacio>
         )}
 
         {pendientes.length > 0 && (
           <Dato
             valor={plata(pendientes.reduce((s, p) => s + p.amount, 0))}
             al={pendientes.length === 1
-              ? 'en una transferencia que espera tu confirmación'
-              : `en ${pendientes.length} transferencias que esperan tu confirmación`}
+              ? 'en una transferencia'
+              : `en ${pendientes.length} transferencias`}
             tono="espera"
           />
         )}
@@ -207,10 +208,9 @@ export default function ParaConfirmar({
 // El sobrante no se esconde: es plata del alumno que todavía no tiene un cargo
 // al que imputarse. Desde la 0021 ya no se pierde de vista — queda como saldo a
 // favor y la imputación automática la aplica a lo que vaya venciendo.
-function mensaje(r: ResultadoConfirmacion): string {
-  if (r.sinImputar > 0) {
-    return (r.imputado > 0 ? `Confirmado: se descontaron ${plata(r.imputado)} de lo que debía. ` : 'Confirmado. ')
-      + `Le quedan ${plata(r.sinImputar)} a favor, que se descuentan solos de lo próximo.`;
-  }
-  return `Confirmado: se descontaron ${plata(r.imputado)} de lo que debía.`;
+//
+// Con el nombre: si se confirman tres seguidos, quedan tres renglones.
+function mensaje(p: PagoPorConfirmar, r: ResultadoConfirmacion): string {
+  return `Confirmaste ${plata(p.amount)} de ${p.alumno}.`
+    + (r.sinImputar > 0 ? ` Le quedan ${plata(r.sinImputar)} a favor, para lo próximo.` : '');
 }

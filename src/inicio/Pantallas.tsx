@@ -34,7 +34,7 @@ import {
   TarjetaPago, TarjetaPlata,
 } from '../comun/Tarjetas';
 import {
-  cuantoFalta, diaYMes, fecha, hoyISO, mesCorto, mesDe, mesDeCorte, mesEnPalabras, NOMBRE_MES, plata, porMes, sumarDias,
+  cuantoFalta, diaYMes, diaYMesCorto, fecha, hoyISO, mesCorto, mesDe, mesDeCorte, mesEnPalabras, NOMBRE_MES, plata, porMes, sumarDias,
 } from '../comun/fechas';
 
 const DEL_PROFE = 'Cerámica con Vale';
@@ -137,7 +137,7 @@ function PagoDe({ nombre, n }: { nombre: string; n: number }) {
   return (
     <TarjetaPago
       nombre={nombre}
-      detalle={`transfirió el ${fecha(dia(n))}`}
+      detalle={`transfirió el ${diaYMesCorto(dia(n), hoy)}`}
       monto={plata(12000)}
       comprobante={<span className={claseEnlace}><IconoComprobante /> Ver comprobante</span>}
       acciones={
@@ -240,7 +240,7 @@ export function PantallaCobros() {
   return (
     <Telefono escuela={DEL_PROFE} titulo="Te deben" apoya>
       <Panel>
-        <Dato valor={plata(36000)} al="te deben 2 alumnos" tono="alerta" />
+        <Dato valor={plata(36000)} al="entre 2 alumnos" tono="alerta" />
         <div className="mt-3">
           <Medidor titulo="Al día" derecha="22 de 24" porcentaje={92} />
         </div>
@@ -248,13 +248,13 @@ export function PantallaCobros() {
       <PanelDeLista titulo="Quiénes">
         <Fila
           avatar="Lucía Moreno" titulo="Lucía Moreno"
-          detalle={`desde el ${fecha(dia(-40))}`}
+          detalle={`desde el ${diaYMesCorto(dia(-40), hoy)}`}
           valor={<span className="text-alerta">{plata(24000)}</span>}
           alTocar={nada}
         />
         <Fila
           avatar="Nicolás Paz" titulo="Nicolás Paz"
-          detalle={`desde el ${fecha(dia(-9))}`}
+          detalle={`desde el ${diaYMesCorto(dia(-9), hoy)}`}
           valor={<span className="text-alerta">{plata(12000)}</span>}
           alTocar={nada}
         />

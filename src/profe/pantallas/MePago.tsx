@@ -88,8 +88,10 @@ export default function MePago({
       )}
       <Campo
         etiqueta="Cuánto te pagó"
-        ayuda={saldo > 0
-          ? `Debe ${plata(saldo)}. Si te pagó otra cosa, cambialo.`
+        ayuda={saldo > 0 && sugerido === 0
+          ? `Debe ${plata(saldo)}, y con lo que avisó queda al día.`
+          : saldo > 0
+          ? `${pendiente > 0 ? 'Sin contar lo que avisó, debe' : 'Debe'} ${plata(sugerido)}. Si te pagó otra cosa, cambialo.`
           : porVencer > 0
             ? `No debe nada vencido. Lo próximo son ${plata(porVencer)}.`
             : 'No debe nada: le queda a favor y se descuenta de lo próximo.'}
@@ -126,7 +128,7 @@ export default function MePago({
 }
 
 function comoQuedo(r: ResultadoConfirmacion): string {
-  const aFavor = `${plata(r.sinImputar)} a favor, que se descuentan solos de lo próximo.`;
+  const aFavor = `${plata(r.sinImputar)} a favor, para lo próximo.`;
   if (r.imputado === 0) return `Le quedan ${aFavor}`;
   return `Se descontaron ${plata(r.imputado)} de lo que tenía para pagar.`
     + (r.sinImputar > 0 ? ` Le quedan ${aFavor}` : '');

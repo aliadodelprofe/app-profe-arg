@@ -169,6 +169,13 @@ export function diaYMesCorto(iso: string, hoy: string): string {
   return `${d} ${mesCorto(iso)}` + (a === Number(hoy.slice(0, 4)) ? '' : ` ${a}`);
 }
 
+// 'Clase 08/09/2026' -> 'Clase del 8 sep'. El nombre de un cobro lo escribe la base con la
+// fecha entera; los que no la traen ("Cuota septiembre") quedan igual.
+export function conFechaCorta(concepto: string, hoy: string): string {
+  return concepto.replace(/(\d{2})\/(\d{2})\/(\d{4})/,
+    (_, d, m, a) => `del ${diaYMesCorto(`${a}-${m}-${d}`, hoy)}`);
+}
+
 // Cuánto falta para un día que viene: "mañana", "en 5 días".
 export function cuantoFalta(iso: string, hoy: string): string {
   const dias = Math.round((aFecha(iso).getTime() - aFecha(hoy).getTime()) / 86_400_000);

@@ -13,7 +13,9 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Cobro } from '../datos';
-import { borrarPagoAnotado, fecha, plata, mesDe, mesEnPalabras, hoyISO } from '../datos';
+import {
+  borrarPagoAnotado, diaYMes, diaYMesCorto, plata, mesDe, mesDeCorte, mesEnPalabras, hoyISO,
+} from '../datos';
 import { Aviso, Boton, BotonSecundario, Vacio, Dato, Esqueleto, Fila, Hoja, Interior } from '../../comun/ui';
 import { ElegirPeriodo, PanelDeLista } from '../../comun/Tarjetas';
 
@@ -21,7 +23,7 @@ import { ElegirPeriodo, PanelDeLista } from '../../comun/Tarjetas';
 // no hace falta decirlo—.
 function deDonde(c: Cobro): string | null {
   if (!c.loAnoteYo) return null;
-  return c.metodo === 'cash' ? 'efectivo' : 'lo anotaste vos';
+  return c.metodo === 'cash' ? 'efectivo' : 'lo anotaste';
 }
 
 export default function Cobrado({
@@ -36,7 +38,6 @@ export default function Cobrado({
   alBorrar: () => void;
 }) {
   const cobros = datos ?? [];
-  // Sólo se tocan los que anotó el profe, que son los que se pueden borrar.
   const [mirando, setMirando] = useState<Cobro | null>(null);
   const [mes, setMes] = useState(mesDe(hoyISO()));
 
@@ -74,16 +75,16 @@ export default function Cobrado({
         {datos && (
           <Dato
             valor={plata(total)}
-            al={`entraron en ${mesEnPalabras(mes)}` +
+            al={`en ${mesDeCorte(mes, hoyISO())}` +
                 (delMes.length > 0 ? ` · ${delMes.length} ${delMes.length === 1 ? 'pago' : 'pagos'}` : '')}
             tono={total > 0 ? 'ok' : 'normal'}
           >
             {hayConQueComparar && (
               <p className="mt-2 text-sm text-tenue">
                 {diferencia === 0
-                  ? `Igual que en ${mesEnPalabras(anterior)}.`
+                  ? `Igual que en ${mesDeCorte(anterior, hoyISO())}.`
                   : `${plata(Math.abs(diferencia))} ${diferencia > 0 ? 'más' : 'menos'} que en ` +
-                    `${mesEnPalabras(anterior)} (${Math.abs(porcentaje)}%).`}
+                    `${mesDeCorte(anterior, hoyISO())} (${Math.abs(porcentaje)}%).`}
               </p>
             )}
           </Dato>
@@ -94,8 +95,8 @@ export default function Cobrado({
       {!datos ? null : delMes.length === 0 ? (
         <Vacio>
           {mes === mesDe(hoyISO())
-            ? 'Todavía no confirmaste ningún pago este mes.'
-            : 'No hubo cobros en ese mes.'}
+            ? 'Todavía no cobraste nada este mes.'
+            : 'No cobraste nada en ese mes.'}
         </Vacio>
       ) : (
         <PanelDeLista titulo="Quiénes pagaron">
@@ -108,25 +109,18 @@ export default function Cobrado({
               avatar={c.alumno}
               foto={c.foto}
               titulo={c.alumno}
-              detalle={[fecha(c.fecha), deDonde(c), c.note].filter(Boolean).join(' · ')}
+              // Un renglón. La nota del alumno, que puede ser larga, se lee adentro.
+              detalle={[diaYMesCorto(c.fecha, hoyISO()), deDonde(c)].filter(Boolean).join(' · ')}
               valor={plata(c.amount)}
-              alTocar={c.loAnoteYo ? () => setMirando(c) : undefined}
-            >
-              {/* Que el comprobante no esté no es lo mismo que no haberlo
-                  mandado. A los 6 meses se borra solo. */}
-              {c.comprobante_borrado && (
-                <p className="text-xs text-tenue">
-                  El comprobante se borró por antigüedad.
-                </p>
-              )}
-            </Fila>
+              alTocar={() => setMirando(c)}
+            />
           ))}
         </PanelDeLista>
       )}
 
       {mirando && (
         <Hoja titulo={mirando.alumno} alCerrar={() => setMirando(null)}>
-          <PagoAnotado pago={mirando} alBorrar={alBorrar} alCerrar={() => setMirando(null)} />
+          <UnPago pago={mirando} alBorrar={alBorrar} alCerrar={() => setMirando(null)} />
         </Hoja>
       )}
     </>
@@ -134,10 +128,12 @@ export default function Cobrado({
 }
 
 // ----------------------------------------------------------------------------
-// Un pago que anotó el profe, para borrarlo si se equivocó. Pregunta antes, y dice qué
-// pasa: el alumno vuelve a deber.
+// Un pago entero: cómo y cuándo entró, y lo que escribió el alumno.
+//
+// El que anotó el profe se puede borrar, si se equivocó. Pregunta antes, y dice qué pasa:
+// el alumno vuelve a deber. El que avisó el alumno, no: la base lo rechaza.
 // ----------------------------------------------------------------------------
-function PagoAnotado({
+function UnPago({
   pago,
   alBorrar,
   alCerrar,
@@ -167,14 +163,14 @@ function PagoAnotado({
     <div className="flex flex-col gap-4">
       <Dato
         valor={plata(pago.amount)}
-        al={`${pago.metodo === 'cash' ? 'en efectivo' : 'por transferencia'}, el ${fecha(pago.fecha)}`}
+        al={`${pago.metodo === 'cash' ? 'en efectivo' : 'por transferencia'}, el ${diaYMes(pago.fecha, hoyISO())}`}
       />
       {error && <Aviso>{error}</Aviso>}
       {preguntando ? (
         <>
           <p className="leading-snug text-tinta">
-            Si lo borrás, {plata(pago.amount)} dejan de contar como cobrados y lo que cubrían se
-            vuelve a deber.
+            Si lo borrás, deja de contar como cobrado. Lo que se había pagado con eso, lo vuelve
+            a deber.
           </p>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
             <Boton type="button" disabled={borrando} onClick={borrar}>
@@ -185,11 +181,20 @@ function PagoAnotado({
         </>
       ) : (
         <>
-          <p className="text-sm leading-snug text-tenue">Lo anotaste vos con "Me pagó".</p>
-          <div className="grid grid-cols-2 gap-2">
-            <BotonSecundario type="button" onClick={() => setPreguntando(true)}>
-              Borrar este pago
-            </BotonSecundario>
+          {pago.note && (
+            <p className="rounded-xl bg-fondo px-3.5 py-2.5 leading-snug text-tinta">{pago.note}</p>
+          )}
+          <p className="text-sm leading-snug text-tenue">
+            {pago.loAnoteYo ? 'Lo anotaste vos con "Me pagó".' : 'Lo avisó el alumno y lo confirmaste.'}
+            {/* No es lo mismo que no haberlo mandado: a los 6 meses se borra solo. */}
+            {pago.comprobante_borrado && ' El comprobante se borró por antigüedad.'}
+          </p>
+          <div className={'grid gap-2 ' + (pago.loAnoteYo ? 'grid-cols-2' : '')}>
+            {pago.loAnoteYo && (
+              <BotonSecundario type="button" onClick={() => setPreguntando(true)}>
+                Borrar este pago
+              </BotonSecundario>
+            )}
             <Boton type="button" onClick={alCerrar}>Cerrar</Boton>
           </div>
         </>

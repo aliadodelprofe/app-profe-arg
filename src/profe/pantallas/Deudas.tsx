@@ -10,7 +10,7 @@
 // ============================================================================
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { dejoLaEscuela, hoyISO, plata, fecha } from '../datos';
+import { conFechaCorta, dejoLaEscuela, diaYMesCorto, hoyISO, plata, fecha } from '../datos';
 import type { FilaDeuda, CargoVencido } from '../datos';
 import {
   Avatar,
@@ -31,13 +31,8 @@ import { vencidas } from '../../comun/palabras';
 function cuandoVence(c: CargoVencido): string | null {
   if (!c.due_date) return 'sin fecha';
   const dia = fecha(c.due_date);
-  return c.concept.includes(dia) ? null : `venció el ${dia}`;
+  return c.concept.includes(dia) ? null : `venció el ${diaYMesCorto(c.due_date, hoyISO())}`;
 }
-
-// En la lista, sin el año si es este: "desde el 09/11/2026" no entraba en un renglón
-// del celular. Si es de otro año se escribe, que ahí es justo lo que importa.
-const diaCorto = (dia: string): string =>
-  dia.slice(0, 4) === hoyISO().slice(0, 4) ? fecha(dia).slice(0, 5) : fecha(dia);
 
 export default function QuienDebe({
   deudas: datos,
@@ -95,14 +90,16 @@ export default function QuienDebe({
         {!datos && !error && <Esqueleto />}
 
         {datos && deudores.length === 0 && (
-          <Vacio>No te debe nadie.{alDia > 0 && ` ${alDia} alumnos al día.`}</Vacio>
+          <Vacio>
+            Nadie te debe.{alDia > 0 && ` ${alDia === 1 ? '1 alumno' : `${alDia} alumnos`} al día.`}
+          </Vacio>
         )}
 
         {deudores.length > 0 && (
           <>
             <Dato
               valor={plata(total)}
-              al={deudores.length === 1 ? 'te debe un alumno' : `te deben ${deudores.length} alumnos`}
+              al={deudores.length === 1 ? 'un alumno' : `entre ${deudores.length} alumnos`}
               tono="alerta"
             />
             {/* Cuántos están al día, dibujado. La cifra roja sola hace pensar que
@@ -135,10 +132,9 @@ export default function QuienDebe({
               confirmes, vos tenés que confirmar. */}
           {porConfirmar > 0 && (
             <div className="mt-4">
-              <EnEspera titulo={`${plata(porConfirmar)} esperando que los confirmes`}>
-                {cuantosEsperan === 1
-                  ? 'De un alumno. Hasta que lo confirmes, esa plata sigue contando como deuda acá arriba.'
-                  : `De ${cuantosEsperan} alumnos. Hasta que los confirmes, esa plata sigue contando como deuda acá arriba.`}
+              <EnEspera titulo={`Falta confirmar ${plata(porConfirmar)}`}>
+                {cuantosEsperan === 1 ? 'De un alumno.' : `De ${cuantosEsperan} alumnos.`}
+                {' '}Hasta que lo hagas, sigue contando como deuda.
               </EnEspera>
             </div>
           )}
@@ -154,21 +150,19 @@ export default function QuienDebe({
                   titulo={f.alumno.full_name}
                   alTocar={() => setMirando(f)}
                   detalle={(() => {
-                    const desde = cargosDe(f).find((c) => c.due_date)?.due_date ?? null;
-                    return (
-                      <>
-                        {/* Cortos los dos: en el celular la fila corta al segundo
-                            renglón, y lo que se perdía era que ya avisó. */}
-                        {dejoLaEscuela(f.alumno) && <span className="block">dejó la escuela</span>}
-                        {f.alumno.paused_at && <span className="block">en pausa</span>}
-                        {desde && <span className="block">desde el {diaCorto(desde)}</span>}
-                        {f.pendiente > 0 && (
-                          <span className="block">
-                            avisó {plata(f.pendiente)}
-                          </span>
-                        )}
-                      </>
-                    );
+                    // UN SOLO RENGLÓN, lo que más cambia qué hacer: si ya avisó, no hay
+                    // que reclamarle. Lo demás está adentro, al tocarlo.
+                    if (f.pendiente > 0) {
+                      return (
+                        <span className="plata font-semibold text-espera">
+                          {plata(f.pendiente)} a confirmar
+                        </span>
+                      );
+                    }
+                    if (dejoLaEscuela(f.alumno)) return 'dejó la escuela';
+                    if (f.alumno.paused_at) return 'en pausa';
+                    const desde = cargosDe(f).find((c) => c.due_date)?.due_date;
+                    return desde ? `desde el ${diaYMesCorto(desde, hoyISO())}` : null;
                   })()}
                   valor={<span className="text-alerta">{plata(f.saldo)}</span>}
                 />
@@ -185,7 +179,9 @@ export default function QuienDebe({
         <>
           <Rotulo acotacion={plata(totalCredito)}>Pagaron por adelantado</Rotulo>
           <p className="-mt-1.5 mb-3 text-sm text-tenue">
-            Se descuenta solo de lo que les vaya venciendo.
+            Se descuenta solo de lo próximo.
+            {conCredito.some((f) => dejoLaEscuela(f.alumno))
+              && ' Con quien dejó la escuela, lo arreglan entre ustedes.'}
           </p>
           <Lista enPanel>
             {[...conCredito]
@@ -196,9 +192,8 @@ export default function QuienDebe({
                   avatar={f.alumno.full_name}
                   foto={f.alumno.avatar_url}
                   titulo={f.alumno.full_name}
-                  // Al que se fue no le vence nada más: esa plata hay que devolverla, o
-                  // arreglarlo entre ellos.
-                  detalle={dejoLaEscuela(f.alumno) ? 'dejó la escuela: no hay de qué descontarlo' : null}
+                  // Al que se fue no le vence nada más: qué hacer con esa plata se dice arriba.
+                  detalle={dejoLaEscuela(f.alumno) ? 'dejó la escuela' : null}
                   // Verde, igual que en el resto de la app: tener plata a
                   // favor es un estado bueno, no el color de la marca.
                   valor={<span className="text-ok">{plata(f.aFavor)}</span>}
@@ -254,8 +249,8 @@ export default function QuienDebe({
 
             {mirando.pendiente > 0 && (
               <div className="mt-4">
-                <EnEspera titulo={`Avisó ${plata(mirando.pendiente)}`}>
-                  Hasta que lo confirmes sigue contando como deuda.
+                <EnEspera titulo={`Avisó que pagó ${plata(mirando.pendiente)}`}>
+                  Confirmalo en "A confirmar" y se descuenta solo.
                 </EnEspera>
               </div>
             )}
@@ -267,7 +262,9 @@ export default function QuienDebe({
                   return (
                     <li key={c.id} className="flex items-center justify-between gap-4 px-4 py-3">
                       <span className="min-w-0">
-                        <span className="block font-medium leading-snug text-tinta">{c.concept}</span>
+                        <span className="block font-medium leading-snug text-tinta">
+                          {conFechaCorta(c.concept, hoyISO())}
+                        </span>
                         {vence && <span className="mt-0.5 block text-sm leading-snug text-tenue">{vence}</span>}
                         {c.falta < c.amount && (
                           <span className="plata mt-0.5 block text-sm leading-snug text-tenue">
