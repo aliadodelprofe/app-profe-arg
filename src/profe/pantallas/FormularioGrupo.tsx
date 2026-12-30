@@ -212,7 +212,8 @@ export default function FormularioGrupo({
   // Y las fechas a dedo, solo la particular por pedido mientras se crea.
   const pideFechas = esParticular && ritmo === 'pedido' && !grupo;
   // El precio del paquete: una formación, o una particular por pedido.
-  const pidePaquete = esFormacion || (esParticular && ritmo === 'pedido');
+  const fechasSueltas = esParticular && ritmo === 'pedido';
+  const pidePaquete = esFormacion || fechasSueltas;
 
   // LO QUE QUEDÓ ESCRITO SIN SUMAR, SE SUMA SOLO.
   //
@@ -337,7 +338,7 @@ export default function FormularioGrupo({
 
     // Un encuentro único empieza y termina el mismo día: eso es lo que hace
     // que no se le genere nada después.
-    const arranca = esFormacion && forma === 'unico' ? desde : (desde || null);
+    const arranca = fechasSueltas ? null : (desde || null);
     const termina = esFormacion
       ? (forma === 'unico' ? desde : hasta || null)
       : null;
@@ -814,7 +815,8 @@ export default function FormularioGrupo({
           </>
         )}
 
-        {!esFormacion && (
+        {/* Con fechas sueltas no se pregunta: empieza el día de la primera. */}
+        {!esFormacion && !fechasSueltas && (
           <Campo etiqueta="Empieza (opcional)" ayuda="Dejalo vacío si el grupo ya empezó.">
             <Texto type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
           </Campo>
