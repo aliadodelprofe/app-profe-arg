@@ -229,7 +229,9 @@ export default function Hoy({
             </>
           )}
 
-          {porConfirmar.length === 0 && deudores.length === 0 && (
+          {/* Sin ningún grupo no: "Nadie te debe" no le dice nada al que recién empieza, y le
+              saca lugar a los pasos. */}
+          {tieneGrupos && porConfirmar.length === 0 && deudores.length === 0 && (
             <>
               <Rotulo>Cobros</Rotulo>
               <Celebracion titulo="Todo al día">
