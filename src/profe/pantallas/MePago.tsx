@@ -91,7 +91,7 @@ export default function MePago({
         ayuda={saldo > 0 && sugerido === 0
           ? `Debe ${plata(saldo)}, y con lo que avisó queda al día.`
           : saldo > 0
-          ? `${pendiente > 0 ? 'Sin contar lo que avisó, debe' : 'Debe'} ${plata(sugerido)}. Si te pagó otra cosa, cambialo.`
+          ? `${pendiente > 0 ? 'Sin contar lo que avisó, debe' : 'Debe'} ${plata(sugerido)}. Si te pagó otro monto, cambialo.`
           : porVencer > 0
             ? `No debe nada vencido. Lo próximo son ${plata(porVencer)}.`
             : 'No debe nada: le queda a favor y se descuenta de lo próximo.'}

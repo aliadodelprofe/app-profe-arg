@@ -281,7 +281,7 @@ export function PantallaMePago() {
   return (
     <Telefono escuela={DEL_PROFE} titulo="Me pagó Lucía">
       <Panel>
-        <Renglon etiqueta="Cuánto te pagó" ayuda={`Debe ${plata(24000)}. Si te pagó otra cosa, cambialo.`}>
+        <Renglon etiqueta="Cuánto te pagó" ayuda={`Debe ${plata(24000)}. Si te pagó otro monto, cambialo.`}>
           24000
         </Renglon>
         <div className="mt-3"><Renglon etiqueta="Qué día">{fecha(hoy)}</Renglon></div>
