@@ -162,6 +162,13 @@ export function diaYMes(iso: string, hoy: string): string {
   return `${d} de ${NOMBRE_MES[m - 1]}` + (a === Number(hoy.slice(0, 4)) ? '' : ` de ${a}`);
 }
 
+// '15 mar', para los renglones angostos de una lista: con el mes entero, "del 4 de febrero
+// al 25 de marzo de 2027" ocupaba dos. Sin "de": "15 de mar" no se dice.
+export function diaYMesCorto(iso: string, hoy: string): string {
+  const [a, , d] = iso.split('-').map(Number);
+  return `${d} ${mesCorto(iso)}` + (a === Number(hoy.slice(0, 4)) ? '' : ` ${a}`);
+}
+
 // Cuánto falta para un día que viene: "mañana", "en 5 días".
 export function cuantoFalta(iso: string, hoy: string): string {
   const dias = Math.round((aFecha(iso).getTime() - aFecha(hoy).getTime()) / 86_400_000);

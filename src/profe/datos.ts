@@ -13,7 +13,7 @@
 import { supabase } from '../lib/supabase';
 import { idUnico } from '../comun/id';
 import {
-  NOMBRE_DIA, hoyISO, mesSiguiente, fecha, diaLocal,
+  NOMBRE_DIA, hoyISO, mesSiguiente, diaYMes, diaLocal,
 } from '../comun/fechas';
 
 // Re-exportado para que las pantallas sigan pidiendo todo a datos.ts.
@@ -1746,6 +1746,8 @@ export async function archivarMedioDePago(id: string): Promise<void> {
 export function periodoDe(
   g: { format: Formato; start_date: string | null; end_date: string | null },
   hoy: string,
+  // La lista lo dice corto; adentro del grupo, con el mes entero.
+  decir: (iso: string, hoy: string) => string = diaYMes,
 ): string | null {
   if (g.format !== 'cycle') return null;
   if (!g.end_date) return 'sin fecha de fin';
@@ -1753,13 +1755,15 @@ export function periodoDe(
   if (esDeUnSoloDia(g)) {
     // La fecha ya está en la hojita; acá va lo que la hojita no dice.
     if (g.end_date === hoy) return 'es hoy';
-    return g.end_date < hoy ? `fue el ${fecha(g.end_date)}` : 'un solo día';
+    return g.end_date < hoy ? `fue el ${decir(g.end_date, hoy)}` : 'un solo día';
   }
-  if (g.end_date < hoy) return `terminó el ${fecha(g.end_date)}`;
+  if (g.end_date < hoy) return `terminó el ${decir(g.end_date, hoy)}`;
   if (g.start_date && g.start_date > hoy) {
-    return `del ${fecha(g.start_date)} al ${fecha(g.end_date)}`;
+    // El año una sola vez: "del 4 feb al 25 mar 2027".
+    const mismoAnio = g.start_date.slice(0, 4) === g.end_date.slice(0, 4);
+    return `del ${decir(g.start_date, mismoAnio ? g.start_date : hoy)} al ${decir(g.end_date, hoy)}`;
   }
-  return `termina el ${fecha(g.end_date)}`;
+  return `termina el ${decir(g.end_date, hoy)}`;
 }
 
 

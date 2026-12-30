@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  traerGrupos, traerCuantosPorGrupo, periodoDe, noSeDaDesde, hoyISO, diaYMes, fecha,
+  traerGrupos, traerCuantosPorGrupo, periodoDe, noSeDaDesde, hoyISO, diaYMesCorto,
 } from '../datos';
 import type { Espacio, Formato, Grupo } from '../datos';
 import {
@@ -21,21 +21,24 @@ import PortadaDelEspacio from './PortadaDelEspacio';
 // ponía el del jueves antes que el del martes porque uno se llama "Avanzados".
 const TIPOS: {
   formato: Formato; titulo: string;
-  // Los que no se dan más: cómo se llama esa lista, cómo se nombra al último, y qué dice
-  // la pestaña cuando sólo quedan esos.
-  antes: string; ultimo: string; ninguno: string;
+  // Los que no se dan más: cómo se llama esa lista, cómo se cuentan, cómo se nombra al
+  // último, qué se dice si hay uno solo, y qué dice la pestaña cuando sólo quedan esos.
+  antes: string; uno: string; varios: string; ultimo: string; solo: string; ninguno: string;
 }[] = [
   {
     formato: 'regular', titulo: 'Regulares',
-    antes: 'Ya no los das', ultimo: 'el último', ninguno: 'No estás dando ningún grupo regular.',
+    antes: 'Ya no los das', uno: 'grupo', varios: 'grupos', ultimo: 'el último', solo: 'desde',
+    ninguno: 'No tenés ningún grupo regular en marcha.',
   },
   {
     formato: 'cycle', titulo: 'Formaciones',
-    antes: 'Terminadas', ultimo: 'la última', ninguno: 'No tenés ninguna formación en marcha.',
+    antes: 'Terminadas', uno: 'formación', varios: 'formaciones', ultimo: 'la última', solo: 'terminó',
+    ninguno: 'No tenés ninguna formación en marcha.',
   },
   {
     formato: 'private', titulo: 'Particulares',
-    antes: 'Ya no las das', ultimo: 'la última', ninguno: 'No estás dando ninguna particular.',
+    antes: 'Ya no las das', uno: 'particular', varios: 'particulares', ultimo: 'la última', solo: 'desde',
+    ninguno: 'No tenés ninguna particular en marcha.',
   },
 ];
 
@@ -100,8 +103,8 @@ export default function Grupos({
         hora={hora}
         horario={aparte}
         // En una formación, hasta cuándo dura. En las demás, qué es y dónde.
-        detalle={(g.ended_on === termino && termino ? `lo dejaste el ${fecha(termino)}` : null)
-          ?? periodoDe(g, hoy)
+        detalle={(g.ended_on === termino && termino ? `lo dejaste el ${diaYMesCorto(termino, hoy)}` : null)
+          ?? periodoDe(g, hoy, diaYMesCorto)
           ?? [g.disciplina?.name, g.level, g.online ? 'online' : g.venue].filter(Boolean).join(' · ')}
         alumnos={cuantos.datos ? cuantos.datos.get(g.id) ?? 0 : null}
         // En uno que ya no se da, el cupo no es de nadie.
@@ -133,9 +136,9 @@ export default function Grupos({
       {datos?.length === 0 && (
         <Vacio
           pasos={[
-            ['Ponele nombre', '"Bachata principiantes, martes".'],
-            ['Elegí el día y la hora', 'Las clases del mes se crean solas.'],
-            ['Poné el precio', 'Por clase, por mes, o los dos.'],
+            ['Ponele nombre', '"Principiantes, martes".'],
+            ['Elegí el día y la hora', 'Las clases se crean solas.'],
+            ['Poné el precio', 'Por clase o por mes.'],
           ]}
         >
           Todavía no tenés ningún grupo.
@@ -161,7 +164,12 @@ export default function Grupos({
           {actual.terminados.length > 0 && (
             <Desplegable
               titulo={actual.antes}
-              resumen={`${actual.terminados.length} · ${actual.ultimo}, el ${diaYMes(noSeDaDesde(actual.terminados[0], hoy)!, hoy)}`}
+              resumen={
+                (actual.terminados.length === 1
+                  ? `1 ${actual.uno} · ${actual.solo}`
+                  : `${actual.terminados.length} ${actual.varios} · ${actual.ultimo},`)
+                + ` el ${diaYMesCorto(noSeDaDesde(actual.terminados[0], hoy)!, hoy)}`
+              }
             >
               <Lista enPanel>{actual.terminados.map(fila)}</Lista>
             </Desplegable>

@@ -31,11 +31,8 @@ export function cuando(g: Grupo): { dias: string | null; hora: string | null; ap
     // El horario escrito entero, sólo cuando la hojita no alcanza a decirlo.
     aparte: hora === null || dias.length > 2 || salteado
       ? orden
-          .map((h) => [
-            DIA_CORTO[h.weekday],
-            h.start_time?.slice(0, 5),
-            h.por_mes ? `(${h.por_mes}/mes)` : null,
-          ].filter(Boolean).join(' '))
+          .map((h) => [DIA_CORTO[h.weekday], h.start_time?.slice(0, 5)].filter(Boolean).join(' ')
+            + (h.por_mes ? `, ${h.por_mes} por mes` : ''))
           .join(' · ')
       : null,
   };
