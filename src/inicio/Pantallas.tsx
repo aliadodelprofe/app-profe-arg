@@ -159,9 +159,9 @@ export function PantallaHoy() {
         titulo="Torno inicial" hora="19:00" detalle="Taller Norte"
         accion={{ texto: 'Tomar asistencia', alTocar: nada }}
       />
-      <Rotulo>Quién te debe</Rotulo>
+      <Rotulo>Te deben</Rotulo>
       <TarjetaPlata
-        valor={plata(36000)} al="te deben 2 alumnos" tono="alerta" alTocar={nada}
+        valor={plata(36000)} al="entre 2 alumnos" tono="alerta" alTocar={nada}
         gente={[
           { id: 'l', nombre: 'Lucía Moreno', valor: plata(24000) },
           { id: 'n', nombre: 'Nicolás Paz', valor: plata(12000) },

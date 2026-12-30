@@ -20,7 +20,7 @@
 import { useState } from 'react';
 import {
   traerClasesDelEspacio, traerDeudas, traerPagosPorConfirmar,
-  traerListosParaVolver, dejoLaEscuela, plata, hoyISO, sumarDias,
+  traerGrupos, traerListosParaVolver, dejoLaEscuela, plata, hoyISO, sumarDias,
 } from '../datos';
 import type { Alumno, Espacio, ClaseDelEspacio } from '../datos';
 import {
@@ -57,6 +57,7 @@ export default function Hoy({
   const pagos = useCarga(() => traerPagosPorConfirmar(espacio.id), [espacio.id]);
   // Si falla no se avisa: es un renglón que no aparece, y lo demás anda.
   const listos = useCarga(() => traerListosParaVolver(espacio.id), [espacio.id]);
+  const grupos = useCarga(() => traerGrupos(espacio.id), [espacio.id]);
   const [reanudando, setReanudando] = useState<Alumno | null>(null);
 
   const proximas = (clases.datos ?? []).filter((c) => c.status === 'scheduled');
@@ -75,7 +76,11 @@ export default function Hoy({
   const porConfirmar = pagos.datos ?? [];
   const totalPorConfirmar = porConfirmar.reduce((s, p) => s + p.amount, 0);
 
-  const cargando = !clases.datos || !deudas.datos || !pagos.datos;
+  // Si no se pudo saber, no se le explica cómo empezar: es peor decírselo al que ya empezó.
+  const tieneGrupos = grupos.datos === null || grupos.datos.length > 0;
+  const cargando = !clases.datos || !deudas.datos || !pagos.datos
+    // Los grupos sólo importan si no hay clases: con clases no se los espera.
+    || (!hayClase && !grupos.datos && !grupos.error);
   const error = clases.error ?? deudas.error ?? pagos.error;
 
   return (
@@ -93,13 +98,16 @@ export default function Hoy({
           {/* ------------------------------------------------- la clase que viene */}
           {!hayClase && (
             <Vacio
-              pasos={[
+              // Los pasos son para el que recién empieza. Al que ya tiene grupos y está de
+              // vacaciones, "Creá un grupo" le hablaba como si no hubiera hecho nada.
+              pasos={tieneGrupos ? undefined : [
                 ['Creá un grupo', 'Con su día y su hora.'],
                 ['Las clases aparecen solas', 'Hasta fin del mes que viene.'],
-                ['Anotá a tus alumnos', 'Los cobros se generan con eso.'],
+                ['Anotá a tus alumnos', 'Los cobros se crean solos.'],
               ]}
             >
-              No hay clases cargadas en los próximos quince días.
+              No tenés clases en las próximas dos semanas.
+              {tieneGrupos && ' Si das fechas sueltas, cargalas desde el grupo.'}
             </Vacio>
           )}
 
@@ -146,12 +154,13 @@ export default function Hoy({
           {/* ------------------------------------------------ lo que espera decisión */}
           {porConfirmar.length > 0 && (
             <>
-              <Rotulo>Te están esperando</Rotulo>
+              {/* Los dos títulos se llaman como las pestañas de Cobros a las que llevan. */}
+              <Rotulo>A confirmar</Rotulo>
               <TarjetaPlata
                 valor={plata(totalPorConfirmar)}
                 al={porConfirmar.length === 1
-                  ? 'en una transferencia para confirmar'
-                  : `en ${porConfirmar.length} transferencias para confirmar`}
+                  ? 'en una transferencia'
+                  : `en ${porConfirmar.length} transferencias`}
                 // Ambar, no verde. Esta plata NO entro todavia: el alumno
                 // aviso y falta que el profe la confirme. En verde se leia
                 // igual que lo cobrado, que es justo lo que no es.
@@ -202,10 +211,10 @@ export default function Hoy({
           {/* ------------------------------------------------------------ la deuda */}
           {deudores.length > 0 && (
             <>
-              <Rotulo>Quién te debe</Rotulo>
+              <Rotulo>Te deben</Rotulo>
               <TarjetaPlata
                 valor={plata(totalDeuda)}
-                al={deudores.length === 1 ? 'te debe un alumno' : `te deben ${deudores.length} alumnos`}
+                al={deudores.length === 1 ? 'un alumno' : `entre ${deudores.length} alumnos`}
                 tono="alerta"
                 // Los que más deben primero: es el orden en que se reclama, y el
                 // mismo que tiene la lista de Cobros.
@@ -222,9 +231,9 @@ export default function Hoy({
 
           {porConfirmar.length === 0 && deudores.length === 0 && (
             <>
-              <Rotulo>La plata</Rotulo>
-              <Celebracion titulo="Al día">
-                Nadie te debe y no hay nada esperando que confirmes.
+              <Rotulo>Cobros</Rotulo>
+              <Celebracion titulo="Todo al día">
+                Nadie te debe y no tenés pagos para confirmar.
               </Celebracion>
             </>
           )}
