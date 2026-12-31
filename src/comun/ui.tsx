@@ -877,7 +877,7 @@ export function useCarga<T>(pedir: () => Promise<T>, claves: unknown[]) {
     };
     document.addEventListener('visibilitychange', alVolver);
     window.addEventListener('focus', alVolver);
-    // Y cuando vuelve internet: el error dice "probá de nuevo" y no hay botón.
+    // Y cuando vuelve internet: el error dice "volvé a intentarlo" y no hay botón.
     window.addEventListener('online', alVolver);
     return () => {
       document.removeEventListener('visibilitychange', alVolver);

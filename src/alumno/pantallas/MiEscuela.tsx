@@ -987,7 +987,7 @@ function MisClases({
         {clases && arriba.length + lista.length === 0 && (
           <Vacio>
             {clases.length === 0
-              ? 'Todavía no hay clases. Cuando tu profe las cargue, las ves acá.'
+              ? 'Todavía no hay clases. Cuando tu profe las cargue, las verás acá.'
               : cual === 'proximas'
                 ? 'No tenés próximas clases.'
                 : 'Todavía no tuviste ninguna clase.'}

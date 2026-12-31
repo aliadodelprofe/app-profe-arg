@@ -14,7 +14,7 @@
 // SE MIRA EL CÓDIGO Y NO EL TEXTO, igual que en erroresDeCuenta. La excepción es la
 // falta de internet, que no trae código: el pedido nunca llegó.
 // ============================================================================
-export const SIN_INTERNET = 'No pudimos conectarnos. Fijate si tenés internet y probá de nuevo.';
+export const SIN_INTERNET = 'No pudimos conectarnos. Revisá tu conexión a internet y volvé a intentarlo.';
 export const FALLO_NUESTRO = 'Algo falló de nuestro lado. Probá de nuevo en un rato.';
 export const SESION_VENCIDA = 'Tu sesión venció. Volvé a entrar.';
 

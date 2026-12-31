@@ -24,7 +24,7 @@ const MENSAJES: Record<string, string> = {
     'El correo o la contraseña no coinciden. Si creaste tu cuenta con Google, entrá con ese botón.',
   email_not_confirmed:
     'Falta confirmar tu correo. Abrí el que te mandamos y tocá "Confirmar mi cuenta". Si no lo ves, mirá en spam.',
-  user_already_exists: 'Ya hay una cuenta con ese correo. Probá entrar.',
+  user_already_exists: 'Ya hay una cuenta con ese correo.',
   email_exists: 'Ya hay una cuenta con ese correo.',
   weak_password: 'Esa contraseña es muy fácil de adivinar. Probá con una más larga.',
   same_password: 'Esa es la contraseña que ya tenés. Poné una distinta.',

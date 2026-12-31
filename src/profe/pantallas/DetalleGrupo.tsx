@@ -239,7 +239,7 @@ export default function DetalleGrupo({
               {!clases.datos && !clases.error && <Esqueleto />}
               {clases.datos?.length === 0 && (
                 <Vacio>
-                  Todavía no hay clases.{!cerrado && ' Cargalas con "Agregar clase", abajo de todo.'}
+                  Todavía no hay clases.{!cerrado && ' Cargalas con "Agregar clase".'}
                 </Vacio>
               )}
             </Panel>
