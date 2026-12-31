@@ -60,8 +60,8 @@ export default function Recorte({
     i.onerror = () => {
       if (vivo) {
         setError(
-          'No se pudo abrir esa imagen. Si la sacaste con un iPhone puede estar en ' +
-          'formato HEIC; probá con una captura de pantalla o guardala como JPG.',
+          // Casi siempre es una foto de iPhone en HEIC. Decirlo no ayuda; la salida, sí.
+          'No pudimos abrir esa imagen. Probá con otra, o con una captura de pantalla.',
         );
       }
     };

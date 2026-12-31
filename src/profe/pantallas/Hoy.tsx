@@ -106,8 +106,9 @@ export default function Hoy({
                 ['Anotá a tus alumnos', 'Los cobros se crean solos.'],
               ]}
             >
-              No tenés clases en las próximas dos semanas.
-              {tieneGrupos && ' Si das fechas sueltas, cargalas desde el grupo.'}
+              {tieneGrupos
+                ? 'No tenés clases en las próximas dos semanas. Si das fechas sueltas, cargalas desde el grupo.'
+                : 'Todavía no tenés clases.'}
             </Vacio>
           )}
 

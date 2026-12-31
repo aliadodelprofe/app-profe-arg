@@ -72,7 +72,7 @@ export default function MiPerfil({
     setErrorFoto(null);
     try {
       const url = await subirMiFoto(recortada);
-      if (!url) throw new Error('La foto se subió pero el servidor no devolvió su dirección.');
+      if (!url) throw new Error('No se pudo guardar la foto. Probá de nuevo.');
       await aplicarFoto(url);
     } catch (err) {
       setErrorFoto((err as Error).message);

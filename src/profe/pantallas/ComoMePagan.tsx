@@ -106,7 +106,7 @@ function Formulario({
   async function guardar(e: FormEvent) {
     e.preventDefault();
     if (!alias.trim() && !cbu.trim()) {
-      setError('Poné al menos el alias o el CBU: es lo que el alumno va a copiar.');
+      setError('Falta el alias o el CBU.');
       return;
     }
     // La base también lo rechaza (migración 0025). Acá se avisa antes y se

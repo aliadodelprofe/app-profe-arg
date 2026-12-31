@@ -8,6 +8,7 @@
 // de un profesor.
 // ============================================================================
 import { supabase } from '../lib/supabase';
+import { errorDeDatos, SESION_VENCIDA } from '../comun/errores';
 import { errorDeCuenta } from '../comun/erroresDeCuenta';
 import { agendaDelDia, hoyISO } from '../comun/fechas';
 import { idUnico } from '../comun/id';
@@ -116,7 +117,7 @@ export type Invitacion = {
 
 export async function invitacionesPendientes(): Promise<Invitacion[]> {
   const { data, error } = await supabase.rpc('invitaciones_pendientes');
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return (data ?? []) as Invitacion[];
 }
 
@@ -133,7 +134,7 @@ export async function aceptarInvitacion(
     p_nombre: nombre,
     p_formas: formas,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 
   // Si ya cursaba en otra escuela, la ficha nueva se pone al día con su foto. Sin
   // esto el profe nuevo lo veía sin cara, aunque la persona ya hubiera puesto una.
@@ -153,7 +154,7 @@ export async function aceptarInvitacion(
 // nuevo se le pregunta en la invitación.
 export async function misFormasPorElegir(ficha: MiFicha): Promise<FormaDePago[]> {
   const { data, error } = await supabase.rpc('mis_formas_por_elegir');
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return ((data ?? []) as (FormaDePago & { student_id: string })[])
     .filter((f) => f.student_id === ficha.id);
 }
@@ -163,12 +164,12 @@ export async function elegirFormaDePago(grupoId: string, modo: Modo): Promise<vo
     p_grupo_id: grupoId,
     p_modo: modo,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 }
 
 export async function rechazarInvitacion(studentId: string): Promise<void> {
   const { error } = await supabase.rpc('rechazar_invitacion', { p_student_id: studentId });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 }
 
 // ---------------------------------------------------------------------------
@@ -207,7 +208,7 @@ export async function misFichas(): Promise<MiFicha[]> {
     // La más vieja primero. Sin orden, la base las devuelve como quiere y la
     // pantalla podía cambiar sola entre una entrada y la otra.
     .order('created_at');
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return (data ?? []) as unknown as MiFicha[];
 }
 
@@ -242,7 +243,7 @@ async function misGrupos(ficha: MiFicha): Promise<string[]> {
     .from('enrollments')
     .select('group_id')
     .eq('student_id', ficha.id);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   const ids = (data ?? []).map((r) => String((r as Record<string, unknown>).group_id));
   return Array.from(new Set(ids));
 }
@@ -265,7 +266,7 @@ export async function misClases(ficha: MiFicha): Promise<MiClase[]> {
     // Al revés también la hora: la pantalla da vuelta las que vienen, y sin esto
     // dos clases del mismo día salían en cualquier orden.
     .order('start_time', { ascending: false, nullsFirst: false });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return (data ?? []) as unknown as MiClase[];
 }
 
@@ -277,7 +278,7 @@ export async function misCargos(ficha: MiFicha): Promise<MiCargo[]> {
     .eq('student_id', ficha.id)
     .eq('status', 'active')
     .order('due_date', { nullsFirst: false });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return (data ?? []).map((c) => {
     const r = c as Record<string, unknown>;
     const imputaciones = (r.imputaciones ?? []) as { amount: unknown }[];
@@ -319,7 +320,7 @@ export async function misCuotasPagadas(ficha: MiFicha): Promise<MiCuotaPagada[]>
     // Hasta el 22/12/2026 un cobro aparte —unos materiales— llevaba mes, y la base
     // le anotaba precio como si fuera una cuota. La app las nombra siempre así.
     .like('concept', 'Cuota %');
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return ((data ?? []) as unknown as Record<string, unknown>[]).flatMap((r) => {
     const imputaciones = (r.imputaciones ?? []) as { amount: unknown }[];
     const pagado = imputaciones.reduce((s, i) => s + num(i.amount), 0);
@@ -351,7 +352,7 @@ export async function miSaldo(ficha: MiFicha): Promise<MiSaldo> {
     .select('saldo, a_favor, por_vencer')
     .eq('tenant_id', ficha.tenant_id)
     .eq('student_id', ficha.id);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return (data ?? []).reduce(
     (acc, f) => {
       const r = f as Record<string, unknown>;
@@ -372,7 +373,7 @@ export async function misPagos(ficha: MiFicha): Promise<MiPago[]> {
     .eq('tenant_id', ficha.tenant_id)
     .eq('student_id', ficha.id)
     .order('declared_at', { ascending: false });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return (data ?? []).map((p) => {
     const r = p as Record<string, unknown>;
     return {
@@ -406,7 +407,7 @@ export async function declararPago(datos: {
   const { error } = await supabase
     .from('payments')
     .insert({ ...datos, status: 'declared', method: 'transfer' });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 }
 
 // ---------------------------------------------------------------------------
@@ -434,7 +435,7 @@ export async function subirComprobante(
   const { error } = await supabase.storage
     .from('comprobantes')
     .upload(ruta, archivo, { contentType: archivo.type || undefined });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return ruta;
 }
 
@@ -482,7 +483,7 @@ export async function misArreglos(ficha: MiFicha): Promise<MiArreglo[]> {
     .eq('student_id', ficha.id)
     .eq('status', 'active')
     .order('start_date');
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   // Los de un grupo que ya no se da siguen activos, para que conserve sus clases. Pero no
   // hay nada que elegir ni que ahorrar en algo que no se cobra más.
   const hoy = hoyISO();
@@ -500,7 +501,7 @@ export async function cambiarFormaDePago(
     p_grupo_id: grupoId,
     p_modo: modo,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return String(data);
 }
 
@@ -525,7 +526,7 @@ export async function guardarMiPerfil(
     p_nombre: nombre,
     p_avatar_url: avatarUrl ?? '',
   });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return Number(data ?? 0);
 }
 
@@ -568,7 +569,7 @@ export async function misMediosDePago(tenantId: string): Promise<DondeTransferir
     .select('id, holder, alias, cbu, bank, note')
     .eq('tenant_id', tenantId)
     .order('created_at');
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return (data ?? []) as DondeTransferir[];
 }
 
@@ -608,7 +609,7 @@ async function miProximaClase(ficha: MiFicha): Promise<MiClase | null> {
     .order('start_time', { nullsFirst: true })
     // Varias y no una: las de hoy que ya terminaron se saltean acá abajo.
     .limit(10);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   const filas = (data ?? []) as unknown as MiClase[];
   const deHoy = agendaDelDia(filas.filter((c) => c.date === hoyISO()));
   return deHoy.find((x) => x.estado !== 'termino')?.clase
@@ -669,12 +670,12 @@ export const FOTO_MAX_MB = 8;
 export async function subirMiFoto(archivo: Blob): Promise<string> {
   const { data: usuario } = await supabase.auth.getUser();
   const id = usuario.user?.id;
-  if (!id) throw new Error('Tu sesión venció. Entrá de nuevo.');
+  if (!id) throw new Error(SESION_VENCIDA);
   const ruta = `${id}/${idUnico()}.jpg`;
   const { error } = await supabase.storage
     .from('avatares')
     .upload(ruta, archivo, { contentType: 'image/jpeg' });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return supabase.storage.from('avatares').getPublicUrl(ruta).data.publicUrl;
 }
 
@@ -707,7 +708,7 @@ export async function cambiarMiClave(clave: string): Promise<void> {
 // vuelve acá el cambio ya pasó y nadie se lo avisó a las fichas.
 export async function sincronizarMiCorreo(): Promise<number> {
   const { data, error } = await supabase.rpc('sincronizar_mi_correo');
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return Number(data ?? 0);
 }
 
@@ -735,6 +736,6 @@ export async function misAsistencias(ficha: MiFicha): Promise<MiAsistencia[]> {
     .select('session_id, status')
     .eq('tenant_id', ficha.tenant_id)
     .eq('student_id', ficha.id);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return (data ?? []) as unknown as MiAsistencia[];
 }

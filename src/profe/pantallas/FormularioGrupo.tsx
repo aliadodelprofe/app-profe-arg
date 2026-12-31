@@ -294,7 +294,7 @@ export default function FormularioGrupo({
         return 'Falta cuánto dura.';
       }
       if (pideFechas && todasLasFechas.length > 0 && (!hora || !duracion)) {
-        return 'A las fechas les falta la hora o cuánto duran.';
+        return 'Falta la hora o cuánto dura la clase.';
       }
       if (esFormacion && forma === 'varias' && !hasta) {
         return 'Falta cuándo termina.';
@@ -313,19 +313,19 @@ export default function FormularioGrupo({
       }
       if (!grupo && esParticular && (nuevoNombre.trim() !== '') !== (nuevoEmail.trim() !== '')) {
         return nuevoNombre.trim()
-          ? 'Falta el correo de ese alumno: es con lo que entra a ver sus clases y sus pagos.'
-          : 'Falta el nombre de ese alumno.';
+          ? 'Falta el correo del alumno: es con el que va a entrar.'
+          : 'Falta el nombre del alumno.';
       }
       if (!grupo && esParticular && todos.length === 0) {
-        return 'Falta decir para quién es: elegí o cargá al menos un alumno.';
+        return 'Falta para quién es. Elegí un alumno o cargá uno nuevo.';
       }
       // Solo si el bloque está a la vista: un día a medio escribir que después
       // escondiste al cambiar de formato no es un error, es algo que ya no existe.
-      if (pideDiaFijo && dia !== '' && !hora) return 'Elegiste un día pero falta la hora.';
-      if (pideDiaFijo && dia !== '' && !duracion) return 'Elegiste un día pero falta cuánto dura la clase.';
-      if (pideDiaFijo && dia === '' && hora && sumandoDia) return 'Pusiste una hora pero falta el día.';
+      if (pideDiaFijo && dia !== '' && !hora) return 'Falta la hora.';
+      if (pideDiaFijo && dia !== '' && !duracion) return 'Falta cuánto dura la clase.';
+      if (pideDiaFijo && dia === '' && hora && sumandoDia) return 'Falta el día.';
       if (esRegular && todosLosHorarios.length === 0) {
-        return 'Falta el día, la hora y cuánto dura: con eso las clases se crean solas todas las semanas.';
+        return 'Falta el día, la hora y cuánto dura la clase.';
       }
       return null;
     })();

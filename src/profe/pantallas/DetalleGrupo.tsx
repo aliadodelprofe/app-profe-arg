@@ -237,7 +237,11 @@ export default function DetalleGrupo({
             <Panel>
               {clases.error && <Aviso>{clases.error}</Aviso>}
               {!clases.datos && !clases.error && <Esqueleto />}
-              {clases.datos?.length === 0 && <Vacio>Todavía no hay clases cargadas.</Vacio>}
+              {clases.datos?.length === 0 && (
+                <Vacio>
+                  Todavía no hay clases.{!cerrado && ' Cargalas con "Agregar clase", abajo de todo.'}
+                </Vacio>
+              )}
             </Panel>
           )}
 
@@ -570,7 +574,7 @@ function FormularioAlumno({
         if (!conocido?.user_id) invitado = { nombre: nombre.trim(), correo };
       }
 
-      if (!alumnoId) throw new Error('Elegí un alumno');
+      if (!alumnoId) throw new Error('Elegí un alumno.');
 
       await inscribir(espacio.id, {
         group_id: grupo.id,
@@ -1204,7 +1208,7 @@ function FormularioFechas({
   function agregar() {
     if (!dia) return;
     if (yaCargadas.includes(dia)) {
-      setError('Ese día ya tiene una clase cargada en este grupo.');
+      setError('Este grupo ya tiene clase ese día.');
       return;
     }
     if (fechas.includes(dia)) return;
@@ -1217,7 +1221,7 @@ function FormularioFechas({
     e.preventDefault();
     // La que quedó escrita sin agregar también cuenta.
     if (dia && yaCargadas.includes(dia)) {
-      setError('Ese día ya tiene una clase cargada en este grupo.');
+      setError('Este grupo ya tiene clase ese día.');
       return;
     }
     setGuardando(true);

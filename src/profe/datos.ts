@@ -11,6 +11,7 @@
 // ajenos, el problema está en una migración, no acá.
 // ============================================================================
 import { supabase } from '../lib/supabase';
+import { errorDeDatos } from '../comun/errores';
 import { idUnico } from '../comun/id';
 import {
   NOMBRE_DIA, hoyISO, mesSiguiente, diaYMes, diaLocal,
@@ -197,7 +198,7 @@ export async function traerEspacios(): Promise<Espacio[]> {
   const { data, error } = await supabase
     .from('tenant_members')
     .select('espacio:tenants(id, name, avatar_url, plan, disciplinas:tenant_disciplines(slug, nota))');
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   const filas = (data ?? []) as unknown as { espacio: unknown }[];
   return filas
     .map((f) => f.espacio)
@@ -218,7 +219,7 @@ export async function traerGrupos(espacioId: string): Promise<Grupo[]> {
     .select(COLUMNAS_GRUPO)
     .eq('tenant_id', espacioId)
     .order('name');
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return (data ?? []) as unknown as Grupo[];
 }
 
@@ -233,7 +234,7 @@ export async function traerInscripciones(grupoId: string): Promise<Inscripcion[]
       'alumno:students(id, full_name, avatar_url, email, user_id, invite_rejected_at, status, paused_at)',
     )
     .eq('group_id', grupoId);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return (data ?? []) as unknown as Inscripcion[];
 }
 
@@ -247,7 +248,7 @@ export async function traerCuantosPorGrupo(espacioId: string): Promise<Map<strin
     .select('group_id, student_id')
     .eq('tenant_id', espacioId)
     .eq('status', 'active');
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   const gente = new Map<string, Set<string>>();
   for (const i of (data ?? []) as { group_id: string; student_id: string }[]) {
     gente.set(i.group_id, (gente.get(i.group_id) ?? new Set()).add(i.student_id));
@@ -332,7 +333,7 @@ export async function traerClases(grupoId: string): Promise<Clase[]> {
     .select('id, date, start_time, duration_min, title, recap, status, venue, address')
     .eq('group_id', grupoId)
     .order('date', { ascending: false });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return (data ?? []) as Clase[];
 }
 
@@ -368,7 +369,7 @@ export async function traerAsistencias(claseId: string): Promise<Asistencia[]> {
     .from('attendance')
     .select('id, student_id, status')
     .eq('session_id', claseId);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return (data ?? []) as Asistencia[];
 }
 
@@ -394,7 +395,7 @@ export async function marcarAsistencia(params: {
     })),
     { onConflict: 'session_id,student_id' },
   );
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 }
 
 // ---------------------------------------------------------------------------
@@ -468,7 +469,7 @@ export async function traerAlumnos(espacioId: string): Promise<Alumno[]> {
     .eq('tenant_id', espacioId)
     .eq('status', 'active')
     .order('full_name');
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return (data ?? []) as Alumno[];
 }
 
@@ -483,7 +484,7 @@ async function traerAlumnosDeSiempre(espacioId: string): Promise<Alumno[]> {
     .select('id, full_name, avatar_url, status, paused_at')
     .eq('tenant_id', espacioId)
     .order('full_name');
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return (data ?? []) as Alumno[];
 }
 
@@ -494,7 +495,7 @@ export async function traerCuentas(espacioId: string): Promise<Cuenta[]> {
     .from('student_account')
     .select('student_id, total_cargos, total_pagado, saldo, por_vencer, a_favor')
     .eq('tenant_id', espacioId);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return (data ?? []).map((c) => ({
     student_id: String((c as Record<string, unknown>).student_id),
     total_cargos: num((c as Record<string, unknown>).total_cargos),
@@ -512,7 +513,7 @@ export async function traerPagosPendientes(espacioId: string): Promise<PagoPendi
     .eq('tenant_id', espacioId)
     .eq('status', 'declared')
     .order('declared_at', { ascending: false });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return (data ?? []).map((p) => {
     const r = p as Record<string, unknown>;
     return {
@@ -590,7 +591,7 @@ export async function traerCargosVencidos(espacioId: string): Promise<CargoVenci
     .eq('status', 'active')
     .or(`due_date.is.null,due_date.lte.${hoy}`)
     .order('due_date', { nullsFirst: true });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 
   return (data ?? [])
     .map((c) => {
@@ -650,7 +651,7 @@ export type ResultadoConfirmacion = { imputado: number; sinImputar: number };
 // cortar por la mitad.
 export async function confirmarPago(pagoId: string): Promise<ResultadoConfirmacion> {
   const { data, error } = await supabase.rpc('confirmar_pago', { p_pago_id: pagoId });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   const fila = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null;
   return {
     imputado: num(fila?.imputado),
@@ -675,7 +676,7 @@ export async function anotarPago(
     p_fecha: dia,
     p_metodo: metodo,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   const fila = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null;
   return {
     imputado: num(fila?.imputado),
@@ -686,7 +687,7 @@ export async function anotarPago(
 // Sólo los que anotó el profe. La base rechaza borrar uno que avisó el alumno.
 export async function borrarPagoAnotado(pagoId: string): Promise<void> {
   const { error } = await supabase.rpc('borrar_pago_anotado', { p_pago_id: pagoId });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 }
 
 // Lo que hay que saber de UN alumno para anotarle un pago.
@@ -697,8 +698,8 @@ export async function traerCuentaDe(alumnoId: string): Promise<{
     supabase.from('student_account').select('saldo, por_vencer').eq('student_id', alumnoId).maybeSingle(),
     supabase.from('payments').select('amount').eq('student_id', alumnoId).eq('status', 'declared'),
   ]);
-  if (cuenta.error) throw new Error(cuenta.error.message);
-  if (avisos.error) throw new Error(avisos.error.message);
+  if (cuenta.error) throw new Error(errorDeDatos(cuenta.error));
+  if (avisos.error) throw new Error(errorDeDatos(avisos.error));
   const c = cuenta.data as Record<string, unknown> | null;
   return {
     saldo: num(c?.saldo),
@@ -716,7 +717,7 @@ export async function rechazarPago(pagoId: string): Promise<void> {
     .update({ status: 'rejected' })
     .eq('id', pagoId)
     .eq('status', 'declared');
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 }
 
 // ---------------------------------------------------------------------------
@@ -740,14 +741,14 @@ async function guardarHorarios(
     .from('group_schedule')
     .delete()
     .eq('group_id', grupoId);
-  if (borrado) throw new Error(borrado.message);
+  if (borrado) throw new Error(errorDeDatos(borrado));
 
   if (horarios.length === 0) return;
 
   const { error } = await supabase
     .from('group_schedule')
     .insert(horarios.map((h) => ({ tenant_id: espacioId, group_id: grupoId, ...h })));
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 }
 
 async function traerGrupo(grupoId: string): Promise<Grupo> {
@@ -756,7 +757,7 @@ async function traerGrupo(grupoId: string): Promise<Grupo> {
     .select(COLUMNAS_GRUPO)
     .eq('id', grupoId)
     .single();
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return data as unknown as Grupo;
 }
 
@@ -767,7 +768,7 @@ export async function crearGrupo(espacioId: string, datos: DatosGrupo): Promise<
     .insert({ tenant_id: espacioId, ...delGrupo })
     .select('id')
     .single();
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   const id = String((data as Record<string, unknown>).id);
   await guardarHorarios(espacioId, id, horarios);
   return traerGrupo(id);
@@ -781,7 +782,7 @@ export async function editarGrupo(grupoId: string, datos: DatosGrupo): Promise<G
     .eq('id', grupoId)
     .select('tenant_id')
     .single();
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   await guardarHorarios(
     String((data as Record<string, unknown>).tenant_id),
     grupoId,
@@ -804,13 +805,13 @@ export async function dejarDeDar(grupoId: string): Promise<Grupo> {
     // El día de acá. Para la base, a las diez de la noche ya es mañana.
     p_hoy: hoyISO(),
   });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return traerGrupo(grupoId);
 }
 
 export async function volverADar(grupoId: string): Promise<Grupo> {
   const { error } = await supabase.rpc('volver_a_dar_el_grupo', { p_grupo_id: grupoId });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return traerGrupo(grupoId);
 }
 
@@ -831,7 +832,7 @@ export async function crearAlumno(
     .insert({ tenant_id: espacioId, ...datos })
     .select('id, full_name, avatar_url, status, paused_at')
     .single();
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return data as Alumno;
 }
 
@@ -848,7 +849,7 @@ export async function buscarPorCorreo(espacioId: string, correo: string): Promis
     .from('students')
     .select('id, full_name, email, status, user_id')
     .eq('tenant_id', espacioId);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   const buscado = correo.trim().toLowerCase();
   const iguales = ((data ?? []) as {
     id: string; full_name: string; email: string | null; status: string; user_id: string | null;
@@ -876,7 +877,7 @@ export async function inscribir(
   const { error } = await supabase
     .from('enrollments')
     .insert({ tenant_id: espacioId, ...datos });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 }
 
 // ---------------------------------------------------------------------------
@@ -902,7 +903,7 @@ export async function crearClase(
     .insert({ tenant_id: espacioId, ...datos })
     .select('id, date, start_time, duration_min, title, recap, status, venue, address')
     .single();
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return data as Clase;
 }
 
@@ -911,7 +912,7 @@ export async function guardarRecap(claseId: string, recap: string): Promise<void
     .from('sessions')
     .update({ recap: recap.trim() || null })
     .eq('id', claseId);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 }
 
 // ---------------------------------------------------------------------------
@@ -926,7 +927,7 @@ export async function crearEspacio(nombre: string): Promise<string> {
   const { data, error } = await supabase.rpc('create_tenant', {
     p_name: nombre,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return String(data);
 }
 
@@ -945,7 +946,7 @@ export async function soyAlumnoDeAlguien(userId: string): Promise<boolean> {
     .select('id')
     .eq('user_id', userId)
     .limit(1);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return (data ?? []).length > 0;
 }
 
@@ -964,7 +965,7 @@ export async function editarClase(
   },
 ): Promise<void> {
   const { error } = await supabase.from('sessions').update(datos).eq('id', claseId);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 }
 
 // Un taller de un solo día empieza y termina el día de su clase. Si la clase se mueve
@@ -979,7 +980,7 @@ export async function moverDeDia(grupoId: string, dia: string): Promise<Grupo> {
     .from('groups')
     .update({ start_date: dia, end_date: dia })
     .eq('id', grupoId);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return traerGrupo(grupoId);
 }
 
@@ -993,7 +994,7 @@ export async function cambiarEstadoClase(
     .from('sessions')
     .update({ status: estado })
     .eq('id', claseId);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 }
 
 // ---------------------------------------------------------------------------
@@ -1028,7 +1029,7 @@ export async function crearClases(
   const { error } = await supabase
     .from('sessions')
     .insert(filas.map((f) => ({ tenant_id: espacioId, ...f })));
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return filas.length;
 }
 
@@ -1048,7 +1049,7 @@ export async function crearClases(
 // ---------------------------------------------------------------------------
 export async function asegurarClases(grupoId: string): Promise<string[]> {
   const { data, error } = await supabase.rpc('asegurar_clases', { p_grupo_id: grupoId });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return (data ?? []) as string[];
 }
 
@@ -1112,7 +1113,7 @@ export async function darDeBaja(tramos: Inscripcion[], hasta: string): Promise<v
       const cargos = await cargosDeLaInscripcion(t.id);
       if (cargos === 0) {
         const { error } = await supabase.from('enrollments').delete().eq('id', t.id);
-        if (error) throw new Error(error.message);
+        if (error) throw new Error(errorDeDatos(error));
         continue;
       }
     }
@@ -1121,7 +1122,7 @@ export async function darDeBaja(tramos: Inscripcion[], hasta: string): Promise<v
       .from('enrollments')
       .update({ status: 'ended', end_date: hasta })
       .eq('id', t.id);
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(errorDeDatos(error));
   }
 }
 
@@ -1138,13 +1139,13 @@ export async function darDeBaja(tramos: Inscripcion[], hasta: string): Promise<v
 // ---------------------------------------------------------------------------
 export async function dejarLaEscuela(alumnoId: string): Promise<number> {
   const { data, error } = await supabase.rpc('dejar_la_escuela', { p_alumno: alumnoId });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return Number(data ?? 0);
 }
 
 export async function volverALaEscuela(alumnoId: string): Promise<void> {
   const { error } = await supabase.rpc('volver_a_la_escuela', { p_alumno: alumnoId });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 }
 
 // ---------------------------------------------------------------------------
@@ -1157,12 +1158,12 @@ const zona = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 export async function pausarAlumno(alumnoId: string): Promise<void> {
   const { error } = await supabase.rpc('pausar_alumno', { p_alumno: alumnoId, p_zona: zona() });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 }
 
 export async function reanudarAlumno(alumnoId: string): Promise<void> {
   const { error } = await supabase.rpc('reanudar_alumno', { p_alumno: alumnoId, p_zona: zona() });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 }
 
 // LOS QUE YA PUEDEN VOLVER: están en pausa, no deben nada y pagaron algo desde que se los
@@ -1176,7 +1177,7 @@ export async function traerListosParaVolver(espacioId: string): Promise<Alumno[]
     .eq('status', 'active')
     .not('paused_at', 'is', null)
     .order('full_name');
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   const pausados = (data ?? []) as Alumno[];
   if (pausados.length === 0) return [];
 
@@ -1188,7 +1189,7 @@ export async function traerListosParaVolver(espacioId: string): Promise<Alumno[]
       .eq('status', 'confirmed')
       .in('student_id', pausados.map((a) => a.id)),
   ]);
-  if (pagos.error) throw new Error(pagos.error.message);
+  if (pagos.error) throw new Error(errorDeDatos(pagos.error));
 
   return pausados.filter((a) =>
     !cuentas.some((c) => c.student_id === a.id && c.saldo > 0)
@@ -1212,7 +1213,7 @@ export async function volverAAnotar(tramos: Inscripcion[]): Promise<void> {
     .from('enrollments')
     .update({ status: 'active', end_date: null })
     .eq('id', ultimo.id);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 }
 
 export async function cargosDeLaInscripcion(inscripcionId: string): Promise<number> {
@@ -1220,7 +1221,7 @@ export async function cargosDeLaInscripcion(inscripcionId: string): Promise<numb
     .from('charges')
     .select('id', { count: 'exact', head: true })
     .eq('enrollment_id', inscripcionId);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return count ?? 0;
 }
 
@@ -1229,15 +1230,15 @@ export async function quitarInscripcion(tramos: Inscripcion[]): Promise<void> {
   for (const t of tramos) cargos += await cargosDeLaInscripcion(t.id);
   if (cargos > 0) {
     throw new Error(
-      `Este alumno ya tiene ${cargos} ${cargos === 1 ? 'cobro' : 'cobros'} en este grupo, ` +
-      'y al quitarlo quedarían sin explicación. Dalo de baja.',
+      `Ya tiene ${cargos} ${cargos === 1 ? 'cobro' : 'cobros'} en este grupo: ` +
+      'no se puede quitar, sólo dar de baja.',
     );
   }
   const { error } = await supabase
     .from('enrollments')
     .delete()
     .in('id', tramos.map((t) => t.id));
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 }
 
 // ---------------------------------------------------------------------------
@@ -1291,7 +1292,7 @@ export function precioDe(grupo: Grupo, inscripcion: Inscripcion): number | null 
 // ---------------------------------------------------------------------------
 export async function asegurarCargos(grupoId: string): Promise<number> {
   const { data, error } = await supabase.rpc('asegurar_cargos', { p_grupo_id: grupoId });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return Number(data ?? 0);
 }
 
@@ -1310,7 +1311,7 @@ export async function ponerFormaDePago(
     p_student_id: alumnoId,
     p_modo: modo,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 }
 
 // Desde qué mes valdría la cuota, si se la elige hoy. Es la misma regla que
@@ -1337,7 +1338,7 @@ export async function enlaceComprobante(ruta: string): Promise<string> {
   const { data, error } = await supabase.storage
     .from('comprobantes')
     .createSignedUrl(ruta, 60 * 10);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return data.signedUrl;
 }
 
@@ -1383,13 +1384,13 @@ export async function traerFicha(alumnoId: string): Promise<FichaAlumno> {
     .select('id, full_name, email, user_id')
     .eq('id', alumnoId)
     .single();
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return data as FichaAlumno;
 }
 
 export async function editarFicha(alumnoId: string, datos: DatosFicha): Promise<void> {
   const { error } = await supabase.from('students').update(datos).eq('id', alumnoId);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 }
 
 // ---------------------------------------------------------------------------
@@ -1442,7 +1443,7 @@ async function pagosConfirmados(espacioId: string): Promise<Record<string, unkno
       .order('confirmed_at', { ascending: false })
       .order('id')
       .range(todos.length, todos.length + POR_PAGINA - 1);
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(errorDeDatos(error));
     todos.push(...((data ?? []) as Record<string, unknown>[]));
     if ((data ?? []).length < POR_PAGINA) return todos;
   }
@@ -1481,7 +1482,7 @@ export async function asegurarImputaciones(espacioId: string): Promise<number> {
   const { data, error } = await supabase.rpc('asegurar_imputaciones', {
     p_tenant_id: espacioId,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return Number(data ?? 0);
 }
 
@@ -1518,7 +1519,7 @@ export async function traerClasesDelEspacio(
     .lte('date', hasta)
     .order('date')
     .order('start_time', { nullsFirst: true });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return (data ?? []) as unknown as ClaseDelEspacio[];
 }
 
@@ -1540,7 +1541,7 @@ export async function traerClasesDeHoy(espacios: string[], hoy: string): Promise
     .eq('date', hoy)
     .eq('status', 'scheduled')
     .order('start_time', { nullsFirst: true });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return (data ?? []) as unknown as ClaseDeHoy[];
 }
 
@@ -1566,7 +1567,11 @@ export async function editarEspacio(
     .eq('id', espacioId)
     .select('id, name, avatar_url, plan, disciplinas:tenant_disciplines(slug, nota)')
     .single();
-  if (error) throw new Error(error.message);
+  // La regla es del dueño: al que no lo es no le da error, le contesta que no cambió nada.
+  if (error?.code === 'PGRST116') {
+    throw new Error('Sólo quien creó la escuela puede cambiar el nombre y el logo.');
+  }
+  if (error) throw new Error(errorDeDatos(error));
   return normalizarEspacio(data);
 }
 
@@ -1585,8 +1590,8 @@ export async function traerDisciplinas(): Promise<Catalogo> {
     supabase.from('discipline_groups').select('slug, name, orden').order('orden').order('name'),
     supabase.from('disciplines').select('slug, name, orden, grupo').order('orden').order('name'),
   ]);
-  if (g.error) throw new Error(g.error.message);
-  if (d.error) throw new Error(d.error.message);
+  if (g.error) throw new Error(errorDeDatos(g.error));
+  if (d.error) throw new Error(errorDeDatos(d.error));
   return {
     grupos: (g.data ?? []) as GrupoDeDisciplinas[],
     disciplinas: (d.data ?? []) as Disciplina[],
@@ -1607,7 +1612,7 @@ export async function guardarDisciplinas(
     .from('tenant_disciplines')
     .delete()
     .eq('tenant_id', espacioId);
-  if (borrado) throw new Error(borrado.message);
+  if (borrado) throw new Error(errorDeDatos(borrado));
 
   if (actividades.length === 0) return;
 
@@ -1619,7 +1624,7 @@ export async function guardarDisciplinas(
       // La base rechaza una nota vacía con espacios: o hay algo o es nula.
       nota: a.nota?.trim() || null,
     })));
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 }
 
 // Supabase devuelve la relación como [{slug}]. Acá se aplana a string[], para
@@ -1660,7 +1665,7 @@ export async function subirLogo(espacioId: string, archivo: Blob): Promise<strin
   const { error } = await supabase.storage
     .from('logos')
     .upload(ruta, archivo, { contentType: 'image/jpeg' });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   const { data } = supabase.storage.from('logos').getPublicUrl(ruta);
   return data.publicUrl;
 }
@@ -1704,7 +1709,7 @@ export async function traerMediosDePago(espacioId: string): Promise<MedioDePago[
     .eq('tenant_id', espacioId)
     .eq('status', 'active')
     .order('created_at');
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
   return (data ?? []) as MedioDePago[];
 }
 
@@ -1715,12 +1720,12 @@ export async function crearMedioDePago(
   const { error } = await supabase
     .from('payment_methods')
     .insert({ tenant_id: espacioId, kind: 'transfer', ...datos });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 }
 
 export async function editarMedioDePago(id: string, datos: DatosMedioDePago): Promise<void> {
   const { error } = await supabase.from('payment_methods').update(datos).eq('id', id);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 }
 
 export async function archivarMedioDePago(id: string): Promise<void> {
@@ -1728,7 +1733,7 @@ export async function archivarMedioDePago(id: string): Promise<void> {
     .from('payment_methods')
     .update({ status: 'archived' })
     .eq('id', id);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 }
 
 
@@ -1800,7 +1805,7 @@ export async function traerResumen(espacioId: string): Promise<ResumenDelMes[]> 
             + ' altas, bajas, activos_al_cierre, vencio, entro')
     .eq('tenant_id', espacioId)
     .order('mes', { ascending: false });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 
   // Las vistas de la 0045 no están en los tipos generados de Supabase, así que
   // el cliente no sabe qué devuelven y las tipa como error. Se cruza acá, una
@@ -1837,7 +1842,7 @@ export async function traerPresentismoPorGrupo(
     .from('tenant_group_attendance')
     .select('mes, group_id, presentes, computadas')
     .eq('tenant_id', espacioId);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(errorDeDatos(error));
 
   const filas = (data ?? []) as unknown as Record<string, unknown>[];
   return filas.map((r) => {

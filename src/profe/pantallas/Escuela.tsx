@@ -112,7 +112,7 @@ function ComoTeVen({
   async function guardar(e: FormEvent) {
     e.preventDefault();
     if (!nombre.trim()) {
-      setError('La escuela necesita un nombre: es lo que ven tus alumnos.');
+      setError('Falta el nombre de la escuela.');
       return;
     }
     if (nombre.trim() === espacio.name && mismas) { setEditando(false); return; }
@@ -125,12 +125,7 @@ function ComoTeVen({
       alCambiar(await editarEspacio(espacio.id, { name: nombre.trim() }));
       setEditando(false);
     } catch (err) {
-      const msg = (err as Error).message;
-      setError(
-        /no rows|0 rows|multiple/i.test(msg)
-          ? 'Sólo quien creó la escuela puede cambiarle el nombre.'
-          : msg,
-      );
+      setError((err as Error).message);
     }
     setGuardando(false);
   }

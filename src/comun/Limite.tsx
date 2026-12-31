@@ -54,13 +54,13 @@ export class Limite extends Component<Props, Estado> {
             Esta pantalla no se pudo mostrar
           </h1>
           <p className="mt-2 text-sm text-tenue">
-            No se perdió nada: lo que ya estaba guardado sigue en su lugar. Probá de nuevo
-            y, si vuelve a pasar, contale a quien te dio acceso qué estabas haciendo.
+            Lo que ya guardaste sigue en su lugar. Probá de nuevo y, si vuelve a pasar,
+            mandanos una captura de esta pantalla.
           </p>
 
-          <pre className="mt-4 overflow-x-auto rounded-xl border border-linea bg-campo px-4 py-3 text-xs text-alerta">
-            {error.message}
-          </pre>
+          {/* En inglés y para nosotros: chico y en gris, para que salga en la captura sin
+              asustar al que la saca. */}
+          <p className="mt-4 text-xs text-tenue [overflow-wrap:anywhere]">Detalle técnico: {error.message}</p>
 
           <div className="mt-5 flex flex-wrap gap-2">
             <button
