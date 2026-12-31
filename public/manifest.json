@@ -1,7 +1,7 @@
 {
   "short_name": "Tadán",
   "name": "Tadán",
-  "description": "La app para profesores independientes: quién pagó, quién debe, quién vino y qué se vio en cada clase.",
+  "description": "Clases, asistencia y cobros en un solo lugar. Para profes independientes y sus alumnos.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

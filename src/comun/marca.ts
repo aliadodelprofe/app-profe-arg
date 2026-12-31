@@ -10,3 +10,6 @@
 // Un archivo de dos líneas sin React no rompe nada de eso.
 // ============================================================================
 export const NOMBRE = 'Tadán';
+
+// Adónde escribir si algo no anda.
+export const CORREO = 'info.tadan.app@gmail.com';

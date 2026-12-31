@@ -17,7 +17,7 @@
 // ============================================================================
 import { Component } from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
-import { NOMBRE } from './marca';
+import { CORREO, NOMBRE } from './marca';
 
 type Props = { children: ReactNode };
 type Estado = { error: Error | null };
@@ -55,7 +55,8 @@ export class Limite extends Component<Props, Estado> {
           </h1>
           <p className="mt-2 text-sm text-tenue">
             Lo que ya guardaste sigue en su lugar. Probá de nuevo y, si vuelve a pasar,
-            mandanos una captura de esta pantalla.
+            mandanos una captura a{' '}
+            <a href={`mailto:${CORREO}`} className="font-medium text-acento underline [overflow-wrap:anywhere]">{CORREO}</a>.
           </p>
 
           {/* En inglés y para nosotros: chico y en gris, para que salga en la captura sin

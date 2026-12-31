@@ -108,32 +108,32 @@ const PROFE: Punto[] = [
   },
   {
     titulo: 'Las clases se crean solas',
-    texto: 'Cargás el grupo una vez, con su día, su hora y su precio. Las fechas y los cobros aparecen sin que hagas nada.',
+    texto: 'Cargás el grupo una vez: día, hora y precio. Los cobros también se crean solos.',
     pantalla: <PantallaGrupos />,
   },
   {
-    titulo: 'La lista, en el momento',
-    texto: 'Marcás quién vino y anotás qué dieron. Tus alumnos lo leen después.',
+    titulo: 'La asistencia, en el momento',
+    texto: 'Marcás quién vino y anotás qué vieron. Tus alumnos lo leen después.',
     pantalla: <PantallaAsistencia />,
   },
   {
     titulo: 'Quién te debe y desde cuándo',
-    texto: 'Tocás a un alumno y ves de qué clases viene la deuda.',
+    texto: 'Tocás a un alumno y ves qué le falta pagar.',
     pantalla: <PantallaCobros />,
   },
   {
     titulo: 'Confirmás de un toque',
-    texto: 'El alumno avisa que transfirió y manda el comprobante. Vos lo das por bueno y su cuenta se actualiza.',
+    texto: 'El alumno avisa que transfirió y adjunta el comprobante. Vos sólo confirmás.',
     pantalla: <PantallaConfirmar />,
   },
   {
-    titulo: 'Te pagó en la mano: lo anotás',
-    texto: 'En efectivo, o alguien que no usa la app. Su deuda baja igual.',
+    titulo: 'Te pagó en mano: lo anotás',
+    texto: 'Aunque el alumno no use la app, también podés registrar sus pagos.',
     pantalla: <PantallaMePago />,
   },
   {
     titulo: 'Cómo viene el mes',
-    texto: 'Cuánto entró, cuánto falta cobrar, cuántas clases diste y si estás sumando alumnos.',
+    texto: 'Cuánto entró, cuánto falta cobrar, cuántas clases diste y si sumás alumnos.',
     pantalla: <PantallaResumen />,
   },
 ];
@@ -151,17 +151,17 @@ const ALUMNO: Punto[] = [
   },
   {
     titulo: 'Elegís cómo pagar',
-    texto: 'Si tu profe tiene más de una forma, la elegís vos, con los precios a la vista.',
+    texto: 'Por clase o por mes, si tu profe da a elegir.',
     pantalla: <PantallaElegir />,
   },
   {
     titulo: 'Cuánto debés, sin preguntar',
-    texto: 'Lo vencido por un lado, lo que todavía no venció por otro, y si tu pago ya se está revisando.',
+    texto: 'Qué venció, qué viene y si tu profe ya confirmó tu pago.',
     pantalla: <PantallaCuenta />,
   },
   {
     titulo: 'Avisás que pagaste',
-    texto: 'El alias de tu profe está ahí para copiar. Transferís, avisás y listo.',
+    texto: 'Copiás el alias de tu profe, transferís y avisás. Todo desde el mismo lugar.',
     pantalla: <PantallaTransferir />,
   },
   {
@@ -253,9 +253,9 @@ function Seccion({
 type Paso = { titulo: string; texto: string };
 
 const ARRANCA_PROFE: Paso[] = [
-  { titulo: 'Creás tu escuela', texto: 'Con el nombre con el que te conocen.' },
-  { titulo: 'Cargás un grupo', texto: 'Día, hora y precio. Las fechas se arman solas.' },
-  { titulo: 'Anotás a tus alumnos', texto: 'Con su correo alcanza. Les pasás tadan.app y entran con ese mismo.' },
+  { titulo: 'Creás tu escuela', texto: 'Con el nombre que conocen tus alumnos.' },
+  { titulo: 'Cargás un grupo', texto: 'Día, hora y precio. Las clases se crean solas.' },
+  { titulo: 'Anotás a tus alumnos', texto: 'Con su correo alcanza. La invitación ya viene escrita, para mandar por WhatsApp.' },
 ];
 
 const ARRANCA_ALUMNO: Paso[] = [
@@ -391,7 +391,7 @@ export default function Inicio() {
               <Aparece demora={140}>
                 <p className="mt-7 max-w-lg text-pretty text-xl leading-snug text-sobre-acento/85 sm:text-2xl">
                   La app para profes independientes. Las clases y los cobros se
-                  arman solos, y tus alumnos ven la misma cuenta que vos.
+                  crean solos: vos enfocate en enseñar.
                 </p>
               </Aparece>
               <Aparece demora={260}>
@@ -440,7 +440,7 @@ export default function Inicio() {
         <Seccion
           id="profes"
           para="Para profes"
-          titulo="Dá clases. Del resto se ocupa la app."
+          titulo="Vos das clases. Del resto se ocupa la app."
           bajada="Dejás de llevar la cuenta en una planilla, en el chat y en la cabeza."
           foto={FOTO_PROFES}
           puntos={PROFE}
@@ -461,7 +461,7 @@ export default function Inicio() {
           id="alumnos"
           para="Para alumnos"
           titulo="Enterate de todo sin preguntar."
-          bajada="Tu profe te anota y entrás con tu correo. No tenés que cargar nada."
+          bajada="Tu profe te anota y vos sólo entrás con tu correo."
           foto={FOTO_ALUMNOS}
           puntos={ALUMNO}
           accion="Entrar como alumno"
@@ -490,7 +490,7 @@ export default function Inicio() {
                 Arrancar lleva dos&nbsp;minutos.
               </h2>
               <p className="mt-5 max-w-xl text-pretty text-lg leading-snug text-tenue sm:text-xl">
-                Des clases o las tomes, son tres pasos.
+                Ya sea que des o tomes clases, son sólo tres pasos.
               </p>
             </div>
           </Aparece>
@@ -502,7 +502,7 @@ export default function Inicio() {
             </Aparece>
             <Aparece demora={120}>
               <Arranque para="Si tomás clases" pasos={ARRANCA_ALUMNO}>
-                Tus clases y tu cuenta, siempre al día en el mismo lugar.
+                Tus clases y tus pagos, en el mismo lugar.
               </Arranque>
             </Aparece>
           </div>
@@ -521,8 +521,8 @@ export default function Inicio() {
             <h2 className="text-balance text-5xl font-bold leading-[1] tracking-[-0.045em] text-tinta sm:text-6xl">
               Probala con un grupo.
             </h2>
-            <p className="mx-auto mt-5 max-w-md text-lg leading-snug text-tinta/80">
-              No hay que migrar nada, y tus alumnos se suman cuando vos quieras.
+            <p className="mx-auto mt-5 max-w-md text-balance text-lg leading-snug text-tinta/80">
+              Empezá con uno y sumá los demás cuando quieras.
             </p>
             <div className="mt-9">
               <Accesos alCierre />

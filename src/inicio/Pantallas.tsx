@@ -462,7 +462,7 @@ export function PantallaCuenta() {
       </div>
       <PanelDeLista titulo="Qué te falta pagar">
         <Fila
-          titulo={`Cuota ${mesEnPalabras(mesDe(vencio))}`}
+          titulo={`Cuota ${NOMBRE_MES[Number(vencio.slice(5, 7)) - 1]}`}
           detalle={
             <span className="font-medium text-alerta">venció el {diaYMesCorto(vencio, hoy)}</span>
           }
@@ -475,7 +475,7 @@ export function PantallaCuenta() {
 
 export function PantallaTransferir() {
   return (
-    <Telefono escuela={DEL_ALUMNO} titulo="Avisar un pago">
+    <Telefono escuela={DEL_ALUMNO} titulo="Avisar que transferí">
       <Panel>
         <p className="mb-1 text-sm text-tenue">
           Transferile a <span className="text-tinta">Nicolás Ferro</span>
