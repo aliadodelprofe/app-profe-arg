@@ -1428,7 +1428,7 @@ export function Indicador({
       <p className={`plata text-2xl font-bold leading-none tracking-[-0.02em] ${color}`}>
         {valor}
       </p>
-      <p className="mt-1.5 text-xs leading-snug text-tenue">{al}</p>
+      <p className="mt-1.5 text-balance text-xs leading-snug text-tenue">{al}</p>
     </div>
   );
 }
@@ -1567,7 +1567,7 @@ export function Barritas({
             </span>
           </>
         );
-        const clases = 'group flex h-full flex-1 flex-col justify-end gap-1.5';
+        const clases = 'group flex h-full flex-1 flex-col justify-end gap-1.5 text-center';
         return alElegir ? (
           <button key={d.clave} onClick={() => alElegir(d.clave)} className={clases} title={d.titulo}>
             {barra}

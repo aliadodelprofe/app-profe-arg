@@ -31,7 +31,7 @@ import {
   traerResumen, traerPresentismoPorGrupo, traerCobros, traerGrupos,
   plata, mesDe, mesEnPalabras, hoyISO, NOMBRE_MES,
 } from '../datos';
-import { mesCorto } from '../../comun/fechas';
+import { mesCorto, mesDeCorte } from '../../comun/fechas';
 import {
   Marco, Dato, Indicador, Medidor, Barritas,
   Aviso, Esqueleto, useCarga,
@@ -177,7 +177,8 @@ export default function Resumen({
     }))
     .sort((a, b) => a.porcentaje - b.porcentaje);
 
-  const enPalabras = todos ? 'todos los años' : unMes ? mesEnPalabras(periodo) : periodo;
+  // El año, sólo si no es este: arriba ya está elegido.
+  const enPalabras = unMes ? mesDeCorte(periodo, hoyISO()) : periodo;
 
   return (
     <Marco
@@ -218,13 +219,13 @@ export default function Resumen({
 
           <Panel>
             {/* ---------------------------------------------------- la plata */}
-            <Dato valor={plata(cobrado)} al={`entraron en ${enPalabras}`}>
+            <Dato valor={plata(cobrado)} al={todos ? 'entraron en total' : `entraron en ${enPalabras}`}>
               {hayConQueComparar && (
                 <p className="mt-2 text-sm text-tenue">
                   {diferencia === 0
-                    ? `Igual que en ${mesEnPalabras(anterior!)}.`
+                    ? `Igual que en ${mesDeCorte(anterior!, hoyISO())}.`
                     : `${plata(Math.abs(diferencia))} ${diferencia > 0 ? 'más' : 'menos'} que en `
-                      + `${mesEnPalabras(anterior!)} (${signo}${magnitud}).`}
+                      + `${mesDeCorte(anterior!, hoyISO())} (${signo}${magnitud}).`}
                 </p>
               )}
             </Dato>
@@ -271,23 +272,23 @@ export default function Resumen({
                     haya pagado. Mirados juntos sin esta aclaración parecen una
                     contradicción, y son dos preguntas distintas. */}
                 <p className="mt-2 text-sm leading-snug text-tenue">
-                  No es lo mismo que lo que entró: eso puede ser de deudas de otros
-                  meses. Esto es sólo lo que vencía{todos ? '' : ` en ${enPalabras}`}.
+                  Sólo lo que vencía{todos ? '' : ` en ${enPalabras}`}. Lo que entró, arriba,
+                  puede ser de otros meses.
                 </p>
               </>
             )}
           </Panel>
 
           {/* --------------------------------------------------- las clases */}
-          <Rotulo>Clases y gente</Rotulo>
+          <Rotulo>Clases y alumnos</Rotulo>
           <div className="grid grid-cols-2 gap-3">
             <Indicador
               valor={clasesDictadas}
-              al={clasesDictadas === 1 ? 'clase dictada' : 'clases dictadas'}
+              al={clasesDictadas === 1 ? 'clase dada' : 'clases dadas'}
             />
             <Indicador
               valor={presentismo === null ? '—' : `${presentismo}%`}
-              al={presentismo === null ? 'presentismo sin registrar' : 'de presentismo'}
+              al={presentismo === null ? 'sin asistencia tomada' : 'de asistencia'}
             />
             <Indicador
               valor={activos}
@@ -308,13 +309,13 @@ export default function Resumen({
           )}
 
           {/* ------------------------------------- presentismo grupo a grupo */}
-          <Rotulo>Presentismo por grupo</Rotulo>
+          <Rotulo>Asistencia por grupo</Rotulo>
           <Panel>
             {gruposDelPeriodo.length === 0 ? (
               <p className="text-tenue">
                 {todos
-                  ? 'Todavía no marcaste asistencia en ninguna clase.'
-                  : `Todavía no marcaste asistencia en ${enPalabras}.`}
+                  ? 'Todavía no tomaste asistencia.'
+                  : `Todavía no tomaste asistencia en ${enPalabras}.`}
               </p>
             ) : (
               <>
@@ -323,18 +324,16 @@ export default function Resumen({
                 {gruposDelPeriodo.map((g) => (
                   <div key={g.id} className="border-b border-linea py-2 first:pt-0 last:border-0">
                     <Medidor titulo={g.nombre} derecha={`${g.porcentaje}%`} porcentaje={g.porcentaje} />
-                    {/* Con las palabras. "13/16" al lado del porcentaje no decía de
-                        qué, y sin la cantidad un 100% de una sola clase parece
-                        mejor que un 90% de veinte. */}
+                    {/* Sin la cantidad, un 100% de una sola clase parece mejor que un 90%
+                        de veinte. */}
                     <p className="plata -mt-1 pb-1 text-xs text-tenue">
-                      {g.presentes} {g.presentes === 1 ? 'presente' : 'presentes'} de {g.computadas}{' '}
-                      {g.computadas === 1 ? 'asistencia tomada' : 'asistencias tomadas'}
+                      {g.presentes} {g.presentes === 1 ? 'presente' : 'presentes'} de {g.computadas}
                     </p>
                   </div>
                 ))}
                 <p className="mt-3 text-sm text-tenue">
-                  Cuenta sólo las clases donde marcaste asistencia. Los justificados
-                  no suman ni restan.
+                  Cuenta sólo las clases con asistencia tomada. Los justificados no
+                  suman ni restan.
                 </p>
               </>
             )}

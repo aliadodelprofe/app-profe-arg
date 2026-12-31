@@ -34,7 +34,7 @@ import {
   TarjetaPago, TarjetaPlata,
 } from '../comun/Tarjetas';
 import {
-  cuantoFalta, diaYMes, diaYMesCorto, fecha, hoyISO, mesCorto, mesDe, mesDeCorte, mesEnPalabras, NOMBRE_MES, plata, porMes, sumarDias,
+  cuantoFalta, diaYMesCorto, fecha, hoyISO, mesCorto, mesDe, mesDeCorte, mesEnPalabras, NOMBRE_MES, plata, porMes, sumarDias,
 } from '../comun/fechas';
 
 const DEL_PROFE = 'Cerámica con Vale';
@@ -324,8 +324,8 @@ export function PantallaResumen() {
         <Barritas datos={serie} elegida={serie[5].clave} />
       </Panel>
       <div className="mt-3 grid grid-cols-2 gap-2.5">
-        <Indicador valor={18} al="clases dictadas" />
-        <Indicador valor="81%" al="de presentismo" />
+        <Indicador valor={18} al="clases dadas" />
+        <Indicador valor="81%" al="de asistencia" />
         <Indicador valor={24} al="alumnos activos" />
         <Indicador valor="+3 / −1" al="altas y bajas" />
       </div>
@@ -498,7 +498,7 @@ export function PantallaTransferir() {
 
 export function PantallaProgreso() {
   const serie = seisMeses([5, 6, 4, 6, 7, 6]);
-  const desde = `desde ${mesEnPalabras(serie[0].clave)}`;
+  const desde = `desde ${mesDeCorte(serie[0].clave, hoy)}`;
   return (
     <Telefono escuela={DEL_ALUMNO}>
       <Panel>
@@ -507,14 +507,14 @@ export function PantallaProgreso() {
       </Panel>
       <Rotulo>Cómo venís</Rotulo>
       <div className="grid grid-cols-2 gap-2.5">
-        <Indicador valor="89%" al="de las clases que te tocaron" />
-        <Indicador valor={38} al="clases hubo en total" />
+        <Indicador valor="89%" al="de asistencia" />
+        <Indicador valor={38} al="clases en total" />
       </div>
       <Rotulo>Lo que llevás hecho</Rotulo>
       <PanelDeDisciplinas
         filas={[
-          { nombre: 'Guitarra', cuantas: 26, cuando: `${desde} · la última, el ${diaYMes(dia(-5), hoy)}` },
-          { nombre: 'Canto', cuantas: 8, cuando: `${desde} · la última, el ${diaYMes(dia(-6), hoy)}` },
+          { nombre: 'Guitarra', cuantas: 26, cuando: `${desde} · la última, el ${diaYMesCorto(dia(-5), hoy)}` },
+          { nombre: 'Canto', cuantas: 8, cuando: `${desde} · la última, el ${diaYMesCorto(dia(-6), hoy)}` },
         ]}
       />
     </Telefono>

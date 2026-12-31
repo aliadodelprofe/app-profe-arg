@@ -71,9 +71,8 @@ function Correo({ actual }: { actual: string }) {
     try {
       await cambiarMiCorreo(nuevo);
       setAviso(
-        `Te mandamos un correo a ${nuevo.trim()}. Abrilo y confirmá desde ahí. ` +
-        'Hasta que lo hagas seguís entrando con el de siempre, y tus profes siguen ' +
-        'viendo el viejo.',
+        `Te mandamos un correo a ${nuevo.trim()}. Abrilo y tocá "Confirmar el cambio". ` +
+        'Hasta entonces, seguís entrando con el de siempre.',
       );
       setAbierto(false);
       setNuevo('');
@@ -101,7 +100,7 @@ function Correo({ actual }: { actual: string }) {
         <form onSubmit={enviar} className="mt-4 flex flex-col gap-3">
           <Campo
             etiqueta="Correo nuevo"
-            ayuda="Te vamos a mandar un enlace ahí para confirmar que es tuyo."
+            ayuda="Te mandamos un enlace ahí, para confirmar que es tuyo."
           >
             <Texto
               type="email" required value={nuevo}
@@ -160,7 +159,7 @@ function Clave() {
         alCambiar={abierto ? undefined : () => setAbierto(true)}
       />
 
-      {listo && <p className="mt-2 text-sm text-acento">Listo, ya quedó cambiada.</p>}
+      {listo && <p className="mt-2 text-sm text-acento">Listo, contraseña cambiada.</p>}
 
       {abierto && (
         <form onSubmit={enviar} className="mt-4 flex flex-col gap-3">
@@ -168,7 +167,7 @@ function Clave() {
               después puede entrar por cualquiera de los dos caminos. */}
           <Campo
             etiqueta="Contraseña nueva"
-            ayuda="Mínimo 6 caracteres. Si entrás con Google, ponerte una no te saca Google."
+            ayuda="Mínimo 6 caracteres. Si entrás con Google, lo vas a poder seguir usando."
           >
             <Texto
               type="password" required minLength={6} value={clave}

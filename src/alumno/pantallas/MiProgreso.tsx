@@ -26,7 +26,7 @@ import {
   Dato, Indicador, Barritas, Vacio, Aviso, Esqueleto,
 } from '../../comun/ui';
 import { Panel, PanelDeDisciplinas, Rotulo } from '../../comun/Tarjetas';
-import { diaYMes, mesCorto, mesDe, mesEnPalabras, fecha, hoyISO, NOMBRE_MES, plata } from '../../comun/fechas';
+import { diaYMes, diaYMesCorto, mesCorto, mesDe, mesDeCorte, mesEnPalabras, hoyISO, NOMBRE_MES, plata } from '../../comun/fechas';
 import { ahorroAcumulado, ahorroConCuota, clasesPorAnioDe } from '../../comun/precios';
 
 export default function MiProgreso({
@@ -66,7 +66,7 @@ export default function MiProgreso({
   // bachata llevo?", no "¿cuántas clases hubo?".
   const porEstilo = new Map<string, string[]>();
   for (const c of presentes) {
-    const nombre = c.grupo?.disciplina?.name ?? 'Sin disciplina';
+    const nombre = c.grupo?.disciplina?.name ?? 'Otras clases';
     porEstilo.set(nombre, [...(porEstilo.get(nombre) ?? []), c.date]);
   }
   // Desde cuándo y cuándo fue la última: es lo que cuenta un recorrido, y un
@@ -74,13 +74,13 @@ export default function MiProgreso({
   const estilos = [...porEstilo.entries()]
     .map(([nombre, fechas]) => {
       const orden = [...fechas].sort();
-      const ultima = diaYMes(orden[orden.length - 1], hoy);
+      const ultima = diaYMesCorto(orden[orden.length - 1], hoy);
       return {
         nombre,
         cuantas: fechas.length,
         cuando: fechas.length === 1
           ? `el ${ultima}`
-          : `desde ${mesEnPalabras(mesDe(orden[0]))} · la última, el ${ultima}`,
+          : `desde ${mesDeCorte(mesDe(orden[0]), hoy)} · la última, el ${ultima}`,
       };
     })
     .sort((x, y) => y.cuantas - x.cuantas);
@@ -123,7 +123,7 @@ export default function MiProgreso({
   const llevaAhorrado = acumulado && acumulado.desde < esteMes && acumulado.total > 0 ? acumulado : null;
 
   if (dadas.length === 0) {
-    return <Vacio>Todavía no tuviste ninguna clase acá.</Vacio>;
+    return <Vacio>Todavía no tuviste clases. Después de la primera, vas a ver tu progreso acá.</Vacio>;
   }
 
   return (
@@ -135,7 +135,7 @@ export default function MiProgreso({
         >
           {primera && (
             <p className="mt-2 text-sm text-tenue">
-              La primera fue el {fecha(primera.date)}.
+              La primera, el {diaYMes(primera.date, hoy)}.
             </p>
           )}
         </Dato>
@@ -155,19 +155,19 @@ export default function MiProgreso({
       <div className="grid grid-cols-2 gap-3">
         <Indicador
           valor={presentismo === null ? '—' : `${presentismo}%`}
-          al={presentismo === null ? 'tu profe no marcó asistencia' : 'de las clases que te tocaron'}
+          al={presentismo === null ? 'tu profe todavía no tomó asistencia' : 'de asistencia'}
         />
         <Indicador
           valor={dadas.length}
-          al={dadas.length === 1 ? 'clase hubo en total' : 'clases hubo en total'}
+          al={dadas.length === 1 ? 'clase en total' : 'clases en total'}
         />
       </div>
 
-      {marcadas.length < dadas.length && (
+      {marcadas.length > 0 && marcadas.length < dadas.length && (
         <p className="mt-3 text-sm text-tenue">
-          De {dadas.length} clases, {marcadas.length}{' '}
-          {marcadas.length === 1 ? 'tiene' : 'tienen'} asistencia marcada. El resto
-          no se cuenta para ningún lado.
+          {marcadas.length === 1
+            ? 'Sólo cuenta la que tiene asistencia tomada.'
+            : `Sólo cuentan las ${marcadas.length} con asistencia tomada.`}
         </p>
       )}
 
@@ -176,7 +176,7 @@ export default function MiProgreso({
           decir. */}
       {(ahorro.anual > 0 || llevaAhorrado) && (
         <>
-          <Rotulo>{ahorro.anual > 0 ? 'Lo que ahorrás con la cuota' : 'Lo que ahorraste con la cuota'}</Rotulo>
+          <Rotulo>{ahorro.anual > 0 ? 'Lo que ahorrás con la cuota mensual' : 'Lo que ahorraste con la cuota mensual'}</Rotulo>
           <div className="grid grid-cols-2 gap-3">
             {/* Lo que ya ahorró va primero y a todo el ancho: es un hecho. Los otros
                 dos son lo que corresponde si sigue viniendo. */}
@@ -187,8 +187,8 @@ export default function MiProgreso({
                     {plata(llevaAhorrado.total)}
                   </p>
                   <p className="mt-2 text-[0.9375rem] leading-snug text-tenue">
-                    {ahorro.anual > 0 ? 'llevás ahorrados' : 'en los meses que la pagaste,'} desde{' '}
-                    {mesEnPalabras(llevaAhorrado.desde)}
+                    {ahorro.anual > 0 ? 'llevás ahorrados' : 'mientras la pagaste,'} desde{' '}
+                    {mesDeCorte(llevaAhorrado.desde, hoy)}
                   </p>
                 </Panel>
               </div>
@@ -196,7 +196,7 @@ export default function MiProgreso({
             {ahorro.delMes > 0 && (
               <Indicador
                 valor={plata(ahorro.delMes)}
-                al={`en ${NOMBRE_MES[Number(esteMes.slice(5)) - 1]}, que tiene ${ahorro.clases} ${ahorro.clases === 1 ? 'clase' : 'clases'}`}
+                al={`en ${NOMBRE_MES[Number(esteMes.slice(5)) - 1]}, con ${ahorro.clases} ${ahorro.clases === 1 ? 'clase' : 'clases'}`}
               />
             )}
             {ahorro.anual > 0 && (
@@ -206,7 +206,7 @@ export default function MiProgreso({
             )}
           </div>
           <p className="mt-3 text-sm leading-snug text-tenue">
-            Es lo que pagarías de más por esas mismas clases.
+            Es lo que pagarías de más si pagaras por clase.
           </p>
         </>
       )}

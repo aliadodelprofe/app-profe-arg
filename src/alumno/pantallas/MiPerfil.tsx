@@ -171,7 +171,7 @@ export default function MiPerfil({
 
           <p className="text-sm leading-snug text-tenue">
             {foto
-              ? 'Es lo que ve tu profe al lado de tu nombre.'
+              ? 'La ve tu profe, al lado de tu nombre.'
               : 'Sin foto se usan tus iniciales.'}
           </p>
         </div>
@@ -193,7 +193,7 @@ export default function MiPerfil({
 
       <Campo
         etiqueta="Cómo querés que te llamen"
-        ayuda="Es lo que ve tu profe en sus listas. Se guarda con el botón de abajo; la foto se guarda sola."
+        ayuda="Así te ve tu profe en sus listas."
       >
         <Texto required value={nombre} onChange={(e) => setNombre(e.target.value)} />
       </Campo>
