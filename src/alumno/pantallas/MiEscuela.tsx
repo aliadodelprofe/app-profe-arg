@@ -17,7 +17,9 @@ import type {
   MiFicha, MiClase, MiCargo, MiPago, MiSaldo, MiArreglo, DondeTransferir as TipoDestino,
 } from '../datos';
 import type { Pestana } from '../../comun/ui';
-import { fecha, diaLocal, plata, hoyISO, linkMapaDe, mesDeCorte, porMes } from '../formato';
+import {
+  conFechaCorta, fecha, diaLocal, diaYMesCorto, plata, hoyISO, linkMapaDe, mesDeCorte, porMes,
+} from '../formato';
 import { agendaDelDia, cuantoFalta, diaSemana, diaYMes, duracionEnPalabras, NOMBRE_MES } from '../../comun/fechas';
 import {
   Marco, Aviso, Vacio, Interior, Partes, useCarga, Campo, Texto, Boton, BotonSecundario,
@@ -319,15 +321,14 @@ function FormularioAviso({
           tiene que preguntar por la transferencia y no por el aviso. */}
       <Campo
         etiqueta="Cuándo transferiste"
-        ayuda="La fecha que figura en tu comprobante. Si fue hoy, dejalo como está."
+        ayuda="La fecha de tu comprobante."
       >
         <Texto type="date" value={cuando} onChange={(e) => setCuando(e.target.value)} />
       </Campo>
 
       {falta && (
         <p className="rounded-xl bg-acento-suave px-4 py-3 text-sm leading-snug text-tinta">
-          Estás avisando menos de lo que debés. Está bien si es una seña o un pago
-          parcial — se va a descontar de lo que debés y el resto queda pendiente.
+          Es menos de lo que debés. Se descuenta igual, y el resto queda pendiente.
         </p>
       )}
 
@@ -362,7 +363,7 @@ function FormularioAviso({
         )}
       </div>
 
-      <Campo etiqueta="Algo que quieras aclarar (opcional)">
+      <Campo etiqueta="Aclaración para tu profe (opcional)">
         <Texto
           value={nota} placeholder="Transferencia desde Mercado Pago"
           onChange={(e) => setNota(e.target.value)}
@@ -372,7 +373,7 @@ function FormularioAviso({
       {error && <Aviso>{error}</Aviso>}
 
       <p className="text-sm leading-snug text-tenue">
-        Esto le avisa a tu profe. Tu cuenta se actualiza cuando lo confirme.
+        Se descuenta de lo que debés cuando tu profe lo confirme.
       </p>
 
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
@@ -513,9 +514,11 @@ function MiCuenta({
           de miedo. */}
       {saldo !== null && saldo.debe === 0 && saldo.aFavor === 0 ? (
         <Celebracion titulo="Al día">
-          No tenés nada vencido.
-          {saldo.porVencer > 0
-            && ` Lo próximo que te va a vencer son ${plata(saldo.porVencer)}.`}
+          {/* Cada frase en su renglón: seguidas, con un monto largo "vencer." caía solo. */}
+          <span className="block">No debés nada.</span>
+          {saldo.porVencer > 0 && (
+            <span className="block">{plata(saldo.porVencer)} próximos a vencer.</span>
+          )}
         </Celebracion>
       ) : (
       <Panel>
@@ -533,10 +536,10 @@ function MiCuenta({
             saldo === null
               ? ''
               : saldo.debe > 0
-                ? soloLaDeHoy ? 'es la clase de hoy' : 'es lo que debés hoy'
+                ? soloLaDeHoy ? 'es la clase de hoy' : 'debés hoy'
                 : saldo.aFavor > 0
-                  ? 'tenés a favor: se va a descontar de lo que venga'
-                  : 'no tenés nada vencido'
+                  ? 'a favor, para próximos cobros'
+                  : 'no debés nada'
           }
           // EL NÚMERO GRANDE NO VA EN ROJO.
           //
@@ -565,14 +568,13 @@ function MiCuenta({
               <span>
                 {vencidas(atrasados.map((c) => c.concept), 'pago')}
                 {atrasados.length === 1 && atrasados[0].due_date
-                  && ` el ${fecha(atrasados[0].due_date)}`}
+                  && ` el ${diaYMesCorto(atrasados[0].due_date, hoy)}`}
               </span>
             </p>
           )}
           {saldo !== null && saldo.porVencer > 0 && (
             <p className="mt-2 text-sm text-tenue">
-              Y {plata(saldo.porVencer)} por las clases que vienen, que todavía no
-              vencieron.
+              Y {plata(saldo.porVencer)} que todavía no vencieron.
             </p>
           )}
         </Dato>
@@ -591,7 +593,7 @@ function MiCuenta({
       {declarados.length > 0 && (
         <div className="mt-3">
           <EnEspera
-            titulo={`Avisaste ${plata(totalDeclarado)}: tu profe lo está revisando`}
+            titulo={`Avisaste que pagaste ${plata(totalDeclarado)}`}
             // Con un solo aviso, el resumen ya lo dice todo y abrir una lista
             // de un renglón para repetirlo sería trabajo sin premio. Con dos o
             // más, la suma esconde de qué está hecha: "$40.000" no te dice si
@@ -607,8 +609,8 @@ function MiCuenta({
                     >
                       <span className="text-sm text-tenue">
                         {p.paid_on
-                          ? `transferiste el ${fecha(p.paid_on)}`
-                          : `avisaste el ${fecha(diaLocal(p.declared_at))}`}
+                          ? `transferiste el ${diaYMesCorto(p.paid_on, hoy)}`
+                          : `avisaste el ${diaYMesCorto(diaLocal(p.declared_at), hoy)}`}
                       </span>
                       <span className="plata shrink-0 text-sm font-semibold text-tinta">
                         {plata(p.amount)}
@@ -619,8 +621,8 @@ function MiCuenta({
             ) : undefined}
           >
             {declarados.length === 1
-              ? `Lo avisaste el ${fecha(diaLocal(declarados[0].declared_at))}. Cuando lo confirme, se descuenta de lo que debés.`
-              : `Son ${declarados.length} avisos sin confirmar. Cuando los confirme, se descuentan de lo que debés.`}
+              ? 'Cuando tu profe lo confirme, se descuenta de lo que debés.'
+              : `En ${declarados.length} transferencias. Cuando tu profe las confirme, se descuentan de lo que debés.`}
           </EnEspera>
           {/* La puerta queda, pero sin insistir: puede haber hecho otra transferencia. */}
           {!falta && (
@@ -815,66 +817,38 @@ function FilaCargo({
   // el alumno todavía no llegó tarde a nada, la clase es en unas horas. Y
   // "vence el 29/10" leído el 29 tampoco sirve, porque no dice que es HOY.
   //
-  //   pasado  → venció el 20/10        rojo, es deuda
+  //   pasado  → venció el 20 oct       rojo, es deuda
   //   hoy     → vence hoy a las 20:00  color de marca, es un aviso
-  //   futuro  → vence el 5/11          gris, es información
+  //   futuro  → vence el 5 nov         gris, es información
   //
   // La hora sale de la clase de ese día, que es lo que el alumno tiene en la
   // cabeza: "la de las ocho", no "el cargo del 29".
   const atrasado = !cargo.due_date || cargo.due_date < hoy;
   const esHoy = cargo.due_date === hoy;
-  const hora = esHoy ? horas.get(hoy) : null;
+  const hora = cargo.due_date ? horas.get(cargo.due_date)?.slice(0, 5) : null;
+  // "Clase del 22 dic, venció el 22 dic" era la misma fecha dos veces.
+  const yaLaDice = cargo.due_date !== null && cargo.concept.includes(fecha(cargo.due_date));
+  // Lo que viene va sin el año: el 31 de diciembre, "vence el 10 ene" no se confunde.
+  const referencia = cargo.due_date && cargo.due_date > hoy ? cargo.due_date : hoy;
+  const dia = cargo.due_date && diaYMesCorto(cargo.due_date, referencia);
 
-  const cuando = !cargo.due_date
-    ? null
-    : atrasado
-      ? `venció el ${fecha(cargo.due_date)}`
-      : esHoy
-        ? `vence hoy${hora ? ` a las ${hora.slice(0, 5)}` : ''}`
-        : `vence el ${fecha(cargo.due_date)}`;
-
-  // EL COLOR LO LLEVA LA PASTILLA, Y NADA MÁS.
-  //
-  // Antes el estado se decía tres veces en la misma fila: la fecha en rojo,
-  // el monto en rojo y nada que lo nombrara. Dos cargos vencidos eran cuatro
-  // cosas rojas en pantalla para decir una, y el ojo se iba al color en vez
-  // de ir al dato.
-  //
-  // Ahora el estado tiene UN lugar —la pastilla— y la fecha y el monto van
-  // en tinta, como cualquier otro dato. La fila dice lo mismo y grita una
-  // sola vez.
-  const estado = atrasado
-    ? { tono: 'alerta' as const, texto: vencido(cargo.concept) }
+  const cuando = atrasado
+    ? (!dia || yaLaDice ? vencido(cargo.concept).toLowerCase() : `venció el ${dia}`)
     : esHoy
-      ? { tono: 'espera' as const, texto: 'Vence hoy' }
-      : null;
+      ? `vence hoy${hora ? ` a las ${hora}` : ''}`
+      : yaLaDice ? hora && `a las ${hora}` : `vence el ${dia}`;
+
+  // UN SOLO RENGLÓN, así todas las filas miden lo mismo. El estado lo dicen la palabra y
+  // su color, y nada más: en tinta el monto, sin pastilla.
+  const color = atrasado ? 'font-medium text-alerta' : esHoy ? 'font-medium text-espera' : undefined;
 
   return (
     <Fila
-      titulo={cargo.concept}
-      // UN RENGLÓN POR IDEA.
-      //
-      // Era un contenedor flex, que no se puede partir entre líneas: en un
-      // teléfono la fila se iba de ancho y la fecha quedaba cortada a la
-      // mitad ("venció el 01/11/"), que es justo el dato que el alumno vino
-      // a buscar.
-      //
-      // Dejarlo como texto corrido lo arreglaba, pero el corte caía donde
-      // entrara: podía quedar "venció el" arriba y la fecha abajo. Así que
-      // los dos pedazos son bloques y cada uno se queda en lo suyo —cuánto
-      // falta arriba, cuándo venció abajo— y la fecha no se parte nunca.
-      detalle={
-        <>
-          {cargo.pagado > 0 && (
-            <span className="block">
-              pagaste {plata(cargo.pagado)} · falta {plata(falta)}
-            </span>
-          )}
-          {cuando && <span className="block">{cuando}</span>}
-        </>
-      }
-      estado={estado && <Etiqueta tono={estado.tono}>{estado.texto}</Etiqueta>}
+      titulo={conFechaCorta(cargo.concept, referencia)}
+      detalle={cuando && <span className={color}>{cuando}</span>}
       valor={plata(falta)}
+      // Si ya pagó una parte: "$18.000, de $28.000".
+      bajoValor={cargo.pagado > 0 ? `de ${plata(cargo.amount)}` : undefined}
     />
   );
 }

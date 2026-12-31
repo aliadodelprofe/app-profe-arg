@@ -15,12 +15,14 @@
 import { useState } from 'react';
 import { cambiarFormaDePago } from '../datos';
 import type { MiArreglo } from '../datos';
-import { fecha, plata, hoyISO } from '../formato';
+import { diaYMesCorto, plata, hoyISO } from '../formato';
+import { diaYMes } from '../../comun/fechas';
 import { Aviso, Boton, BotonSecundario, Confirmacion, Fila, Hoja } from '../../comun/ui';
 import { PanelDeLista } from '../../comun/Tarjetas';
 import { compararFormas, clasesPorAnioDe } from '../../comun/precios';
 
-const nombre = (m: string) => (m === 'per_session' ? 'por clase' : 'por mes');
+const nombre = (m: string) =>
+  (m === 'per_session' ? 'por clase' : m === 'per_period' ? 'por mes' : 'pago único');
 
 // El arreglo que rige hoy y el que espera, de la lista de tramos de un grupo.
 // Es la misma idea que porAlumno() del lado del profesor: en la base un mismo
@@ -64,20 +66,16 @@ export default function ComoPago({
           const precio =
             modo === 'per_session' ? grupo.price_per_session
             : modo === 'per_period' ? grupo.price_per_period
-            : null;
+            : grupo.price_one_time;
 
           return (
             <Fila
               key={grupo.id}
               titulo={grupo.name}
-              detalle={
-                [
-                  grupo.disciplina?.name,
-                  futuro && futuro.start_date
-                    ? `pasás a ${nombre(futuro.billing_mode)} el ${fecha(futuro.start_date)}`
-                    : 'tocá para ver o cambiar',
-                ].filter(Boolean).join(' · ')
-              }
+              // El cambio que ya pidió, o qué es. Que se toca lo dice la flecha.
+              detalle={futuro?.start_date
+                ? `${nombre(futuro.billing_mode)} desde el ${diaYMesCorto(futuro.start_date, futuro.start_date)}`
+                : grupo.disciplina?.name}
               valor={plata(precio)}
               bajoValor={modo ? nombre(modo) : undefined}
               alTocar={() => setAbierto(lista)}
@@ -168,11 +166,11 @@ function Arreglo({
   // Qué dice cada precio de sí mismo: si es el de ahora, si es el que viene.
   const cuando = (m: string) => {
     if (futuro?.billing_mode === m && futuro.start_date && vigente?.billing_mode !== m) {
-      return `Desde el ${fecha(futuro.start_date)}`;
+      return `Desde el ${diaYMesCorto(futuro.start_date, futuro.start_date)}`;
     }
     if (vigente?.billing_mode === m) {
       return futuro && futuro.billing_mode !== m && vigente.end_date
-        ? `Hasta el ${fecha(vigente.end_date)}`
+        ? `Hasta el ${diaYMesCorto(vigente.end_date, vigente.end_date)}`
         : 'Pagás así';
     }
     return null;
@@ -219,8 +217,8 @@ function Arreglo({
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm font-semibold text-tinta">
               {modoQueViene === 'per_period'
-                ? 'Con la cuota ahorrás'
-                : 'Con la cuota ahorrarías'}
+                ? 'Con la cuota mensual ahorrás'
+                : 'Con la cuota mensual ahorrarías'}
             </p>
             {comparacion.porcentaje > 0 && (
               <span className="plata shrink-0 rounded-full bg-acento-suave px-2.5 py-1 text-xs font-semibold text-acento">
@@ -233,7 +231,7 @@ function Arreglo({
             <span className="text-sm font-normal tracking-normal text-tenue">al año</span>
           </p>
           <p className="mt-2 text-sm leading-snug text-tenue">
-            Son unos {plata(comparacion.ahorroAnual / 12)} por mes, por las mismas clases.
+            Unos {plata(comparacion.ahorroAnual / 12)} por mes, por las mismas clases.
           </p>
         </div>
       )}
@@ -254,7 +252,7 @@ function Arreglo({
             </Boton>
           )}
           <p className="mt-2 text-center text-sm leading-snug text-tenue">
-            Empieza a regir el 1 del mes que viene. Lo de este mes no cambia.
+            Cambia el {diaYMes(desde, desde)}. Lo de este mes sigue igual.
           </p>
         </div>
       )}
@@ -272,10 +270,10 @@ function Arreglo({
             <span className="text-acento">
               {plata(precioOtro)} {nombre(otro)}
             </span>{' '}
-            desde el {fecha(desde)}.
+            desde el {diaYMes(desde, desde)}.
           </p>
           <p className="mt-2">
-            Lo que queda de este mes no cambia: seguís pagando{' '}
+            Este mes sigue igual: pagás{' '}
             {plata(precioDe(modoQueViene))} {nombre(modoQueViene)}.
           </p>
         </Confirmacion>

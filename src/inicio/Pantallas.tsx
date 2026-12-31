@@ -24,7 +24,7 @@
 import type { ReactNode } from 'react';
 import {
   Barritas, Boton, BotonSecundario, ChipFecha, claseOpcion, CopiarDato, Dato, Destacada,
-  EnEspera, Etiqueta, Fila, Indicador, Interior, Lista, Medidor, Partes, Segmentos, Subrayadas,
+  EnEspera, Fila, Indicador, Interior, Lista, Medidor, Partes, Segmentos, Subrayadas,
 } from '../comun/ui';
 import { Elegir } from '../comun/Formulario';
 import { Mosaico } from '../comun/Isotipo';
@@ -446,25 +446,26 @@ export function PantallaCuenta() {
   return (
     <Telefono escuela={DEL_ALUMNO}>
       <Panel>
-        <Dato valor={plata(14000)} al="es lo que debés hoy">
+        <Dato valor={plata(14000)} al="debés hoy">
           <p className="mt-2 text-sm font-medium text-alerta">
-            1 cuota vencida el {fecha(vencio)}
+            1 cuota vencida el {diaYMesCorto(vencio, hoy)}
           </p>
           <p className="mt-2 text-sm text-tenue">
-            Y {plata(14000)} por las clases que vienen, que todavía no vencieron.
+            Y {plata(14000)} que todavía no vencieron.
           </p>
         </Dato>
       </Panel>
       <div className="mt-3">
-        <EnEspera titulo={`Avisaste ${plata(14000)}: tu profe lo está revisando`}>
-          Cuando lo confirme, se descuenta de lo que debés.
+        <EnEspera titulo={`Avisaste que pagaste ${plata(14000)}`}>
+          Cuando tu profe lo confirme, se descuenta de lo que debés.
         </EnEspera>
       </div>
       <PanelDeLista titulo="Qué te falta pagar">
         <Fila
           titulo={`Cuota ${mesEnPalabras(mesDe(vencio))}`}
-          detalle={`venció el ${fecha(vencio)}`}
-          estado={<Etiqueta tono="alerta">Vencida</Etiqueta>}
+          detalle={
+            <span className="font-medium text-alerta">venció el {diaYMesCorto(vencio, hoy)}</span>
+          }
           valor={plata(14000)}
         />
       </PanelDeLista>

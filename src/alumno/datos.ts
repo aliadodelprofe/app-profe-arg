@@ -461,6 +461,7 @@ export type MiArreglo = {
     disciplina: { name: string } | null;
     price_per_session: number | null;
     price_per_period: number | null;
+    price_one_time: number | null;
     // Solo para contarlos: cuántas veces por semana se junta el grupo. Es lo
     // que hace que la comparación entre venir suelto y pagar la cuota dé
     // bien en un grupo de martes y jueves.
@@ -474,7 +475,7 @@ export async function misArreglos(ficha: MiFicha): Promise<MiArreglo[]> {
     .select(
       'id, billing_mode, start_date, end_date, ' +
       'grupo:groups(id, name, status, end_date, disciplina:disciplines(name), ' +
-      'price_per_session, price_per_period, ' +
+      'price_per_session, price_per_period, price_one_time, ' +
       'horarios:group_schedule(id, por_mes))',
     )
     .eq('tenant_id', ficha.tenant_id)
