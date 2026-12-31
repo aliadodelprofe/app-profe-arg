@@ -14,7 +14,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { aceptarInvitacion, rechazarInvitacion } from '../datos';
 import type { Invitacion, FormaDePago, MiFicha, Modo } from '../datos';
-import { fecha, hoyISO, plata } from '../formato';
+import { diaYMesCorto, hoyISO, plata } from '../formato';
 import { Avatar, Aviso, Boton, BotonSecundario, Campo, Texto } from '../../comun/ui';
 import { Elegir } from '../../comun/Formulario';
 import { Panel } from '../../comun/Tarjetas';
@@ -32,7 +32,8 @@ function comoTeCobran(f: FormaDePago): { monto: string; como: string } {
   if (f.modo === 'per_session') return { monto, como: 'por clase' };
   return {
     monto,
-    como: 'por mes' + (f.desde && f.desde > hoyISO() ? `, desde el ${fecha(f.desde)}` : ''),
+    // Sin el año: es el 1 del mes que viene.
+    como: 'por mes' + (f.desde && f.desde > hoyISO() ? `, desde el ${diaYMesCorto(f.desde, f.desde)}` : ''),
   };
 }
 
@@ -158,7 +159,7 @@ function Tarjeta({
 
       {fijas.length > 0 && (
         <div className="mt-5 rounded-2xl bg-acento-suave p-4">
-          <p className="text-sm font-semibold text-acento">Cómo pagarías</p>
+          <p className="text-sm font-semibold text-acento">Cómo se paga</p>
           <ul className="mt-1.5 flex flex-col gap-1.5">
             {fijas.map((f) => {
               const { monto, como } = comoTeCobran(f);
@@ -177,10 +178,9 @@ function Tarjeta({
       )}
 
       <p className="mt-4 text-sm leading-snug text-tenue">
-        Si aceptás, vas a ver tus clases y lo que tenés para pagar, incluidas las que ya
-        hayas tomado.
+        Al aceptar vas a ver tus clases y tus pagos, incluidas las clases que ya tomaste.
         {invitacion.formas_de_pago.some((f) => f.por_clase !== null && f.por_mes !== null)
-          && ' Pagar por clase o por mes lo podés cambiar después.'}
+          && ' Cómo pagás, lo podés cambiar después.'}
       </p>
 
       {error && <div className="mt-3"><Aviso>{error}</Aviso></div>}

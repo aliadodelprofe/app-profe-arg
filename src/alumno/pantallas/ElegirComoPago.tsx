@@ -42,7 +42,7 @@ export function opcionesDe(f: FormaDePago): { valor: Modo; titulo: string; detal
     },
     f.todo_junto !== null && {
       valor: 'one_time' as Modo, titulo: 'Pago único',
-      detalle: `${plata(f.todo_junto)} una sola vez. Se paga ahora.`,
+      detalle: `${plata(f.todo_junto)} una sola vez.`,
     },
   ].filter(Boolean) as { valor: Modo; titulo: string; detalle: string }[];
 }

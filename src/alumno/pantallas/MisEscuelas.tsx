@@ -14,7 +14,7 @@
 // una barra abajo con dos opciones, Escuelas y Perfil: una barra entera para un botón.
 // ============================================================================
 import { useState } from 'react';
-import { fecha, hoyISO, plata } from '../formato';
+import { diaYMesCorto, hoyISO, plata } from '../formato';
 import { diaSemana } from '../../comun/fechas';
 import { laFichaQueMeRepresenta } from '../datos';
 import type { MiFicha, ResumenEscuela } from '../datos';
@@ -88,7 +88,7 @@ export default function MisEscuelas({
             pasos={[
               ['Pedile a tu profe que te anote', 'Con el correo con el que entraste.'],
               ['Te va a llegar una invitación', 'La vas a ver acá mismo.'],
-              ['Aceptás y listo', 'Ahí aparecen tus clases y tu cuenta.'],
+              ['Aceptás y listo', 'Ahí aparecen tus clases y tus pagos.'],
             ]}
           >
             Todavía no tenés ninguna escuela.
@@ -117,24 +117,20 @@ export default function MisEscuelas({
                 destacada={esHoy}
                 detalle={
                   !r.proxima
-                    ? 'sin clases cargadas'
-                    : esHoy
-                      ? (
-                        <span className="font-medium text-acento">
-                          hoy{hora ? ` a las ${hora}` : ''}{grupo ? ` · ${grupo}` : ''}
+                    ? 'sin clases por ahora'
+                    // Un renglón para cuándo y otro para qué, también la de hoy: así todas
+                    // las tarjetas miden lo mismo. Sin el año, ni en enero: es la próxima.
+                    : (
+                      <>
+                        <span className={'plata block truncate ' + (esHoy ? 'font-medium text-acento' : '')}>
+                          {esHoy
+                            ? `hoy${hora ? ` a las ${hora}` : ''}`
+                            : `${diaSemana(r.proxima.date).slice(0, 3)} ${diaYMesCorto(r.proxima.date, r.proxima.date)}`
+                              + (hora ? `, ${hora}` : '')}
                         </span>
-                      )
-                      : (
-                        <>
-                          {/* El día de la semana dice más que el año, y el grupo va
-                              abajo: en un renglón solo se partía en tres. */}
-                          <span className="plata block">
-                            {diaSemana(r.proxima.date).slice(0, 3)} {fecha(r.proxima.date).slice(0, 5)}
-                            {hora ? ` a las ${hora}` : ''}
-                          </span>
-                          {grupo}
-                        </>
-                      )
+                        {grupo && <span className="block truncate">{grupo}</span>}
+                      </>
+                    )
                 }
                 valor={
                   r.debe > 0 ? (

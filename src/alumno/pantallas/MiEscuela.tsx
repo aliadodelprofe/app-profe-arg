@@ -976,7 +976,8 @@ function MisClases({
           cancelada
             ? 'cancelada'
             : paso
-              ? (c.recap ?? 'tu profe todavía no anotó nada')
+              // Un renglón, así todas miden lo mismo. Entero se lee al tocarla.
+              ? <span className="block truncate">{c.recap ?? 'tu profe todavía no anotó nada'}</span>
               // En la que toca, además de qué es: en una escuela que da bachata y salsa,
               // "Regulares martes" no dice a cuál vas.
               : fuerte
@@ -1012,14 +1013,14 @@ function MisClases({
         {clases && arriba.length + lista.length === 0 && (
           <Vacio>
             {clases.length === 0
-              ? 'No hay clases cargadas todavía.'
+              ? 'Todavía no hay clases.'
               : cual === 'proximas'
-                ? 'No hay clases cargadas para adelante.'
-                : 'Todavía no pasó ninguna clase.'}
+                ? 'No tenés próximas clases.'
+                : 'Todavía no tuviste ninguna clase.'}
           </Vacio>
         )}
         {clases && cual === 'vimos' && lista.length === 0 && arriba.length > 0 && (
-          <Vacio>Todavía no pasó ninguna clase.</Vacio>
+          <Vacio>Todavía no tuviste ninguna clase.</Vacio>
         )}
 
         {(tramos.length > 0 || (cual === 'proximas' && arriba.length > 0)) && (

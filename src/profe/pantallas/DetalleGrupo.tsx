@@ -1003,7 +1003,10 @@ function FilaClase({
       }
       // En la que pasó, lo que se vio. En la que viene, el lugar sólo si no es el de
       // siempre: ese ya está en la ficha, y repetido en cada renglón no se leía.
-      detalle={pasada ? clase.recap : clase.venue ?? clase.address}
+      // Lo que se vio, en un renglón: entero se lee al tocarla.
+      detalle={pasada
+        ? clase.recap && <span className="block truncate">{clase.recap}</span>
+        : clase.venue ?? clase.address}
       valor={clase.title ? hora ?? undefined : undefined}
       bajoValor={cancelada ? 'cancelada' : undefined}
       alTocar={alTocar}
