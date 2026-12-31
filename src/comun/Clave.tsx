@@ -75,8 +75,8 @@ export function PedirClave({
             <div className="mb-5">
               {/* Puede ser cualquiera de los dos correos, y no hay forma de saber cuál. */}
               <Nota>
-                Ese enlace ya se usó o venció. Si era para confirmar tu cuenta, probá entrar:
-                quizás ya está lista. Si era por la contraseña, pedí otro.
+                Ese enlace ya se usó o venció. Si era para confirmar tu cuenta, probá entrar. Si
+                era por la contraseña, pedí otro.
               </Nota>
             </div>
           )}

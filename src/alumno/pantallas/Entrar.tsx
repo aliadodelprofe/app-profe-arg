@@ -71,8 +71,7 @@ export default function Entrar() {
       if (error) setError(errorDeCuenta(error));
       else {
         setAviso(
-          'Te mandamos un correo. Abrilo y tocá "Confirmar mi cuenta": volvés acá, ya adentro. ' +
-          'Si no lo ves, mirá en spam.',
+          'Te mandamos un correo. Abrilo y tocá "Confirmar mi cuenta". Si no lo ves, mirá en spam.',
         );
       }
     } else {
@@ -139,7 +138,7 @@ export default function Entrar() {
       {error && <div className="mt-4"><Aviso>{error}</Aviso></div>}
 
       {aviso && (
-        <p className="mt-4 rounded-2xl bg-acento-suave px-4 py-3.5 text-sm leading-snug text-tinta">
+        <p className="mt-4 text-balance rounded-2xl bg-acento-suave px-4 py-3.5 text-sm leading-snug text-tinta">
           {aviso}
         </p>
       )}

@@ -92,7 +92,7 @@ export default function Espacios({
               Creá tu escuela
             </p>
             <FormularioEscuela
-              bajada="Ahí van tus grupos, alumnos y cobros, aunque des clases por tu cuenta."
+              bajada="Ahí van tus grupos, alumnos y cobros."
               alCerrar={alumno.datos === true ? () => setCreando(false) : undefined}
               alCrear={() => { setCreando(false); alCrear(); }}
             />
