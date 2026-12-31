@@ -71,15 +71,14 @@ export default function Espacios({
               ¿Venís a ver tus clases?
             </p>
             <p className="mt-2 leading-snug text-tenue">
-              Esta es la app para dar clases. La de alumno está al lado, y es la misma
-              cuenta.
+              Este lado es para dar clases. Las tuyas están del otro, con la misma cuenta.
             </p>
             <div className="mt-5 grid gap-2">
               <Boton type="button" onClick={() => { window.location.href = '/alumno'; }}>
                 Ir a mis clases
               </Boton>
               <BotonSecundario type="button" onClick={() => setCreando(true)}>
-                Doy clases y quiero crear mi escuela
+                También doy clases
               </BotonSecundario>
             </div>
           </Panel>
@@ -93,7 +92,7 @@ export default function Espacios({
               Creá tu escuela
             </p>
             <FormularioEscuela
-              bajada="Es tu proyecto, aunque des clases por tu cuenta. Adentro van tus grupos, tus alumnos y tus cobros."
+              bajada="Ahí van tus grupos, alumnos y cobros, aunque des clases por tu cuenta."
               alCerrar={alumno.datos === true ? () => setCreando(false) : undefined}
               alCrear={() => { setCreando(false); alCrear(); }}
             />
@@ -116,7 +115,6 @@ export default function Espacios({
       <div className="anim-escalera flex flex-col gap-3">
         {espacios.map((e) => {
           const clase = laDeAhora((deHoy.datos ?? []).filter((c) => c.tenant_id === e.id));
-          const cuantas = e.disciplinas.length;
           return (
             <Entrada
               key={e.id}
@@ -129,8 +127,9 @@ export default function Espacios({
                   {clase.grupo ? ` · ${clase.grupo.name}` : ''}
                 </span>
               ) : (
-                `${cuantas === 0 ? 'sin actividades' : `${cuantas} ${cuantas === 1 ? 'actividad' : 'actividades'}`}`
-                + ` · plan ${e.plan === 'trial' ? 'de prueba' : e.plan}`
+                // El plan no va: es del profe y suma todas sus escuelas, no de cada una. Y
+                // mientras carga guarda el renglón, para que la tarjeta no salte.
+                deHoy.datos ? 'hoy no tenés clases' : deHoy.error ? undefined : '\u00a0'
               )}
               alTocar={() => alElegir(e)}
             />
@@ -185,7 +184,7 @@ function FormularioEscuela({
     <form onSubmit={guardar} className="flex flex-col gap-4">
       {bajada && <p className="leading-snug text-tenue">{bajada}</p>}
 
-      <Campo etiqueta="Cómo se llama" ayuda="El nombre con el que te conocen tus alumnos. No es la sala donde das clase.">
+      <Campo etiqueta="Cómo se llama" ayuda="El nombre que conocen tus alumnos, no el de la sala.">
         <Texto
           required value={nombre} placeholder="Yoga con Vale"
           onChange={(e) => setNombre(e.target.value)}

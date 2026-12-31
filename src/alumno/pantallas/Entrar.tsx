@@ -71,8 +71,8 @@ export default function Entrar() {
       if (error) setError(errorDeCuenta(error));
       else {
         setAviso(
-          'Te mandamos un correo para confirmar tu cuenta. Abrilo y tocá el enlace: te trae ' +
-          'de vuelta acá, ya adentro. Sin ese paso no podemos saber que ese correo es tuyo.',
+          'Te mandamos un correo. Abrilo y tocá "Confirmar mi cuenta": volvés acá, ya adentro. ' +
+          'Si no lo ves, mirá en spam.',
         );
       }
     } else {
@@ -94,12 +94,12 @@ export default function Entrar() {
   return (
     <Puerta
       saludo="Tus clases están acá."
-      bajada="Cuándo es la próxima, qué vieron y cómo viene tu cuenta."
+      bajada="Cuándo es la próxima, qué vieron y qué te falta pagar."
       titulo={creando ? 'Crear mi cuenta' : 'Entrar'}
     >
       <BotonGoogle onClick={conGoogle} trabajando={trabajando} />
       <p className="mt-2.5 text-sm leading-snug text-tenue">
-        Entrá con la cuenta de Google que tenga el mismo correo que le diste a tu profe.
+        Elegí la del correo que le diste a tu profe.
       </p>
 
       <OConTuCorreo />
@@ -107,7 +107,7 @@ export default function Entrar() {
       <form onSubmit={enviar} className="flex flex-col gap-3">
         <Campo
           etiqueta="Correo"
-          ayuda={creando ? 'Usá el mismo correo que le diste a tu profe.' : undefined}
+          ayuda={creando ? 'El que le diste a tu profe.' : undefined}
         >
           <Texto
             type="email" required autoComplete="email" value={email}
@@ -153,8 +153,7 @@ export default function Entrar() {
           tocaba "Tomo clases" por error le quedaba el botón de atrás. */}
       <p className="mt-6 border-t border-linea pt-5 text-sm leading-relaxed text-tenue">
         ¿Das clases?{' '}
-        <a href="/profe" className="text-acento underline">Entrá por acá</a>. Es la misma
-        cuenta, no necesitás otro correo.
+        <a href="/profe" className="text-acento underline">Entrá por acá</a>. Es la misma cuenta.
       </p>
     </Puerta>
   );

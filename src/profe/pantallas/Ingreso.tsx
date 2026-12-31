@@ -64,8 +64,8 @@ export default function Ingreso() {
       if (error) setError(errorDeCuenta(error));
       else {
         setAviso(
-          'Te mandamos un correo para confirmar tu cuenta. Abrilo y tocá el enlace: te trae ' +
-          'de vuelta acá, ya adentro. Lo primero que vas a hacer es crear tu escuela.',
+          'Te mandamos un correo. Abrilo y tocá "Confirmar mi cuenta": volvés acá, ya adentro. ' +
+          'Si no lo ves, mirá en spam.',
         );
       }
     } else {
@@ -140,9 +140,8 @@ export default function Ingreso() {
           alguien que ya es alumno se cree un segundo usuario con otro
           correo para poder dar clases. */}
       <p className="mt-6 border-t border-linea pt-5 text-sm leading-relaxed text-tenue">
-        ¿Venís a ver tus clases como alumno?{' '}
-        <a href="/alumno" className="text-acento underline">Entrá por acá</a>. Es la
-        misma cuenta: si das clases y además tomás, no necesitás dos correos.
+        ¿Tomás clases?{' '}
+        <a href="/alumno" className="text-acento underline">Entrá por acá</a>. Es la misma cuenta.
       </p>
     </Puerta>
   );

@@ -75,8 +75,8 @@ export function PedirClave({
             <div className="mb-5">
               {/* Puede ser cualquiera de los dos correos, y no hay forma de saber cuál. */}
               <Nota>
-                Ese enlace ya se usó o venció. Si era para confirmar tu cuenta, probá entrar: puede
-                que ya esté lista. Si era por la contraseña, pedí uno nuevo acá.
+                Ese enlace ya se usó o venció. Si era para confirmar tu cuenta, probá entrar:
+                quizás ya está lista. Si era por la contraseña, pedí otro.
               </Nota>
             </div>
           )}
@@ -93,7 +93,7 @@ export function PedirClave({
           </form>
           {error && <div className="mt-4"><Aviso>{error}</Aviso></div>}
           <p className="mt-4 text-sm leading-snug text-tenue">
-            Si entrás con Google no la necesitás: volvé y tocá ese botón.
+            Si entrás con Google, no necesitás contraseña.
           </p>
         </>
       )}
@@ -103,7 +103,7 @@ export function PedirClave({
           type="button" className={claseEnlaceDeTexto}
           onClick={() => { LLEGADA.conEnlaceVencido = false; alVolver(); }}
         >
-          Volver a entrar
+          Volver
         </button>
       </p>
     </Puerta>
