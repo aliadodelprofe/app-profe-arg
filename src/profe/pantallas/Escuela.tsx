@@ -184,7 +184,7 @@ function ComoTeVen({
 
             <Campo etiqueta="Nombre">
               <Texto
-                value={nombre} required placeholder="Bachata Influence"
+                value={nombre} required placeholder="Yoga con Vale"
                 onChange={(e) => setNombre(e.target.value)}
               />
             </Campo>
@@ -339,8 +339,8 @@ function Actividades({
               <li key={a.slug} className="flex items-center gap-2 py-2 pl-3.5 pr-2">
                 <span className="w-24 shrink-0 font-medium leading-snug text-tinta">{nombre}</span>
                 <Texto
-                  value={a.nota ?? ''} maxLength={40} placeholder="Estilo (opcional)"
-                  aria-label={`Estilo de ${nombre}`}
+                  value={a.nota ?? ''} maxLength={40} placeholder="Detalle (opcional)"
+                  aria-label={`Detalle de ${nombre}`}
                   onChange={(e) =>
                     alCambiar((xs) => xs.map((x) =>
                       x.slug === a.slug ? { ...x, nota: e.target.value } : x,
@@ -368,10 +368,13 @@ function Actividades({
         encontradas.length > 0 ? (
           <div className="flex flex-wrap gap-2">{encontradas.map(Boton_)}</div>
         ) : (
-          <p className="text-sm text-tenue">
-            No encontramos nada con «{busqueda.trim()}». Si lo que das no está en
-            la lista, marcá «Otra» y escribilo en el estilo.
-          </p>
+          // Con el botón ahí mismo: "Otra" está al final de la lista, que buscando no se ve.
+          <div className="flex flex-col items-start gap-2">
+            <p className="text-sm text-tenue">
+              No encontramos "{busqueda.trim()}". Marcá "Otra" y escribilo en el detalle.
+            </p>
+            {catalogo.disciplinas.filter((d) => d.slug === 'otra').map(Boton_)}
+          </div>
         )
       ) : (
         <div className="divide-y divide-linea overflow-hidden rounded-xl border border-linea">

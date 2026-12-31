@@ -38,8 +38,7 @@ export default function ComoMePagan({
             Tus alumnos no saben adónde transferirte
           </p>
           <p className="mt-1 text-[0.9375rem] leading-snug text-tenue">
-            Cargá tu alias o CBU una vez y les va a aparecer en su app, justo arriba del
-            botón con el que te avisan que pagaron.
+            Cargá tu alias o CBU una sola vez.
           </p>
           <div className="mt-4 grid">
             <Boton onClick={() => setHoja('nuevo')}>Cargar mis datos</Boton>
@@ -67,7 +66,7 @@ export default function ComoMePagan({
 
       {hoja && (
         <Hoja
-          titulo={hoja === 'nuevo' ? 'Dónde te transfieren' : 'Corregir los datos'}
+          titulo={hoja === 'nuevo' ? 'Cómo te transfieren' : 'Corregir los datos'}
           alCerrar={() => setHoja(null)}
         >
           <Formulario
@@ -154,16 +153,16 @@ function Formulario({
 
   return (
     <form onSubmit={guardar} className="flex flex-col gap-4">
-      <Nota>Lo ven tus alumnos y nadie más. Con un CBU no se puede sacar plata, sólo ponerla.</Nota>
+      <Nota>Sólo lo ven tus alumnos para poder transferirte.</Nota>
 
       <Campo
         etiqueta="A nombre de"
-        ayuda="El titular, como figura en el banco. Es lo que ve el alumno al transferir."
+        ayuda="Como aparece en el banco. Es lo que ve el alumno al transferir."
       >
         <Texto
           value={holder}
           onChange={(e) => setHolder(e.target.value)}
-          placeholder="Tomás Elmore"
+          placeholder="Juan Pérez"
           required
         />
       </Campo>
@@ -204,7 +203,7 @@ function Formulario({
       </Campo>
 
       <Campo
-        etiqueta="Una aclaración para el alumno (opcional)"
+        etiqueta="Aclaración para tus alumnos (opcional)"
       >
         <Area
           value={note} placeholder="Poné tu nombre en el concepto"

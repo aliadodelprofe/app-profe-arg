@@ -128,8 +128,7 @@ export default function Recorte({
   return (
     <div className="flex flex-col items-center gap-4">
       <p className="text-sm text-tenue">
-        Arrastrá para mover y deslizá para acercar. Así como lo ves acá se va a ver en
-        la app.
+        Arrastrá para mover y deslizá para acercar.
       </p>
 
       <div

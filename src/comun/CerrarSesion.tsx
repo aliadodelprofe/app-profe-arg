@@ -34,8 +34,7 @@ export function ConfirmarSalida({ alCancelar }: { alCancelar: () => void }) {
       confirmar="Cerrar sesión" haciendo="Cerrando…"
       trabajando={saliendo} alConfirmar={salir} alCancelar={alCancelar}
     >
-      Es sólo en este dispositivo. Para volver vas a tener que entrar de nuevo, con Google
-      o con tu contraseña.
+      Sólo en este dispositivo. Para volver, entrás con Google o con tu contraseña.
       {error && <div className="mt-3"><Aviso>{error}</Aviso></div>}
     </Confirmacion>
   );
